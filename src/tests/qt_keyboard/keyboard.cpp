@@ -183,8 +183,13 @@ private slots:
         ui.username->selectAll();
         auto* key = VisibleKey(*panel, QStringLiteral("1"));
         QVERIFY(key);
-        QTest::mouseClick(panel->windowHandle(), Qt::LeftButton, Qt::NoModifier,
-                          key->mapTo(panel, key->rect().center()));
+        if (QGuiApplication::platformName() == QStringLiteral("offscreen")) {
+            // The offscreen plugin activates the tool window for a synthetic window click.
+            QTest::mouseClick(key, Qt::LeftButton);
+        } else {
+            QTest::mouseClick(panel->windowHandle(), Qt::LeftButton, Qt::NoModifier,
+                              key->mapTo(panel, key->rect().center()));
+        }
         QCOMPARE(ui.username->text(), QStringLiteral("1"));
         QCOMPARE(QApplication::focusWidget(), ui.username);
         QVERIFY(keyboard.HandleControllerKey(&edit, Qt::Key_F10));
