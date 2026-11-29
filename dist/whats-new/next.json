@@ -4,6 +4,27 @@
   "changes": [
     {
       "icon": "gamepad",
+      "title": "Controller navigation in dialogs",
+      "title_zh_CN": "弹窗手柄导航",
+      "body": "Directional input follows the active dialog and moves between its controls. Use the controller to edit a username, pick a profile image or firmware avatar, and return from nested dialogs.",
+      "body_zh_CN": "方向键在当前弹窗内按控件位置移动焦点。可用手柄编辑用户名、选择账户图片或固件头像，并从子弹窗返回。"
+    },
+    {
+      "icon": "gamepad",
+      "title": "Controller menus and game folders",
+      "title_zh_CN": "手柄菜单与游戏文件夹",
+      "body": "Use the controller menu button to open the selected user account's actions. In the tree game list, Left and the left shoulder buttons collapse a folder. Right and the right shoulder buttons expand it. A expands and B collapses a selected folder. Reopening a folder restores the previous row and scroll position until you move elsewhere.",
+      "body_zh_CN": "在用户账户列表选中一行后，可用手柄菜单键打开编辑和删除菜单。传统游戏列表中，左方向键和左肩键收起文件夹，右方向键和右肩键展开文件夹。选中文件夹时，A 展开，B 收起。原地重新展开可恢复上次选中的行和滚动位置。"
+    },
+    {
+      "icon": "apps",
+      "title": "Steadier HOME search",
+      "title_zh_CN": "主页搜索减少闪屏",
+      "body": "HOME search applies the new results together and keeps the search field steady above the on-screen keyboard. Cover hover effects pause while the keyboard is visible.",
+      "body_zh_CN": "主页一次刷新搜索结果，键盘打开时搜索栏保持在原位。键盘显示期间暂停封面的悬停效果。"
+    },
+    {
+      "icon": "gamepad",
       "title": "Kirby and the Forgotten Land",
       "title_zh_CN": "《星之卡比 探索发现》启动修复",
       "body": "The Nintendo Switch 2 Edition no longer crashes at launch on affected AMD GPUs. Garbled loading text is also fixed.",

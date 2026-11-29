@@ -9,7 +9,7 @@
 namespace Lichii {
 
 enum class KeyboardLanguage { EnglishUS, EnglishUK, ChineseSimplified, ChineseTraditional, Japanese };
-enum class KeyboardMode { Default, DirectLatin, Wubi };
+enum class KeyboardMode { Default, DirectLatin, Wubi, Zhuyin };
 
 class KeyboardInput {
 public:
@@ -32,7 +32,7 @@ private:
     KeyboardMode mode = KeyboardMode::Default;
     QString draft;
     QStringList candidates;
-    qsizetype candidate_length = 0;
+    QList<qsizetype> candidate_lengths;
 };
 
 } // namespace Lichii

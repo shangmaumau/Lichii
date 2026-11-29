@@ -9264,7 +9264,7 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../../src/qt_common/util/content.cpp" line="44"/>
         <source>Installing Firmware...</source>
-        <translation type="unfinished"/>
+        <translation>S’està instal·lant el microprogramari…</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/util/content.cpp" line="44"/>
@@ -9278,12 +9278,12 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../../src/qt_common/util/content.cpp" line="56"/>
         <source>Firmware Install Failed</source>
-        <translation type="unfinished"/>
+        <translation>No s’ha pogut instal·lar el microprogramari</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/util/content.cpp" line="57"/>
         <source>Firmware Install Succeeded</source>
-        <translation type="unfinished"/>
+        <translation>S’ha instal·lat el microprogramari correctament</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/util/content.cpp" line="165"/>

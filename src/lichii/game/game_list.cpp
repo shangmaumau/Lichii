@@ -40,6 +40,7 @@
 #include "core/file_sys/control_metadata.h"
 #include "core/file_sys/nup_writer.h"
 #ifdef LICHII_NX_TOOLS
+#include "lichii/util/interaction_feedback.h"
 #include "lichii/nx_tools.h"
 #endif
 #include "core/file_sys/patch_manager.h"
@@ -55,6 +56,7 @@
 #include "lichii/game/game_list.h"
 #include "lichii/game/game_tree.h"
 #include "lichii/game/search_field.h"
+#include "lichii/util/keyboard_overlay.h"
 #include "lichii/main_window.h"
 #include "lichii/shader_warm_dialog.h"
 #include "lichii/util/icon_search.h"
@@ -100,10 +102,14 @@ GameList::GameList(FileSys::VirtualFilesystem vfs_, FileSys::ManualContentProvid
 
     this->main_window = parent;
     artwork_pool.setMaxThreadCount(MaxParallelLookups);
-    layout = new QVBoxLayout;
+    pan_surface = new QWidget(this);
+    pan_surface->setProperty(Lichii::KeyboardOverlay::PanSurfaceProperty, true);
+    pan_surface->setGeometry(rect());
+    pan_surface->installEventFilter(this);
+    pan_surface->show();
+    layout = new QVBoxLayout(pan_surface);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
-    setLayout(layout);
 
     item_model = new GameListModel(vfs, provider, play_time_manager, system, this);
 
@@ -188,6 +194,19 @@ GameList::~GameList() {
     // that have not started are dropped; the pool then waits for the running ones.
     artwork_cancel->store(true);
     artwork_pool.clear();
+}
+
+QSize GameList::sizeHint() const {
+    return pan_surface->sizeHint();
+}
+
+QSize GameList::minimumSizeHint() const {
+    return pan_surface->minimumSizeHint();
+}
+
+void GameList::resizeEvent(QResizeEvent* event) {
+    QWidget::resizeEvent(event);
+    pan_surface->resize(size());
 }
 
 void GameList::SetupViews() {
@@ -391,7 +410,8 @@ GameList::ControllerNavigation GameList::HandleControllerNavigation(const QWidge
     if (&focus != m_currentView || current_page == home_view) {
         return ControllerNavigation::Unhandled;
     }
-    if (current_page == tree_view && key == Qt::Key_Enter && tree_view->ToggleControllerFolder()) {
+    if (current_page == tree_view && tree_view->HandleControllerFolder(key, repeated)) {
+        vertical_scroll->stop();
         return ControllerNavigation::Handled;
     }
     if (key != Qt::Key_Up && key != Qt::Key_Down) {
@@ -429,6 +449,10 @@ GameList::ControllerNavigation GameList::HandleControllerNavigation(const QWidge
 
 bool GameList::ReturnFromCollection() {
     return isVisible() && isEnabled() && current_page == home_view && home_view->ReturnToShelf();
+}
+
+bool GameList::IsHomeShelfVisible() const {
+    return current_page == home_view && home_view->IsShelfVisible();
 }
 
 bool GameList::OpenSelectedGameMenu() {
@@ -1013,7 +1037,10 @@ void GameList::ValidateEntry(const QModelIndex& item) {
 void GameList::ToggleFavorite(u64 program_id) {
     item_model->ToggleFavorite(program_id);
 
-    if (UISettings::values.favorited_ids.contains(program_id)) {
+    const bool favorite = UISettings::values.favorited_ids.contains(program_id);
+    using Lichii::UiFeedback::Cue;
+    Lichii::UiFeedback::Play(favorite ? Cue::FavoriteOn : Cue::FavoriteOff);
+    if (favorite) {
         tree_view->setRowHidden(0, item_model->invisibleRootItem()->index(),
                                 !search_field->filterText().isEmpty());
         item_model->sort(tree_view->header()->sortIndicatorSection(),
@@ -1480,6 +1507,12 @@ void GameList::SetupScrollAnimation() {
 }
 
 bool GameList::eventFilter(QObject* obj, QEvent* event) {
+    if (obj == pan_surface) {
+        if (event->type() == QEvent::LayoutRequest) {
+            updateGeometry();
+        }
+        return QWidget::eventFilter(obj, event);
+    }
     if (obj == m_currentView->viewport() && event->type() == QEvent::Wheel) {
         QWheelEvent* wheelEvent = static_cast<QWheelEvent*>(event);
 

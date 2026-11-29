@@ -46,4 +46,17 @@ QImage SquareIcon(const QImage& source) {
     return image;
 }
 
+bool IsStoreBanner(const QImage& image) {
+    return image.width() > image.height() && image.height() >= 1080;
+}
+
+QRectF AspectFillSource(QSize image, QSize view) {
+    if (image.isEmpty() || view.isEmpty()) {
+        return {};
+    }
+    const auto crop = QSizeF(view).scaled(image, Qt::KeepAspectRatio);
+    return {QPointF{(image.width() - crop.width()) / 2, (image.height() - crop.height()) / 2},
+            crop};
+}
+
 } // namespace ArtworkImage

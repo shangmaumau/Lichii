@@ -9252,7 +9252,7 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../../src/qt_common/util/content.cpp" line="44"/>
         <source>Installing Firmware...</source>
-        <translation type="unfinished"/>
+        <translation>Instaluje se firmware…</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/util/content.cpp" line="44"/>
@@ -9261,17 +9261,17 @@ p, li { white-space: pre-wrap; }
         <location filename="../../src/qt_common/util/content.cpp" line="380"/>
         <location filename="../../src/qt_common/util/content.cpp" line="443"/>
         <source>Cancel</source>
-        <translation type="unfinished"/>
+        <translation>Zrušit</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/util/content.cpp" line="56"/>
         <source>Firmware Install Failed</source>
-        <translation type="unfinished"/>
+        <translation>Instalace firmwaru se nezdařila</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/util/content.cpp" line="57"/>
         <source>Firmware Install Succeeded</source>
-        <translation type="unfinished"/>
+        <translation>Firmware byl úspěšně nainstalován</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/util/content.cpp" line="165"/>

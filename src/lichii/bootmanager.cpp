@@ -62,6 +62,7 @@
 #include "qt_common/qt_common.h"
 #include "video_core/gpu.h"
 #include "video_core/renderer_base.h"
+#include "lichii/util/interaction_feedback.h"
 #include "lichii/bootmanager.h"
 #include "lichii/main_window.h"
 
@@ -837,6 +838,9 @@ void GRenderWindow::CaptureScreenshot(const QString& screenshot_path) {
 #else
             if (screenshot_image.mirrored(false, invert_y).save(screenshot_path)) {
 #endif
+                QMetaObject::invokeMethod(this, [] {
+                    Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::Screenshot);
+                }, Qt::QueuedConnection);
                 LOG_INFO(Frontend, "Screenshot saved to \"{}\"", std_screenshot_path);
             } else {
                 LOG_ERROR(Frontend, "Failed to save screenshot to \"{}\"", std_screenshot_path);

@@ -42,6 +42,7 @@
 #include "common/settings.h"
 #include "common/string_util.h"
 #include "core/file_sys/control_metadata.h"
+#include "lichii/game/artwork_image.h"
 #include "qt_common/config/uisettings.h"
 
 namespace {
@@ -598,8 +599,10 @@ std::string FindOgImage(const std::string& html) {
     return {};
 }
 
+enum class StoreImage { Cover, Banner };
+
 std::vector<std::string> FindNintendoStoreImageUrls(const std::string& html,
-                                                   std::string_view title_id) {
+                                                   std::string_view title_id, StoreImage kind) {
     std::vector<std::string> urls;
     const auto add_image = [&urls](std::string url) {
         if (!url.empty() && std::ranges::find(urls, url) == urls.end()) {
@@ -629,11 +632,15 @@ std::vector<std::string> FindNintendoStoreImageUrls(const std::string& html,
                         main_product = &product;
                         main_square = square == product.end() ? nullptr : &*square;
                     }
-                    if (square != product.end() && ProductMatchesTitleId(product, title_id)) {
-                        add_image(NintendoAssetUrl(*square));
+                    if (ProductMatchesTitleId(product, title_id)) {
+                        const auto image = kind == StoreImage::Cover ? square
+                                                                    : product.find("productImage");
+                        if (image != product.end()) {
+                            add_image(NintendoAssetUrl(*image));
+                        }
                     }
                 }
-                if (main_square != nullptr) {
+                if (kind == StoreImage::Cover && main_square != nullptr) {
                     add_image(NintendoAssetUrl(*main_square));
                 }
                 if (main_product != nullptr) {
@@ -646,7 +653,9 @@ std::vector<std::string> FindNintendoStoreImageUrls(const std::string& html,
             add_image(FindLinkedImage(root));
         }
     }
-    add_image(FindEuMediaImage(html));
+    if (kind == StoreImage::Cover) {
+        add_image(FindEuMediaImage(html));
+    }
     add_image(FindOgImage(html));
     return urls;
 }
@@ -1059,8 +1068,9 @@ static std::string_view PreferredNintendoStoreRegion(int language_index) {
     }
 }
 
-ArtworkLookupResult LookUpNintendoStoreArtwork(u64 title_id, int language_index,
-                                               const std::atomic_bool& cancel) {
+static ArtworkLookupResult LookUpNintendoStoreImage(u64 title_id, int language_index,
+                                                    const std::atomic_bool& cancel,
+                                                    StoreImage kind) {
     ArtworkLookupResult out;
     if (title_id == 0) {
         out.status = ArtworkLookupStatus::NotFound;
@@ -1109,7 +1119,7 @@ ArtworkLookupResult LookUpNintendoStoreArtwork(u64 title_id, int language_index,
                 continue;
             }
 
-            for (const auto& image_url : FindNintendoStoreImageUrls(page.body, exact)) {
+            for (const auto& image_url : FindNintendoStoreImageUrls(page.body, id, kind)) {
                 const auto image = HttpGet(image_url, deadline, cancel);
                 if (image.status == HttpStatus::Cancelled) {
                     out.status = ArtworkLookupStatus::Cancelled;
@@ -1121,10 +1131,11 @@ ArtworkLookupResult LookUpNintendoStoreArtwork(u64 title_id, int language_index,
                     continue;
                 }
 
-                QImage decoded;
-                if (!decoded.loadFromData(reinterpret_cast<const uchar*>(image.body.data()),
-                                          static_cast<int>(image.body.size())) ||
-                    decoded.width() != decoded.height()) {
+                auto decoded = ArtworkImage::Decode(QByteArray::fromRawData(
+                    image.body.data(), static_cast<qsizetype>(image.body.size())));
+                const bool valid = kind == StoreImage::Cover ? decoded.width() == decoded.height()
+                                                             : ArtworkImage::IsStoreBanner(decoded);
+                if (decoded.isNull() || !valid) {
                     continue;
                 }
 
@@ -1144,11 +1155,22 @@ ArtworkLookupResult LookUpNintendoStoreArtwork(u64 title_id, int language_index,
     out.status =
         network_error ? ArtworkLookupStatus::NetworkError : ArtworkLookupStatus::NotFound;
     if (detail.empty()) {
-        out.detail = "Nintendo store returned no square artwork";
+        out.detail = kind == StoreImage::Cover ? "Nintendo store returned no square artwork"
+                                               : "Nintendo store returned no HD landscape artwork";
     } else {
         out.detail = std::move(detail);
     }
     return out;
+}
+
+ArtworkLookupResult LookUpNintendoStoreArtwork(u64 title_id, int language_index,
+                                               const std::atomic_bool& cancel) {
+    return LookUpNintendoStoreImage(title_id, language_index, cancel, StoreImage::Cover);
+}
+
+ArtworkLookupResult LookUpNintendoStoreBanner(u64 title_id, int language_index,
+                                              const std::atomic_bool& cancel) {
+    return LookUpNintendoStoreImage(title_id, language_index, cancel, StoreImage::Banner);
 }
 
 IconSearch::IconSearch(QWidget* parent) : QObject(parent), parent_widget{parent} {

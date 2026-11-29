@@ -4,10 +4,12 @@
 #pragma once
 
 #include <functional>
+#include <memory>
 #include <QObject>
 #include <QPoint>
 #include <QPointer>
 #include <QTimer>
+#include "lichii/util/interaction_feedback.h"
 
 class ControllerNavigation;
 class FocusHalo;
@@ -15,8 +17,8 @@ class QAction;
 class QDialog;
 class QMainWindow;
 class QMenu;
+class QSlider;
 class QWidget;
-struct SDL_AudioStream;
 
 namespace Core {
 class System;
@@ -24,6 +26,9 @@ class System;
 
 namespace Lichii {
 class KeyboardController;
+namespace UiFeedback {
+class Audio;
+}
 }
 
 class ControllerUiNavigation final : public QObject {
@@ -40,15 +45,14 @@ public:
 
 private:
     enum class MenuFocus { None, Bar, Preview, Items };
-    enum class SoundEffect { Move, Confirm, Back };
 
     bool eventFilter(QObject* watched, QEvent* event) override;
     QWidget* ActiveWindow() const;
     void Dispatch(Qt::Key key, bool repeated);
-    void SetHeldNavigation(Qt::Key direction, Qt::Key shoulder);
-    void PlaySound(SoundEffect effect);
-    bool NavigateMainMenu(Qt::Key key, QWidget* window, QWidget* popup);
-    void FocusMenuBar(int step = 0);
+    void SetHeldNavigation(Qt::Key direction, Qt::Key shoulder, bool backspace);
+    bool IsTopMenuPopup(const QWidget* popup) const;
+    bool NavigateMainMenu(Qt::Key key, QWidget* window, QWidget* popup, bool repeated);
+    void FocusMenuBar(int step = 0, bool repeated = false);
     void ShowMenu(MenuFocus focus);
     void LeaveMenu();
     void UpdateOutlinedMenus(QMenu* popup);
@@ -59,6 +63,7 @@ private:
     std::function<QWidget*()> default_focus;
     std::function<bool()> navigate_back;
     std::function<bool()> open_game_menu;
+    std::unique_ptr<Lichii::UiFeedback::Audio> feedback_audio;
     ControllerNavigation* controller;
     Lichii::KeyboardController* keyboard;
     MenuFocus menu_focus = MenuFocus::None;
@@ -70,17 +75,18 @@ private:
     QPointer<QAction> dialog_origin;
     QPointer<QAction> dialog_item;
     QPointer<FocusHalo> halo;
+    QPointer<QSlider> editing_slider;
     QPointer<QWidget> controller_tab_window;
     QList<QPointer<QMenu>> outlined_menus;
     QTimer focus_update;
     QTimer repeat;
-    SDL_AudioStream* focus_sound = nullptr;
+    Lichii::UiFeedback::NavigationBoundary navigation_boundary;
     QPointer<QWidget> repeat_window;
     QPointer<QWidget> repeat_target;
     Qt::Key held_key = Qt::Key_unknown;
+    bool repeat_keyboard = false;
     QPoint controller_mouse_position;
     bool stopped = false;
     bool game_library_active_while_paused = false;
     bool controller_active = false;
-    bool focus_sound_open_attempted = false;
 };

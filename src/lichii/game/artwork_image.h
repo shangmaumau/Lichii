@@ -14,5 +14,7 @@ inline constexpr int IconSize = 256;
 
 QImage Decode(const QByteArray& bytes, QSize fit = {});
 QImage SquareIcon(const QImage& source);
+bool IsStoreBanner(const QImage& image);
+QRectF AspectFillSource(QSize image, QSize view);
 
 } // namespace ArtworkImage

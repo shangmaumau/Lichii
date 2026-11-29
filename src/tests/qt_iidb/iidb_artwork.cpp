@@ -209,6 +209,7 @@ private slots:
     void HttpDateCooldowns();
     void ByteAndPixelLimits();
     void StaticGalleryChecks();
+    void StoreBannerUsesOnlyHdLandscapeArtwork();
     void ThumbnailCooldownDoesNotHideGalleryError();
     void ThumbnailCooldownDoesNotRetry();
     void CategoryChangeKeepsTitleSearch();
@@ -408,6 +409,20 @@ void ArtworkTest::ByteAndPixelLimits() {
     QVERIFY(ArtworkImage::Decode(oversized_area).isNull());
     QCOMPARE(ArtworkImage::Decode(SyntheticImage("WEBP", {60, 80}), QSize{30, 40}).size(),
              QSize(30, 40));
+}
+
+void ArtworkTest::StoreBannerUsesOnlyHdLandscapeArtwork() {
+    QVERIFY(ArtworkImage::IsStoreBanner(QImage(1920, 1080, QImage::Format_RGB32)));
+    QVERIFY(!ArtworkImage::IsStoreBanner(QImage(1920, 1920, QImage::Format_RGB32)));
+    QVERIFY(!ArtworkImage::IsStoreBanner(QImage(1080, 1920, QImage::Format_RGB32)));
+    QVERIFY(!ArtworkImage::IsStoreBanner(QImage(1280, 720, QImage::Format_RGB32)));
+    QVERIFY(!ArtworkImage::IsStoreBanner(QImage{}));
+    QCOMPARE(ArtworkImage::AspectFillSource({1920, 1080}, {1280, 800}),
+             QRectF(96, 0, 1728, 1080));
+    QCOMPARE(ArtworkImage::AspectFillSource({1920, 1080}, {1600, 720}),
+             QRectF(0, 108, 1920, 864));
+    QCOMPARE(ArtworkImage::AspectFillSource({1920, 1080}, {640, 360}),
+             QRectF(0, 0, 1920, 1080));
 }
 
 void ArtworkTest::StaticGalleryChecks() {

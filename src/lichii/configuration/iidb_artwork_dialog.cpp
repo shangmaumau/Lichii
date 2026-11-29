@@ -22,7 +22,6 @@
 #include <QtMath>
 #include "lichii/configuration/iidb_key_dialog.h"
 #include "lichii/game/artwork_image.h"
-#include "qt_common/qt_common.h"
 
 namespace IiDB {
 namespace {

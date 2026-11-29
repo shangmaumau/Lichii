@@ -63,6 +63,10 @@ ArtworkLookupResult LookUpSteamGridDbArtwork(const std::string& title, const std
 ArtworkLookupResult LookUpNintendoStoreArtwork(u64 title_id, int language_index,
                                               const std::atomic_bool& cancel);
 
+// Finds the game's landscape promotional image on Nintendo's store at 1080 lines or higher.
+ArtworkLookupResult LookUpNintendoStoreBanner(u64 title_id, int language_index,
+                                              const std::atomic_bool& cancel);
+
 // Looks an icon up by game name on switchiconshowdown.com, falling back to SteamGridDB when the
 // user has set an API key. The search runs in the background under one 10 second deadline; errors,
 // the API key prompt and the choice between several icons are handled here, so a caller only

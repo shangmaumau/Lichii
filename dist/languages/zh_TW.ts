@@ -8426,6 +8426,10 @@ Proceed anyway?</source>
 <context>
     <name>NewUserDialog</name>
     <message>
+        <source>Restore Default Avatar</source>
+        <translation>還原預設頭像</translation>
+    </message>
+    <message>
         <location filename="../../src/lichii/configuration/system/new_user_dialog.ui" line="14"/>
         <location filename="../../src/lichii/configuration/system/new_user_dialog.cpp" line="61"/>
         <source>New User</source>
@@ -9309,7 +9313,7 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../../src/qt_common/util/content.cpp" line="44"/>
         <source>Installing Firmware...</source>
-        <translation type="unfinished"/>
+        <translation>正在安裝韌體……</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/util/content.cpp" line="44"/>
@@ -9318,17 +9322,17 @@ p, li { white-space: pre-wrap; }
         <location filename="../../src/qt_common/util/content.cpp" line="380"/>
         <location filename="../../src/qt_common/util/content.cpp" line="443"/>
         <source>Cancel</source>
-        <translation type="unfinished"/>
+        <translation>取消</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/util/content.cpp" line="56"/>
         <source>Firmware Install Failed</source>
-        <translation type="unfinished"/>
+        <translation>安裝韌體失敗</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/util/content.cpp" line="57"/>
         <source>Firmware Install Succeeded</source>
-        <translation type="unfinished"/>
+        <translation>安裝韌體成功</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/util/content.cpp" line="165"/>
@@ -10783,6 +10787,46 @@ Error code: %3</source>
     <message>
         <source>Space</source>
         <translation>空格</translation>
+    </message>
+    <message>
+        <source>Symbols</source>
+        <translation>符號</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>輸入</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Backspace (B)</source>
+        <translation>退格（B）</translation>
+    </message>
+    <message>
+        <source>Done (+)</source>
+        <translation>完成（+）</translation>
+    </message>
+    <message>
+        <source>Space (Y)</source>
+        <translation>空格（Y）</translation>
+    </message>
+    <message>
+        <source>New line</source>
+        <translation>換行</translation>
+    </message>
+    <message>
+        <source>Shift / Caps Lock (L3)</source>
+        <translation>大寫／大寫鎖定（L3）</translation>
+    </message>
+    <message>
+        <source>Switch keyboard language</source>
+        <translation>切換鍵盤語言</translation>
+    </message>
+    <message>
+        <source>Confirm</source>
+        <translation>確定</translation>
     </message>
 </context>
 </TS>

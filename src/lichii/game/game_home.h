@@ -13,6 +13,7 @@
 class QActionGroup;
 class CoverTitleBubble;
 class FocusHalo;
+class HomeStoreArtwork;
 class LibraryPageTransition;
 class QHBoxLayout;
 class QLabel;
@@ -38,6 +39,7 @@ class GameHome final : public QWidget {
     QListView* View() const;
     QWidget* NavigationTarget() const;
     bool ReturnToShelf(bool animate = true);
+    bool IsShelfVisible() const;
     bool OpenSelectedGameMenu();
     QModelIndex SourceIndex(const QModelIndex& index) const;
     QModelIndex GetFilterResult();
@@ -70,8 +72,11 @@ class GameHome final : public QWidget {
     enum class Sort { Recent, Longest, Shortest, Name, Publisher };
 
     void QueueRefresh();
+    QModelIndex TileAt(QPoint position) const;
+    bool CanHoverSelect() const;
     void UpdateTileSizes();
     void UpdateTileFocus();
+    void UpdateStoreArtwork();
     void UpdateStatus();
     void UpdateCollectionButtons();
     void StopPageTransition();
@@ -83,6 +88,7 @@ class GameHome final : public QWidget {
 
     GameListModel* library;
     Core::System& system;
+    HomeStoreArtwork* store_artwork;
     QWidget* library_body;
     QListView* view;
     QStandardItemModel* tiles;
@@ -102,6 +108,7 @@ class GameHome final : public QWidget {
     QWidget* loading_covers;
     QLabel* loading_message;
     FocusHalo* tile_halo;
+    FocusHalo* profile_hover_halo;
     CoverTitleBubble* title_bubble;
     LibraryPageTransition* transition_overlay;
     QPushButton* sort_button;

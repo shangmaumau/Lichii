@@ -2,6 +2,10 @@
 
 See `docs/Coding.md` for technical coding guidance.
 
+Design each change around the owning module's responsibilities. Follow the conventions and
+best practices of the subsystem, feature, and implementation language. See the engineering
+implementation standard in `docs/Coding.md`.
+
 Keep comments to a reasonable level. Do not overexplain or add/remove comments from unrelated parts of the codebase.
 
 ## Game bug reports

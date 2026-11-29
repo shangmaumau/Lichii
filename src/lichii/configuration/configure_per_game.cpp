@@ -473,6 +473,13 @@ bool ConfigurePerGame::HandleControllerNavigation(Qt::Key key, bool repeated) {
     }
     if (key == Qt::Key_Right &&
         (!focus || (!ui->tabWidget->isAncestorOf(focus) && !ui->buttonBox->isAncestorOf(focus)))) {
+        if (in_info) {
+            if (auto* next = Lichii::ControllerFocus::DirectionalTarget(*ui->gameInfo, *focus, key,
+                                                                        true)) {
+                Lichii::ControllerFocus::Focus(*next);
+                return true;
+            }
+        }
         tabs->setFocus();
         return true;
     }
@@ -481,22 +488,14 @@ bool ConfigurePerGame::HandleControllerNavigation(Qt::Key key, bool repeated) {
         if (enter_info && repeated) {
             return true;
         }
-        QList<QWidget*> controls;
-        for (auto* widget = ui->gameInfo->nextInFocusChain(); widget != ui->gameInfo;
-             widget = widget->nextInFocusChain()) {
-            if (ui->gameInfo->isAncestorOf(widget) && widget != ui->icon_view &&
-                widget->isVisible() && widget->isEnabled() &&
-                (widget->focusPolicy() & Qt::TabFocus) && !widget->focusProxy()) {
-                controls.append(widget);
-            }
-        }
+        auto controls = Lichii::ControllerFocus::Controls(*ui->gameInfo);
+        controls.removeAll(ui->icon_view);
         const auto selected = controls.indexOf(enter_info ? info_focus.data() : focus);
         const auto next = enter_info ? std::max<qsizetype>(0, selected)
                                      : selected + (key == Qt::Key_Down ? 1 : -1);
         if (next >= 0 && next < controls.size()) {
             info_focus = controls.at(next);
-            info_focus->setFocus(Qt::OtherFocusReason);
-            info_area->ensureWidgetVisible(info_focus);
+            Lichii::ControllerFocus::Focus(*info_focus);
         }
         return true;
     }

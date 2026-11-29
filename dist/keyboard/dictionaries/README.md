@@ -22,14 +22,28 @@ input or per-user learning data.
   two written forms separately, and omits definitions and non-Han entries.
   The tables are adaptations under CC BY-SA 4.0.
   [CC-CEDICT download and attribution](https://www.mdbg.net/chinese/dictionary?page=cc-cedict)
+  The [Lichii phrase list](/tools/ui/keyboard_pinyin_phrases.tsv) adds common
+  short sentences and UI phrases to both Pinyin and Wubi. Pinyin indexes
+  mixed full syllables and initials for frequent words, and combines
+  dictionary words into sentence candidates when there is no exact match.
+- **Traditional Zhuyin** uses the same CC-CEDICT snapshot and Taiwan Chinese
+  frequency data. Lichii converts the readings to Zhuyin and indexes alternate
+  Taiwan pronunciations where CC-CEDICT supplies them. The table includes
+  readings with or without tone marks and mixed tone marking for up to three
+  syllables. It uses the same CC BY-SA 4.0 attribution as the Chinese tables.
 - **Wubi 86** uses the main Jidian Wubi table maintained by Kyle Bing.
   Lichii retains the upstream short codes, filters the table to Han entries,
   and sorts candidates by upstream weight and row order. Simplified and
   Traditional candidates use the OpenCC character and phrase dictionaries
   by Carbo Kuo and contributors. Traditional input also accepts codes for
   Traditional characters and phrases where the component codes are available.
-  The generated tables include about 62,600 distinct multi-character entries
-  per script. See [the Jidian MIT license](WUBI-MIT.txt) and the
+  Both tables also include every multi-character entry exposed by their
+  corresponding Pinyin table. Lichii generates 86 phrase codes from the
+  character codes and uses an equivalent written form when a character
+  lacks a code. For the remaining unencoded components, `z` fills only
+  the missing positions in the generated phrase code. The shared entries
+  and their frequency ranks retain the CC BY-SA 4.0 attribution above.
+  See [the Jidian MIT license](WUBI-MIT.txt) and the
   [OpenCC Apache 2.0 license](/LICENSES/Apache-2.0.txt), also included as
   `Apache-2.0.txt` alongside this file in standalone packages.
   [Jidian Wubi table](https://github.com/KyleBing/rime-wubi86-jidian/blob/4d08110b8080f6577dad733ada7e5ae5c5e878fd/wubi86_jidian.dict.yaml) ·
@@ -78,11 +92,19 @@ generated binary resources.
 python tools/ui/build_keyboard_dictionaries.py <source-directory> dist/keyboard/dictionaries
 ```
 
-Use `--wubi-only` to regenerate the Wubi tables with just the five Wubi and
-OpenCC source files above.
+Use `--pinyin-wubi-only` to regenerate both pairs from `zh.gz`, the two
+Chinese frequency files, and the five Wubi and OpenCC files above.
+`--wubi-only` takes the same inputs and writes just the Wubi tables.
+Add entries to the Lichii phrase list with the simplified form, the traditional
+form, and space-separated syllables in three tab-separated columns.
+
+Use `--zhuyin-only` with `zh.gz` and `tw-frequency.txt` to regenerate the
+Traditional Zhuyin table. Its keys encode ㄅ through ㄩ followed by ˉˊˇˋ˙
+as consecutive ASCII bytes starting at `!`.
 
 The format is `LKD1`, a little-endian 32-bit row count, then one little-endian
 32-bit byte offset for each row plus the final end offset. The indexed bytes
 are UTF-8 with a tab between the key and each value. Rows are bytewise sorted
 by key. English rows hold one word and its frequency count. Chinese and
-Japanese rows hold candidates in selection order.
+Japanese rows hold candidates in selection order. Pinyin keys starting with
+`~` index abbreviated readings.

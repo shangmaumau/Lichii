@@ -18,11 +18,19 @@
 #include "qt_common/qt_common.h"
 
 #include <JlCompress.h>
+#include <QCoreApplication>
 #include <QFuture>
 #include <QFutureWatcher>
 #include <QtConcurrentRun>
 
 namespace QtCommon::Content {
+namespace {
+
+QString tr(const char* source) {
+    return QCoreApplication::translate("QtCommon::Content", source);
+}
+
+} // namespace
 
 bool CheckGameFirmware(u64 program_id) {
     if (FirmwareManager::GameRequiresFirmware(program_id) &&

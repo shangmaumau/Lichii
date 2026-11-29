@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include <optional>
+
 #include <QHash>
 #include <QPersistentModelIndex>
 #include <QPixmap>
@@ -20,7 +22,7 @@ public:
 
     void SetModel(GameListModel* model);
     QModelIndex ControllerRow(bool forward, bool from_edge = false);
-    bool ToggleControllerFolder();
+    bool HandleControllerFolder(Qt::Key key, bool repeated);
     QRect CoverRect(const QModelIndex& index) const;
 
     QModelIndex GetFilterResult() const;
@@ -33,16 +35,26 @@ public:
     void UpdateColumnVisibility(GameListModel* model);
 
 protected:
+    bool viewportEvent(QEvent* event) override;
     void drawBranches(QPainter* painter, const QRect& rect,
                       const QModelIndex& index) const override;
+    void currentChanged(const QModelIndex& current, const QModelIndex& previous) override;
 
 private:
+    struct FolderPosition {
+        QPersistentModelIndex folder;
+        QPersistentModelIndex row;
+        int top;
+    };
+
     void AnimateArrow(const QModelIndex& index, bool expanded);
     void ClearArrowAnimations();
 
     QHash<QPersistentModelIndex, qreal> arrow_angles;
     QHash<QPersistentModelIndex, QVariantAnimation*> arrow_animations;
     QPixmap arrow_pixmap;
+    std::optional<FolderPosition> folded_position;
+    bool pointer_folder_action = false;
 
 signals:
     void ItemExpandedChanged(const QModelIndex& item);

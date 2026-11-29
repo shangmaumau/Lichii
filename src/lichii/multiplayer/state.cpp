@@ -14,6 +14,7 @@
 #include "common/logging.h"
 #include "core/core.h"
 #include "qt_common/config/uisettings.h"
+#include "lichii/util/interaction_feedback.h"
 #include "lichii/game/game_list.h"
 #include "lichii/multiplayer/client_room.h"
 #include "lichii/multiplayer/direct_connect.h"
@@ -161,6 +162,10 @@ void MultiplayerState::OnNetworkStateChanged(const Network::RoomMember::State& s
     if (state == Network::RoomMember::State::Joined ||
         state == Network::RoomMember::State::Moderator) {
 
+        if (current_state != Network::RoomMember::State::Joined &&
+            current_state != Network::RoomMember::State::Moderator) {
+            Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::NetworkJoined);
+        }
         OnOpenNetworkRoom();
         SetNotificationStatus(NotificationStatus::Connected);
     } else {
@@ -172,6 +177,7 @@ void MultiplayerState::OnNetworkStateChanged(const Network::RoomMember::State& s
 
 void MultiplayerState::OnNetworkError(const Network::RoomMember::Error& error) {
     LOG_DEBUG(Frontend, "Network Error: {}", Network::GetErrorStr(error));
+    Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::NetworkError);
     switch (error) {
     case Network::RoomMember::Error::LostConnection:
         NetworkMessage::ErrorManager::ShowError(NetworkMessage::ErrorManager::LOST_CONNECTION);

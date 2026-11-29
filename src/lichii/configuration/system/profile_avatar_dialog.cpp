@@ -1,6 +1,7 @@
 // SPDX-FileCopyrightText: Copyright 2026 Eden Emulator Project
 // SPDX-License-Identifier: GPL-3.0-or-later
 
+#include "lichii/util/interaction_feedback.h"
 #include "profile_avatar_dialog.h"
 
 #include <QBoxLayout>
@@ -20,9 +21,14 @@ ProfileAvatarDialog::ProfileAvatarDialog(QWidget* parent)
     auto* select_button = new QPushButton(tr("Select"), this);
     auto* cancel_button = new QPushButton(tr("Cancel"), this);
     auto* bg_color_label = new QLabel(tr("Background Color"), this);
+    bg_color_button->setAccessibleName(bg_color_label->text());
+    bg_color_button->setToolTip(bg_color_label->text());
+    cancel_button->setProperty("controllerBackButton", true);
+    select_button->setEnabled(false);
 
     SetBackgroundColor(Qt::white);
 
+    Lichii::UiFeedback::SetFocusCue(*avatar_list, Lichii::UiFeedback::Cue::SelectionFocus);
     avatar_list->setViewMode(QListView::IconMode);
     avatar_list->setIconSize(QSize(64, 64));
     avatar_list->setSpacing(4);
@@ -45,7 +51,7 @@ ProfileAvatarDialog::ProfileAvatarDialog(QWidget* parent)
     main_layout->addLayout(button_layout);
 
     connect(bg_color_button, &QPushButton::clicked, this, [this]() {
-        const auto new_color = QColorDialog::getColor(avatar_bg_color);
+        const auto new_color = QColorDialog::getColor(avatar_bg_color, this);
         if (new_color.isValid()) {
             SetBackgroundColor(new_color);
             RefreshAvatars();
@@ -53,6 +59,14 @@ ProfileAvatarDialog::ProfileAvatarDialog(QWidget* parent)
     });
     connect(select_button, &QPushButton::clicked, this, [this]() { accept(); });
     connect(cancel_button, &QPushButton::clicked, this, [this]() { reject(); });
+    connect(avatar_list, &QListWidget::currentRowChanged, select_button,
+            [select_button](int row) { select_button->setEnabled(row >= 0); });
+    connect(avatar_list, &QListWidget::itemActivated, this, &QDialog::accept);
+    connect(this, &QDialog::accepted, this,
+            [] { Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::AvatarSelect); });
+    connect(this, &QDialog::rejected, this,
+            [] { Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::Back); });
+    avatar_list->setFocus();
 }
 
 ProfileAvatarDialog::~ProfileAvatarDialog() = default;
@@ -104,6 +118,7 @@ void ProfileAvatarDialog::LoadImages(const QVector<QPixmap>& avatar_images) {
         avatar_list->addItem(new QListWidgetItem);
     }
     RefreshAvatars();
+    avatar_list->setCurrentRow(avatar_image_store.isEmpty() ? -1 : 0);
 
     // Determine window size now that avatars are loaded into the grid
     // There is probably a better way to handle this that I'm unaware of
@@ -133,5 +148,7 @@ bool ProfileAvatarDialog::AreImagesLoaded() const {
 }
 
 QPixmap ProfileAvatarDialog::GetSelectedAvatar() {
-    return CreateAvatar(avatar_image_store[avatar_list->currentRow()]);
+    const auto row = avatar_list->currentRow();
+    return row >= 0 && row < avatar_image_store.size() ? CreateAvatar(avatar_image_store[row])
+                                                       : QPixmap{};
 }

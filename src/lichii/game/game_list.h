@@ -77,6 +77,8 @@ public:
                       MainWindow* parent = nullptr);
     ~GameList() override;
 
+    QSize sizeHint() const override;
+    QSize minimumSizeHint() const override;
     QModelIndex GetFilterResult();
     void ClearFilter();
     void SetFilterFocus();
@@ -105,6 +107,7 @@ public:
     ControllerNavigation HandleControllerNavigation(const QWidget& focus, Qt::Key key,
                                                     bool repeated);
     bool ReturnFromCollection();
+    bool IsHomeShelfVisible() const;
     bool OpenSelectedGameMenu();
     bool IsSuspendedGame(const QString& path, u64 program_id = 0) const;
 
@@ -171,6 +174,7 @@ private:
     void SetupScrollAnimation();
     void FocusFilterFromController();
     bool eventFilter(QObject* obj, QEvent* event) override;
+    void resizeEvent(QResizeEvent* event) override;
     void changeEvent(QEvent*) override;
 
     bool IsEntryHidden(const QModelIndex& index) const;
@@ -212,6 +216,7 @@ private:
     u64 suspended_program_id = 0;
     bool suspended_game_loading = false;
     MainWindow* main_window = nullptr;
+    QWidget* pan_surface = nullptr;
     QVBoxLayout* layout = nullptr;
 
     GameTree* tree_view = nullptr;

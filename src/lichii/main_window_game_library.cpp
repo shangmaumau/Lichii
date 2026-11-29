@@ -28,6 +28,7 @@
 #include "core/core.h"
 #include "core/frontend/framebuffer_layout.h"
 #include "core/hle/service/am/am_types.h"
+#include "lichii/util/interaction_feedback.h"
 #include "lichii/bootmanager.h"
 #include "lichii/game/game_list.h"
 #include "lichii/loading_screen.h"
@@ -315,6 +316,9 @@ void MainWindow::ShowSuspendedGameLibrary(u64 program_id, QPixmap frame, bool us
     }
 
     game_list->FocusSuspendedGame();
+    if (game_list->IsHomeShelfVisible()) {
+        Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::HomeReturn);
+    }
     auto [cover, artwork] =
         game_list->TransitionArtworkForGame(current_game_path, program_id, *surface);
     suspended_transition_frame = std::move(frame);
@@ -343,6 +347,7 @@ void MainWindow::ResumeSuspendedGame() {
         return;
     }
 
+    Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::Resume);
     const auto program_id = QtCommon::system->GetApplicationProcessProgramID();
     auto [cover, artwork] =
         game_list->TransitionArtworkForGame(current_game_path, program_id, *centralWidget());

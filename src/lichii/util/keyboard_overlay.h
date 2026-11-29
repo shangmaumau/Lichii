@@ -15,6 +15,10 @@ namespace Lichii {
 
 class KeyboardOverlay final : public QObject {
 public:
+    static constexpr auto DockToMainWindowProperty = "lichiiKeyboardDockToMainWindow";
+    static constexpr auto PanSurfaceProperty = "lichiiKeyboardPanSurface";
+    static constexpr auto VisibleProperty = "lichiiKeyboardVisible";
+
     KeyboardOverlay(QWidget* window, QWidget* panel);
     ~KeyboardOverlay() override;
 
@@ -32,8 +36,11 @@ private:
     void FinishClose();
 
     QRect EditorRect() const;
+    QRect DockGeometry(const QWidget& host) const;
+    void SetDockWindow(QWidget* host);
     int ContentTop() const;
     int PanelWidth() const;
+    int PreferredPanelHeight(int width) const;
     int PanelHeight(int width) const;
     void EnsureRoom();
     void RestoreWindow();
@@ -42,6 +49,7 @@ private:
 
     QPointer<QWidget> window;
     QPointer<QWidget> panel;
+    QPointer<QWidget> dock_window;
     QPointer<QWidget> editor;
     QPointer<QWidget> content;
     QPointer<QWidget> direct_child;
@@ -53,6 +61,8 @@ private:
     QRect original_window_geometry;
     QRect expanded_window_geometry;
     QSize original_maximum_size;
+    QSize measured_window_size;
+    QSize panel_size;
     QPointer<QLayout> constrained_layout;
     QLayout::SizeConstraint original_size_constraint = QLayout::SetDefaultConstraint;
     QMetaObject::Connection editor_destroyed;

@@ -36,6 +36,7 @@
 #include "core/hle/service/filesystem/filesystem.h"
 #include "qt_common/qt_common.h"
 #include "ui_configure_profile_manager.h"
+#include "lichii/util/interaction_feedback.h"
 #include "lichii/configuration/configure_profile_manager.h"
 #include "lichii/util/limitable_input_dialog.h"
 
@@ -92,6 +93,7 @@ ConfigureProfileManager::ConfigureProfileManager(Core::System& system_, QWidget*
     ui->setupUi(this);
 
     tree_view = ui->profile_list;
+    Lichii::UiFeedback::SetFocusCue(*tree_view, Lichii::UiFeedback::Cue::AccountFocus);
     item_model = new QStandardItemModel(tree_view);
     item_model->insertColumns(0, 1);
     tree_view->setModel(item_model);
@@ -261,8 +263,11 @@ void ConfigureProfileManager::showContextMenu(const QPoint& pos) {
 void ConfigureProfileManager::SelectUser(const QModelIndex& index) {
     const auto uuid = index.data(Qt::UserRole).value<Common::UUID>();
     if (const auto user = profile_manager.GetUserIndex(uuid)) {
-        Settings::values.current_user = static_cast<s32>(*user);
-        UpdateCurrentUser();
+        if (Settings::values.current_user.GetValue() != static_cast<s32>(*user)) {
+            Settings::values.current_user = static_cast<s32>(*user);
+            UpdateCurrentUser();
+            Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::AccountSelect);
+        }
     }
 }
 
@@ -280,13 +285,15 @@ void ConfigureProfileManager::AddUser() {
 
         saveImage(pixmap, uuid);
         UpdateCurrentUser();
+        Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::Finish);
 
         dialog->deleteLater();
     });
 
     connect(dialog, &QDialog::rejected, dialog, &QObject::deleteLater);
 
-    dialog->show();
+    dialog->open();
+    Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::MenuOpen);
 }
 
 void ConfigureProfileManager::EditUser(const QPersistentModelIndex& index) {
@@ -327,10 +334,12 @@ void ConfigureProfileManager::EditUser(const QPersistentModelIndex& index) {
 
                 saveImage(user.pixmap, uuid);
                 UpdateCurrentUser();
+                Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::Finish);
             });
 
     connect(dialog, &QDialog::rejected, dialog, &QObject::deleteLater);
-    dialog->show();
+    dialog->open();
+    Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::MenuOpen);
 }
 
 void ConfigureProfileManager::ConfirmDeleteUser(const QModelIndex& index) {
@@ -339,7 +348,7 @@ void ConfigureProfileManager::ConfirmDeleteUser(const QModelIndex& index) {
     }
     const auto uuid = index.data(Qt::UserRole).value<Common::UUID>();
     confirm_dialog->SetInfo(GetAccountUsername(profile_manager, uuid), uuid, index);
-    confirm_dialog->show();
+    confirm_dialog->open();
 }
 
 void ConfigureProfileManager::DeleteUser(const QPersistentModelIndex& index) {

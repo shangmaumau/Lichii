@@ -2,38 +2,28 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
-#include <array>
-#include <cmath>
-#include <numbers>
 #include <utility>
-#include <vector>
 #include <QAbstractButton>
 #include <QAbstractItemView>
-#include <QAbstractSlider>
-#include <QAbstractSpinBox>
 #include <QApplication>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QContextMenuEvent>
 #include <QCursor>
 #include <QDialog>
-#include <QDialogButtonBox>
-#include <QKeyEvent>
+#include <QGroupBox>
 #include <QKeySequenceEdit>
 #include <QLineEdit>
 #include <QMainWindow>
 #include <QMenu>
 #include <QMenuBar>
 #include <QMouseEvent>
-#include <QPersistentModelIndex>
 #include <QRadioButton>
 #include <QScopedValueRollback>
-#include <QScrollArea>
 #include <QStyle>
+#include <QSlider>
 #include <QTabBar>
 #include <QTreeView>
-#include <SDL3/SDL_audio.h>
-#include <SDL3/SDL_init.h>
 
 #include "common/scope_exit.h"
 #include "common/settings.h"
@@ -41,66 +31,110 @@
 #include "lichii/configuration/configure_dialog.h"
 #include "lichii/configuration/configure_per_game.h"
 #include "lichii/game/game_list.h"
+#include "lichii/util/controller_focus.h"
 #include "lichii/util/controller_navigation.h"
 #include "lichii/util/controller_ui_navigation.h"
 #include "lichii/util/focus_halo.h"
 #include "lichii/util/keyboard_controller.h"
 #include "lichii/util/tab_bar_underline.h"
+#include "lichii/util/interaction_feedback_audio.h"
 
 namespace {
 
 constexpr auto InputCaptureProperty = "lichiiControllerInputCapture";
-constexpr int FocusSoundSampleRate = 48000;
+namespace Feedback = Lichii::UiFeedback;
+using Feedback::Cue;
+namespace Focus = Lichii::ControllerFocus;
+using Focus::SendKey;
 
 struct NavigationFocus {
-    QPointer<QWidget> widget{};
+    explicit NavigationFocus(QWidget* widget = nullptr, QAction* menu_action = nullptr)
+        : state(widget), action(menu_action) {}
+
+    Focus::NavigationState state;
     QPointer<QAction> action{};
-    QPersistentModelIndex item{};
-    int tab = -1;
 
     bool operator==(const NavigationFocus&) const = default;
 };
 
-bool SendKey(QWidget* target, Qt::Key key, bool repeated = false) {
-    QPointer<QWidget> guard(target);
-    QKeyEvent press(QEvent::KeyPress, key, Qt::NoModifier, {}, repeated);
-    QApplication::sendEvent(target, &press);
-    if (guard) {
-        QKeyEvent release(QEvent::KeyRelease, key, Qt::NoModifier);
-        QApplication::sendEvent(guard, &release);
+void ObserveFeedbackControl(QWidget* widget) {
+    if (!widget || widget->property("lichiiFeedbackObserved").toBool()) {
+        return;
     }
-    return press.isAccepted();
-}
-
-void MoveFocus(QWidget* start, QWidget* window, bool forward) {
-    auto* next = start;
-    do {
-        next = forward ? next->nextInFocusChain() : next->previousInFocusChain();
-        if (next->window() == window && next->isVisible() && next->isEnabled() &&
-            (next->focusPolicy() & Qt::TabFocus) && next->focusProxy() != start) {
-            QPointer<QWidget> focused(next);
-            next->setFocus(forward ? Qt::TabFocusReason : Qt::BacktabFocusReason);
-            for (auto* parent = focused ? focused->parentWidget() : nullptr; parent;
-                 parent = parent->parentWidget()) {
-                if (auto* scroller = qobject_cast<QScrollArea*>(parent)) {
-                    scroller->ensureWidgetVisible(focused);
-                }
+    if (auto* check = qobject_cast<QCheckBox*>(widget)) {
+        QObject::connect(check, &QCheckBox::clicked, check, [](bool checked) {
+            Feedback::Play(checked ? Cue::ToggleOn : Cue::ToggleOff);
+        });
+    } else if (auto* group = qobject_cast<QGroupBox*>(widget)) {
+        QObject::connect(group, &QGroupBox::clicked, group, [](bool checked) {
+            Feedback::Play(checked ? Cue::ToggleOn : Cue::ToggleOff);
+        });
+    } else if (auto* radio = qobject_cast<QRadioButton*>(widget)) {
+        QObject::connect(radio, &QRadioButton::pressed, radio, [radio] {
+            radio->setProperty("lichiiRadioWasChecked", radio->isChecked());
+        });
+        QObject::connect(radio, &QRadioButton::clicked, radio, [radio](bool checked) {
+            if (checked && !radio->property("lichiiRadioWasChecked").toBool()) {
+                Feedback::Play(Cue::RadioSelect);
             }
-            return;
-        }
-    } while (next != start);
+        });
+    } else if (auto* slider = qobject_cast<QSlider*>(widget)) {
+        QObject::connect(slider, &QSlider::actionTriggered, slider, [slider] {
+            if (slider->sliderPosition() != slider->value()) {
+                Feedback::Play(Cue::SliderTick);
+            }
+        });
+        QObject::connect(slider, &QSlider::sliderReleased, slider,
+                         [] { Feedback::Play(Cue::SliderRelease); });
+    } else if (auto* tabs = qobject_cast<QTabBar*>(widget)) {
+        QObject::connect(tabs, &QTabBar::tabBarClicked, tabs, [tabs](int index) {
+            if (index >= 0 && index != tabs->currentIndex() && tabs->isTabEnabled(index)) {
+                Feedback::Play(Cue::Tab);
+            }
+        });
+    } else {
+        return;
+    }
+    widget->setProperty("lichiiFeedbackObserved", true);
 }
 
 bool IsDirection(Qt::Key key) {
     return key == Qt::Key_Left || key == Qt::Key_Right || key == Qt::Key_Up || key == Qt::Key_Down;
 }
 
-void OpenContextMenu(QAbstractItemView* view) {
-    const auto index = view->currentIndex();
-    const QPoint at = index.isValid() ? view->visualRect(index).center()
-                                      : view->viewport()->rect().center();
-    QContextMenuEvent event(QContextMenuEvent::Keyboard, at, view->viewport()->mapToGlobal(at));
-    QApplication::sendEvent(view->viewport(), &event);
+bool IsShoulder(Qt::Key key) {
+    return key == Qt::Key_Backtab || key == Qt::Key_Tab || key == Qt::Key_PageUp ||
+           key == Qt::Key_PageDown;
+}
+
+bool IsPreviousShoulder(Qt::Key key) {
+    return key == Qt::Key_Backtab || key == Qt::Key_PageUp;
+}
+
+void OpenContextMenu(QWidget* widget, bool require_selection = false) {
+    auto* target = widget;
+    QPoint at = widget->rect().center();
+    if (auto* view = qobject_cast<QAbstractItemView*>(widget)) {
+        target = view->viewport();
+        const auto index = view->currentIndex();
+        if (index.isValid()) {
+            auto row = view->visualRect(index).intersected(target->rect());
+            if (row.isEmpty()) {
+                view->scrollTo(index);
+                row = view->visualRect(index).intersected(target->rect());
+            }
+            if (row.isEmpty()) {
+                return;
+            }
+            at = row.center();
+        } else if (require_selection) {
+            return;
+        } else {
+            at = target->rect().center();
+        }
+    }
+    QContextMenuEvent event(QContextMenuEvent::Keyboard, at, target->mapToGlobal(at));
+    QApplication::sendEvent(target, &event);
 }
 
 void SelectFirstAction(QMenu* menu) {
@@ -123,6 +157,7 @@ ControllerUiNavigation::ControllerUiNavigation(Core::System& system_, QMainWindo
                                                std::function<bool()> open_game_menu_)
     : QObject(window), system(system_), main_window(window), default_focus(std::move(default_focus_)),
       navigate_back(std::move(navigate_back_)), open_game_menu(std::move(open_game_menu_)),
+      feedback_audio(std::make_unique<Feedback::Audio>()),
       controller(new ControllerNavigation(system.HIDCore(), this)),
       keyboard(new Lichii::KeyboardController(this, [] {
           return Settings::values.language_index.GetValue();
@@ -134,17 +169,26 @@ ControllerUiNavigation::ControllerUiNavigation(Core::System& system_, QMainWindo
     qApp->installEventFilter(this);
     focus_update.setSingleShot(true);
     connect(&focus_update, &QTimer::timeout, this, &ControllerUiNavigation::UpdateFocusHalo);
-    connect(qApp, &QApplication::focusChanged, this, [this] { focus_update.start(); });
+    connect(qApp, &QApplication::focusChanged, this, [this](QWidget*, QWidget* current) {
+        if (editing_slider && editing_slider.data() != current) {
+            editing_slider.clear();
+        }
+        focus_update.start();
+    });
     connect(qApp, &QApplication::applicationStateChanged, this, [this] { focus_update.start(); });
+    repeat.setTimerType(Qt::PreciseTimer);
     connect(&repeat, &QTimer::timeout, this, [this] {
         auto* popup = QApplication::activePopupWidget();
+        auto* target = popup && !IsTopMenuPopup(popup) ? popup : repeat_window.data();
         if (!repeat_window || !repeat_target || ActiveWindow() != repeat_window ||
-            (popup ? popup : repeat_window.data()) != repeat_target) {
+            target != repeat_target ||
+            keyboard->IsOpenFor(repeat_window) != repeat_keyboard) {
             repeat.stop();
             return;
         }
-        if (repeat.interval() != 75) {
-            repeat.setInterval(75);
+        const int interval = repeat_keyboard ? 70 : 75;
+        if (repeat.interval() != interval) {
+            repeat.setInterval(interval);
         }
         Dispatch(held_key, true);
     });
@@ -163,9 +207,7 @@ void ControllerUiNavigation::Stop() {
     if (halo) {
         halo->hide();
     }
-    if (focus_sound) {
-        SDL_DestroyAudioStream(std::exchange(focus_sound, nullptr));
-    }
+    feedback_audio.reset();
     controller->UnloadController();
 }
 
@@ -186,16 +228,8 @@ QWidget* ControllerUiNavigation::ActiveWindow() const {
         QApplication::applicationState() != Qt::ApplicationActive || QWidget::keyboardGrabber()) {
         return nullptr;
     }
-    auto* window = QApplication::activeModalWidget();
-    if (!window) {
-        window = QApplication::activeWindow();
-        if (auto* popup = QApplication::activePopupWidget(); popup && popup->parentWidget()) {
-            window = popup->parentWidget()->window();
-            while (window->windowType() == Qt::Popup && window->parentWidget()) {
-                window = window->parentWidget()->window();
-            }
-        }
-    }
+    auto* window = Focus::ResolveWindow(QApplication::activeWindow(), QApplication::activeModalWidget(),
+                                        QApplication::activePopupWidget());
     if (!window || !window->isVisible() || !window->isEnabled() ||
         window->property(InputCaptureProperty).toBool()) {
         return nullptr;
@@ -207,76 +241,43 @@ QWidget* ControllerUiNavigation::ActiveWindow() const {
     return window;
 }
 
-void ControllerUiNavigation::SetHeldNavigation(Qt::Key direction, Qt::Key shoulder) {
+void ControllerUiNavigation::SetHeldNavigation(Qt::Key direction, Qt::Key shoulder,
+                                               bool backspace) {
     auto* window = ActiveWindow();
     auto* popup = QApplication::activePopupWidget();
-    auto* target = popup ? popup : window;
-    const bool repeat_shoulder = shoulder != Qt::Key_unknown && !popup &&
-                                 (qobject_cast<ConfigureDialog*>(window) ||
-                                  qobject_cast<ConfigurePerGame*>(window));
-    const auto key = repeat_shoulder ? shoulder : direction;
-    if (key == held_key && window == repeat_window && target == repeat_target) {
+    const bool main_menu = window == main_window && menu_focus != MenuFocus::None &&
+                           (IsTopMenuPopup(popup) ||
+                            (!popup && QApplication::focusWidget() == main_window->menuBar()));
+    auto* target = popup && !main_menu ? popup : window;
+    const bool keyboard_open = !popup && keyboard->IsOpenFor(window);
+    const bool repeat_shoulder =
+        !keyboard_open && IsShoulder(shoulder) &&
+        (main_menu || (!popup && window && window != main_window &&
+                       Focus::ShoulderTabBar(*window, shoulder == Qt::Key_PageUp ||
+                                                         shoulder == Qt::Key_PageDown)));
+    const auto key =
+        keyboard_open && backspace ? Qt::Key_Backspace : (repeat_shoulder ? shoulder : direction);
+    if (key == held_key && window == repeat_window && target == repeat_target &&
+        keyboard_open == repeat_keyboard) {
         return;
     }
     held_key = key;
     repeat.stop();
     repeat_window = window;
     repeat_target = target;
+    repeat_keyboard = keyboard_open;
     if (window && key != Qt::Key_unknown) {
-        repeat.start(325);
-    }
-}
-
-void ControllerUiNavigation::PlaySound(SoundEffect effect) {
-    const float volume = Settings::Volume();
-    if (volume <= 0.0f) {
-        return;
-    }
-    if (!focus_sound_open_attempted) {
-        focus_sound_open_attempted = true;
-        if (SDL_WasInit(SDL_INIT_AUDIO) || SDL_InitSubSystem(SDL_INIT_AUDIO)) {
-            const SDL_AudioSpec format{
-                .format = SDL_AUDIO_F32, .channels = 1, .freq = FocusSoundSampleRate};
-            focus_sound = SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &format,
-                                                   nullptr, nullptr);
-            if (focus_sound && !SDL_ResumeAudioStreamDevice(focus_sound)) {
-                SDL_DestroyAudioStream(std::exchange(focus_sound, nullptr));
-            }
-        }
-    }
-    if (!focus_sound) {
-        return;
-    }
-
-    const auto make_sound = [](int duration, float first, float last, float attack = 0.0008f,
-                               float overtone = 0.26f, float ratio = 1100.0f / 680.0f) {
-        std::vector<float> samples(FocusSoundSampleRate * duration / 1000);
-        for (size_t i = 0; i < samples.size(); ++i) {
-            const float time = static_cast<float>(i) / FocusSoundSampleRate;
-            const float position = static_cast<float>(i) / (samples.size() - 1);
-            const float remaining = 1.0f - position;
-            const float envelope = std::min(time / attack, 1.0f) * remaining * remaining;
-            const float phase =
-                2.0f * std::numbers::pi_v<float> * time * std::lerp(first, last, position / 2.0f);
-            samples[i] = 0.12f * envelope * (std::sin(phase) + overtone * std::sin(phase * ratio));
-        }
-        return samples;
-    };
-    static const std::array sounds{make_sound(8, 680.0f, 680.0f),
-                                   make_sound(19, 1020.0f, 1660.0f, 0.00035f, 0.37f, 2.12f),
-                                   make_sound(21, 1190.0f, 580.0f, 0.00035f, 0.37f, 2.12f)};
-    const auto& sound = sounds[static_cast<size_t>(effect)];
-
-    // Preserve every focus change when several inputs arrive in one audio buffer.
-    SDL_SetAudioStreamGain(focus_sound, std::min(volume, 1.0f));
-    const auto bytes = static_cast<int>(sound.size() * sizeof(float));
-    if (SDL_PutAudioStreamData(focus_sound, sound.data(), bytes)) {
-        SDL_FlushAudioStream(focus_sound);
+        repeat.start(repeat_keyboard ? 400 : 325);
     }
 }
 
 bool ControllerUiNavigation::eventFilter(QObject* watched, QEvent* event) {
     if (event->type() == QEvent::Show) {
+        ObserveFeedbackControl(qobject_cast<QWidget*>(watched));
+        if (qobject_cast<QMenu*>(watched) &&
+            (watched != top_menu || menu_focus == MenuFocus::None)) {
+            Feedback::Play(Cue::MenuOpen);
+        }
         if (auto* tabs = qobject_cast<QTabBar*>(watched)) {
             TabBarUnderline::Attach(tabs);
         }
@@ -301,6 +302,10 @@ bool ControllerUiNavigation::eventFilter(QObject* watched, QEvent* event) {
         (event->type() == QEvent::KeyPress && event->spontaneous())) {
         if (controller_active) {
             controller_active = false;
+            editing_slider.clear();
+            if (const auto* widget = qobject_cast<QWidget*>(watched)) {
+                keyboard->UseNonControllerInput(widget->window());
+            }
             menu_focus = MenuFocus::None;
             repeat.stop();
             focus_update.start();
@@ -315,7 +320,19 @@ bool ControllerUiNavigation::eventFilter(QObject* watched, QEvent* event) {
     return QObject::eventFilter(watched, event);
 }
 
-void ControllerUiNavigation::FocusMenuBar(int step) {
+bool ControllerUiNavigation::IsTopMenuPopup(const QWidget* popup) const {
+    if (!top_menu || menu_focus == MenuFocus::None) {
+        return false;
+    }
+    for (auto* widget = popup; widget; widget = widget->parentWidget()) {
+        if (widget == top_menu.data()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void ControllerUiNavigation::FocusMenuBar(int step, bool repeated) {
     auto* bar = main_window->menuBar();
     QList<QAction*> entries;
     for (auto* action : bar->actions()) {
@@ -326,8 +343,15 @@ void ControllerUiNavigation::FocusMenuBar(int step) {
     if (entries.isEmpty() || !bar->isVisible()) {
         return;
     }
-    const auto current = entries.indexOf(menu_action.data());
-    const auto index = current < 0 ? 0 : (current + step + entries.size()) % entries.size();
+    const int current = static_cast<int>(entries.indexOf(menu_action.data()));
+    const int index = Focus::StepAcrossRow(current, static_cast<int>(entries.size()), step,
+                                           repeated).index;
+    if (step != 0 && current == index) {
+        return;
+    }
+    if (menu_focus == MenuFocus::None || current != index) {
+        Feedback::Play(Cue::Move);
+    }
     menu_action = entries.at(index);
     if (step != 0) {
         ShowMenu(MenuFocus::Preview);
@@ -373,12 +397,13 @@ void ControllerUiNavigation::LeaveMenu() {
     }
 }
 
-bool ControllerUiNavigation::NavigateMainMenu(Qt::Key key, QWidget* window, QWidget* popup) {
+bool ControllerUiNavigation::NavigateMainMenu(Qt::Key key, QWidget* window, QWidget* popup,
+                                              bool repeated) {
     if (window != main_window) {
         return false;
     }
     auto* bar = main_window->menuBar();
-    if (popup && popup != top_menu) {
+    if (popup && !IsTopMenuPopup(popup)) {
         return false;
     }
     if (!popup && QApplication::focusWidget() != bar) {
@@ -401,10 +426,17 @@ bool ControllerUiNavigation::NavigateMainMenu(Qt::Key key, QWidget* window, QWid
         }
         return false;
     }
+    if (IsShoulder(key)) {
+        FocusMenuBar(IsPreviousShoulder(key) ? -1 : 1, repeated);
+        return true;
+    }
+    if (popup && popup != top_menu) {
+        return false;
+    }
     if (menu_focus == MenuFocus::Items && popup) {
         const auto* action = top_menu->activeAction();
         if (key == Qt::Key_Left || (key == Qt::Key_Right && (!action || !action->menu()))) {
-            FocusMenuBar(key == Qt::Key_Left ? -1 : 1);
+            FocusMenuBar(key == Qt::Key_Left ? -1 : 1, repeated);
             return true;
         }
         if (key == Qt::Key_Escape) {
@@ -418,13 +450,14 @@ bool ControllerUiNavigation::NavigateMainMenu(Qt::Key key, QWidget* window, QWid
     switch (key) {
     case Qt::Key_Left:
     case Qt::Key_Right:
-        FocusMenuBar(key == Qt::Key_Left ? -1 : 1);
+        FocusMenuBar(key == Qt::Key_Left ? -1 : 1, repeated);
         break;
     case Qt::Key_Down:
     case Qt::Key_Escape:
         LeaveMenu();
         break;
     case Qt::Key_Enter:
+        Feedback::Play(Cue::MenuOpen);
         ShowMenu(MenuFocus::Items);
         break;
     default:
@@ -456,6 +489,9 @@ void ControllerUiNavigation::UpdateFocusHalo() {
     UpdateOutlinedMenus(popup);
 
     QWidget* widget = QApplication::focusWidget();
+    if (widget && widget->window() != window) {
+        widget = nullptr;
+    }
     QRect area;
     qreal radius = 6;
     if (popup && popup->activeAction() && popup->activeAction()->isEnabled() &&
@@ -470,13 +506,11 @@ void ControllerUiNavigation::UpdateFocusHalo() {
     } else if (auto* tabs = qobject_cast<QTabBar*>(widget)) {
         area = tabs->tabRect(tabs->currentIndex()).adjusted(4, 3, -4, -3);
     } else if (auto* view = qobject_cast<QAbstractItemView*>(widget);
-               view && view->property("controllerHighlightItem").toBool()) {
+               view && (window != main_window || view->property("controllerHighlightItem").toBool())) {
         widget = view->viewport();
         area = view->visualRect(view->currentIndex()).adjusted(6, 3, -6, -3);
-    } else if (qobject_cast<QAbstractButton*>(widget) || qobject_cast<QComboBox*>(widget) ||
-               qobject_cast<QLineEdit*>(widget) || qobject_cast<QAbstractSpinBox*>(widget) ||
-               qobject_cast<QAbstractSlider*>(widget)) {
-        area = widget->rect();
+    } else if (widget && !qobject_cast<QAbstractItemView*>(widget) && Focus::IsControl(*widget)) {
+        area = Focus::ControlRect(*widget);
         if (qobject_cast<QCheckBox*>(widget) || qobject_cast<QRadioButton*>(widget)) {
             area.setWidth(std::min(area.width(), widget->sizeHint().width()));
         }
@@ -532,28 +566,42 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
     if (!window) {
         return;
     }
-    controller_active = true;
-    controller_mouse_position = QCursor::pos();
-    focus_update.start();
-
     auto* popup = QApplication::activePopupWidget();
+    const bool keyboard_open = !popup && keyboard->IsOpenFor(window);
+    const bool shoulder = IsShoulder(key);
+    if (!keyboard_open && key == Qt::Key_Cancel) {
+        key = Qt::Key_Menu;
+    }
+    if (!keyboard_open && (key == Qt::Key_Space || key == Qt::Key_Shift ||
+                           key == Qt::Key_Backspace)) {
+        return;
+    }
+    const auto activate_controller = [this] {
+        controller_active = true;
+        controller_mouse_position = QCursor::pos();
+        focus_update.start();
+    };
+    if (!shoulder || keyboard_open) {
+        activate_controller();
+    }
+
+    Feedback::ActionScope feedback;
+    if (!repeated) {
+        navigation_boundary.Reset();
+    }
     const bool main_menu_focused = window == main_window && menu_focus != MenuFocus::None &&
                                    QApplication::focusWidget() == main_window->menuBar();
     if (!popup && (!main_menu_focused || keyboard->IsOpenFor(window)) &&
-        keyboard->HandleControllerKey(window, key)) {
-        if (key == Qt::Key_Enter || key == Qt::Key_F10 || key == Qt::Key_Escape) {
-            PlaySound(key == Qt::Key_Escape ? SoundEffect::Back : SoundEffect::Confirm);
-        }
+        keyboard->HandleControllerKey(window, key, repeated)) {
         return;
     }
     if (key == Qt::Key_F10 && window == main_window && !popup && open_game_menu()) {
         SelectFirstAction(qobject_cast<QMenu*>(QApplication::activePopupWidget()));
-        PlaySound(SoundEffect::Confirm);
+        feedback.Fallback(Cue::Confirm);
         return;
     }
 
-    const bool navigation_key = IsDirection(key) || key == Qt::Key_Tab || key == Qt::Key_Backtab ||
-                                key == Qt::Key_PageUp || key == Qt::Key_PageDown || key == Qt::Key_F10;
+    const bool navigation_key = IsDirection(key) || shoulder || key == Qt::Key_F10;
     const auto selection = [this, window] {
         if (window == main_window && menu_action &&
             (menu_focus == MenuFocus::Bar || menu_focus == MenuFocus::Preview)) {
@@ -563,21 +611,23 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
             return NavigationFocus{menu, menu->activeAction()};
         }
 
-        auto* widget = QApplication::focusWidget();
-        NavigationFocus focus{widget};
-        if (auto* view = qobject_cast<QAbstractItemView*>(widget)) {
-            focus.item = view->currentIndex();
-        } else if (auto* tabs = qobject_cast<QTabBar*>(widget)) {
-            focus.tab = tabs->currentIndex();
-        }
-        return focus;
+        return NavigationFocus{QApplication::focusWidget()};
     };
     const auto previous = navigation_key ? selection() : NavigationFocus{};
+    bool defer_boundary_feedback = false;
     SCOPE_EXIT {
         if (navigation_key && controller_active && ActiveWindow()) {
             const auto current = selection();
-            if (current.widget && current != previous) {
-                PlaySound(SoundEffect::Move);
+            if (current.state.widget && current != previous) {
+                navigation_boundary.Reset();
+                feedback.Fallback(current.state.tab >= 0 && current.state.tab != previous.state.tab
+                                      ? Cue::Tab
+                                      : Feedback::FocusCue(*current.state.widget));
+            } else if (!defer_boundary_feedback && (IsDirection(key) || shoulder) &&
+                       current.state.widget && ActiveWindow() == window &&
+                       (current.action || qobject_cast<QMenu*>(current.state.widget.data()) ||
+                        Focus::IsControl(*current.state.widget)) && navigation_boundary.Arrive()) {
+                feedback.Fallback(Cue::CursorError);
             }
         }
     };
@@ -593,23 +643,60 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
         }
     };
 
-    if (NavigateMainMenu(key, window, popup)) {
+    if (NavigateMainMenu(key, window, popup, repeated)) {
+        if (shoulder) {
+            activate_controller();
+        }
         if (key == Qt::Key_Enter || key == Qt::Key_Escape) {
-            PlaySound(key == Qt::Key_Enter ? SoundEffect::Confirm : SoundEffect::Back);
+            feedback.Fallback(key == Qt::Key_Enter ? Cue::Confirm : Cue::Back);
+        }
+        return;
+    }
+    if (shoulder) {
+        if (!popup && window == main_window) {
+            if (const auto* focus = QApplication::focusWidget(); focus && focus->window() == window) {
+                for (auto* parent = focus->parentWidget(); parent; parent = parent->parentWidget()) {
+                    if (auto* library = qobject_cast<GameList*>(parent)) {
+                        if (library->HandleControllerNavigation(*focus, key, repeated) ==
+                            GameList::ControllerNavigation::Handled) {
+                            activate_controller();
+                            return;
+                        }
+                        break;
+                    }
+                }
+            }
+        } else if (!popup) {
+            auto* tabs = Focus::ShoulderTabBar(*window, key == Qt::Key_PageUp ||
+                                                           key == Qt::Key_PageDown);
+            if (tabs && Focus::StepTab(*tabs, IsPreviousShoulder(key) ? -1 : 1)) {
+                activate_controller();
+                Feedback::Play(Cue::Tab);
+                return;
+            }
+        }
+        defer_boundary_feedback = true;
+        if (navigation_boundary.Arrive()) {
+            Feedback::Play(Cue::CursorError);
         }
         return;
     }
     if (popup) {
         if (key == Qt::Key_F10) {
             popup->close();
-        } else if (key != Qt::Key_Tab && key != Qt::Key_Backtab && key != Qt::Key_Menu) {
+        } else if (key != Qt::Key_Menu) {
             auto* focus = QApplication::focusWidget();
+            if (auto* menu = qobject_cast<QMenu*>(popup); menu && key == Qt::Key_Right) {
+                // Qt may open a submenu after dispatch returns.
+                const auto* action = menu->activeAction();
+                defer_boundary_feedback = action && action->isEnabled() && action->menu();
+            }
             if (key == Qt::Key_Escape) {
-                PlaySound(SoundEffect::Back);
+                feedback.Fallback(Cue::Back);
             } else if (key == Qt::Key_Enter) {
                 auto* menu = qobject_cast<QMenu*>(popup);
                 if (!menu || (menu->activeAction() && menu->activeAction()->isEnabled())) {
-                    PlaySound(SoundEffect::Confirm);
+                    feedback.Fallback(Cue::Confirm);
                 }
             }
             const auto origin = key == Qt::Key_Enter && window == main_window && top_menu &&
@@ -629,7 +716,25 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
         }
         return;
     }
+    if ((key == Qt::Key_F10 || key == Qt::Key_Menu) && window != main_window) {
+        auto* focus = QApplication::focusWidget();
+        if (focus && focus->window() == window && focus->isEnabled() &&
+            focus->contextMenuPolicy() == Qt::CustomContextMenu) {
+            QTimer::singleShot(0, this, [] {
+                if (auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget())) {
+                    SelectFirstAction(menu);
+                }
+            });
+            OpenContextMenu(focus, true);
+            return;
+        }
+    }
     if (key == Qt::Key_F10) {
+        return;
+    }
+    if (key == Qt::Key_Escape && editing_slider) {
+        editing_slider.clear();
+        feedback.Fallback(Cue::Back);
         return;
     }
     auto* settings = qobject_cast<ConfigureDialog*>(window);
@@ -637,15 +742,12 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
     if ((settings && settings->HandleControllerNavigation(key)) ||
         (per_game && per_game->HandleControllerNavigation(key, repeated))) {
         if (key == Qt::Key_Enter || key == Qt::Key_Escape) {
-            PlaySound(key == Qt::Key_Enter ? SoundEffect::Confirm : SoundEffect::Back);
+            feedback.Fallback(key == Qt::Key_Enter ? Cue::Confirm : Cue::Back);
         }
         return;
     }
-    if (key == Qt::Key_PageUp || key == Qt::Key_PageDown) {
-        return;
-    }
     if (key == Qt::Key_Escape && window == main_window && navigate_back && navigate_back()) {
-        PlaySound(SoundEffect::Back);
+        feedback.Fallback(Cue::Back);
         return;
     }
     if (key == Qt::Key_Escape && menu_dialog && window == menu_dialog) {
@@ -653,7 +755,7 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
         const auto origin = dialog_origin;
         const auto item = dialog_item;
         if (SendKey(dialog, key)) {
-            PlaySound(SoundEffect::Back);
+            feedback.Fallback(Cue::Back);
         }
         if (!dialog || !dialog->isVisible()) {
             menu_dialog.clear();
@@ -683,26 +785,12 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
         if (!target || !target->isVisible() || !target->isEnabled()) {
             target = window;
         } else {
-            target->setFocus(Qt::OtherFocusReason);
+            Focus::Focus(*target);
         }
     }
 
-    if (key == Qt::Key_Tab || key == Qt::Key_Backtab) {
-        MoveFocus(target, window, key == Qt::Key_Tab);
-        return;
-    }
-
-    for (const auto* parent = target; parent; parent = parent->parentWidget()) {
-        if (qobject_cast<const QKeySequenceEdit*>(parent)) {
-            if (key == Qt::Key_Escape) {
-                SendKey(window, key);
-            }
-            return;
-        }
-    }
-
-    auto* view = qobject_cast<QAbstractItemView*>(target);
-    if (window == main_window && (IsDirection(key) || key == Qt::Key_Enter || key == Qt::Key_Menu)) {
+    if (window == main_window &&
+        (navigation_key || key == Qt::Key_Enter || key == Qt::Key_Menu || key == Qt::Key_Escape)) {
         for (auto* parent = target; parent; parent = parent->parentWidget()) {
             if (auto* library = qobject_cast<GameList*>(parent)) {
                 switch (library->HandleControllerNavigation(*target, key, repeated)) {
@@ -710,9 +798,6 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
                     FocusMenuBar();
                     return;
                 case GameList::ControllerNavigation::Handled:
-                    if (key == Qt::Key_Enter) {
-                        PlaySound(SoundEffect::Confirm);
-                    }
                     return;
                 case GameList::ControllerNavigation::Unhandled:
                     break;
@@ -721,38 +806,56 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
             }
         }
     }
-    if (IsDirection(key)) {
-        const bool uses_focus =
-            qobject_cast<QComboBox*>(target) || qobject_cast<QLineEdit*>(target);
-        if (!uses_focus && SendKey(target, key, repeated)) {
+    for (const auto* parent = target; parent; parent = parent->parentWidget()) {
+        if (qobject_cast<const QKeySequenceEdit*>(parent)) {
+            defer_boundary_feedback = true;
+            if (key == Qt::Key_Escape) {
+                SendKey(window, key);
+            }
             return;
         }
-        MoveFocus(target, window, key == Qt::Key_Right || key == Qt::Key_Down);
+    }
+
+    auto* view = qobject_cast<QAbstractItemView*>(target);
+    if (IsDirection(key)) {
+        if (auto* slider = qobject_cast<QSlider*>(target); slider && slider->orientation() == Qt::Horizontal &&
+            (key == Qt::Key_Left || key == Qt::Key_Right) && editing_slider != slider) {
+            if (auto* next = Focus::DirectionalTarget(*window, *slider, key, true)) {
+                Focus::Focus(*next);
+                return;
+            }
+        }
+        if (!Focus::MoveInControl(*target, key, repeated)) {
+            Focus::Move(*window, target, key);
+        }
     } else if (key == Qt::Key_Enter) {
-        if (auto* button = qobject_cast<QAbstractButton*>(target)) {
-            auto* box = qobject_cast<QDialogButtonBox*>(button->parentWidget());
-            const bool back = button->property("controllerBackButton").toBool() ||
-                              (box && box->buttonRole(button) == QDialogButtonBox::RejectRole);
-            PlaySound(back ? SoundEffect::Back : SoundEffect::Confirm);
+        if (auto* group = qobject_cast<QGroupBox*>(target); group && group->isCheckable()) {
+            group->setChecked(!group->isChecked());
+            Feedback::Play(group->isChecked() ? Cue::ToggleOn : Cue::ToggleOff);
+        } else if (auto* slider = qobject_cast<QSlider*>(target)) {
+            editing_slider = editing_slider == slider ? nullptr : slider;
+            feedback.Fallback(Cue::Confirm);
+        } else if (auto* button = qobject_cast<QAbstractButton*>(target)) {
+            feedback.Fallback(Feedback::ButtonDecisionCue(*button));
             SendKey(button, Qt::Key_Space);
         } else if (auto* combo = qobject_cast<QComboBox*>(target)) {
-            PlaySound(SoundEffect::Confirm);
+            feedback.Fallback(Cue::Confirm);
             combo->showPopup();
         } else if (auto* tree = qobject_cast<QTreeView*>(view);
                    tree && tree->currentIndex().isValid() &&
                    tree->model()->hasChildren(tree->currentIndex())) {
             const auto index = tree->currentIndex();
-            PlaySound(SoundEffect::Confirm);
+            feedback.Fallback(Cue::Confirm);
             tree->setExpanded(index, !tree->isExpanded(index));
         } else if (view && (view->currentIndex().flags() & Qt::ItemIsUserCheckable)) {
-            PlaySound(SoundEffect::Confirm);
+            feedback.Fallback(Cue::Confirm);
             SendKey(view, Qt::Key_Space);
         } else if (view && view->currentIndex().isValid()) {
-            PlaySound(SoundEffect::Confirm);
+            feedback.Fallback(Cue::Confirm);
             SendKey(view, key);
-        } else {
+        } else if (Focus::IsControl(*target)) {
             if (SendKey(target, key)) {
-                PlaySound(SoundEffect::Confirm);
+                feedback.Fallback(Cue::Confirm);
             }
         }
     } else if (key == Qt::Key_Menu) {
@@ -762,11 +865,12 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
         }
         if (auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget())) {
             SelectFirstAction(menu);
-            PlaySound(SoundEffect::Confirm);
+            feedback.Fallback(Cue::Confirm);
         }
     } else {
-        if (SendKey(target, key) && key == Qt::Key_Escape) {
-            PlaySound(SoundEffect::Back);
+        auto* receiver = key == Qt::Key_Escape && qobject_cast<QDialog*>(window) ? window : target;
+        if (SendKey(receiver, key) && key == Qt::Key_Escape) {
+            feedback.Fallback(Cue::Back);
         }
     }
 }

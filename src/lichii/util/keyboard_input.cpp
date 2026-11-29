@@ -74,6 +74,12 @@ public:
         return hans;
     }
 
+    static const Dictionary& ForZhuyin() {
+        static const Dictionary dictionary(
+            QStringLiteral(":/keyboard/dictionaries/zhuyin-Hant.bin"));
+        return dictionary;
+    }
+
     qsizetype Count() const {
         return row_count;
     }
@@ -145,6 +151,26 @@ bool IsLatinLetter(QChar ch) {
 
 bool IsKana(QChar ch) {
     return (ch >= u'ぁ' && ch <= u'ゖ') || (ch >= u'ァ' && ch <= u'ヶ') || ch == u'ー';
+}
+
+bool IsZhuyinTone(QChar ch) {
+    return QStringView(u"ˉˊˇˋ˙").contains(ch);
+}
+
+bool IsZhuyin(QChar ch) {
+    return (ch >= u'ㄅ' && ch <= u'ㄩ') || IsZhuyinTone(ch);
+}
+
+QByteArray ZhuyinKey(QStringView text) {
+    constexpr QStringView tones = u"ˉˊˇˋ˙";
+    QByteArray result;
+    result.reserve(text.size());
+    for (const auto ch : text) {
+        const auto index = ch >= u'ㄅ' && ch <= u'ㄩ' ? ch.unicode() - u'ㄅ'
+                                                      : u'ㄩ' - u'ㄅ' + 1 + tones.indexOf(ch);
+        result.append(static_cast<char>('!' + index));
+    }
+    return result;
 }
 
 QString PinyinKey(QStringView pinyin) {
@@ -290,24 +316,79 @@ QChar KanaOnset(QChar kana) {
     return {};
 }
 
-void AppendUnique(QStringList& candidates, const QString& value) {
-    if (!value.isEmpty() && !candidates.contains(value) && candidates.size() < CandidateLimit) {
+void AppendUnique(QStringList& candidates, const QString& value, qsizetype limit = CandidateLimit) {
+    if (candidates.size() < limit && !value.isEmpty() && !candidates.contains(value)) {
         candidates.append(value);
     }
 }
 
-void AppendValues(QStringList& candidates, QByteArrayView values, QStringView suffix = {}) {
-    while (!values.empty() && candidates.size() < CandidateLimit) {
+void AppendValues(QStringList& candidates, QByteArrayView values, QStringView suffix = {},
+                  qsizetype limit = CandidateLimit) {
+    while (!values.empty() && candidates.size() < limit) {
         const auto next = values.indexOf('\t');
         const auto data = next < 0 ? values : values.first(next);
         auto value = QString::fromUtf8(data);
         value.append(suffix);
-        AppendUnique(candidates, value);
+        AppendUnique(candidates, value, limit);
         if (next < 0) {
             break;
         }
         values = values.sliced(next + 1);
     }
+}
+
+QStringList ComposePinyin(const Dictionary& dictionary, QByteArrayView key) {
+    if (key.size() < 2) {
+        return {};
+    }
+    constexpr qsizetype PathLimit = 6;
+    struct Path {
+        QString text;
+        int cost;
+    };
+    std::vector<std::vector<Path>> paths(key.size() + 1);
+    paths.back().push_back({{}, 0});
+    for (auto start = key.size() - 1; start >= 0; --start) {
+        auto& result = paths[start];
+        if (key[start] == '\'') {
+            result = paths[start + 1];
+            continue;
+        }
+        std::vector<Path> options;
+        for (auto end = start + 1; end <= key.size() && key[end - 1] != '\''; ++end) {
+            const auto piece = key.sliced(start, end - start);
+            const auto [spelling, values] = dictionary.Record(dictionary.LowerBound(piece));
+            if (!spelling.startsWith(piece)) {
+                break;
+            }
+            if (spelling != piece || paths[end].empty() ||
+                (piece.size() == 1 && !QByteArrayView("aeo").contains(piece[0]))) {
+                continue;
+            }
+            QStringList words;
+            AppendValues(words, values, {}, PathLimit);
+            for (int rank = 0; rank < words.size(); ++rank) {
+                for (const auto& tail : paths[end]) {
+                    // Prefer well-ranked words and fewer splits across the draft.
+                    options.push_back({words[rank] + tail.text, tail.cost + 6 + 2 * rank});
+                }
+            }
+        }
+        std::ranges::stable_sort(options, {}, &Path::cost);
+        for (auto& option : options) {
+            if (std::ranges::find(result, option.text, &Path::text) == result.end()) {
+                result.push_back(std::move(option));
+                if (result.size() == PathLimit) {
+                    break;
+                }
+            }
+        }
+    }
+    QStringList result;
+    for (auto& path : paths.front()) {
+        result.append(std::move(path.text));
+    }
+    return result;
 }
 
 QStringList CompleteEnglish(const Dictionary& dictionary, QStringView draft) {
@@ -411,7 +492,7 @@ void KeyboardInput::SetMode(KeyboardMode new_mode) {
 void KeyboardInput::Reset() {
     draft.clear();
     candidates.clear();
-    candidate_length = 0;
+    candidate_lengths.clear();
 }
 
 QString KeyboardInput::Preedit() const {
@@ -447,13 +528,15 @@ QString KeyboardInput::Feed(QStringView text) {
     QString commit;
     const bool chinese = IsChinese(language);
     const bool wubi = chinese && mode == KeyboardMode::Wubi;
+    const bool zhuyin = chinese && mode == KeyboardMode::Zhuyin;
     const auto code_limit = wubi ? WubiCodeLimit : DraftLimit;
     for (const auto ch : text) {
         const bool composing =
-            wubi ? (IsRoman(ch) || (ch >= u'A' && ch <= u'Z'))
-                 : IsLatinLetter(ch) || (!draft.isEmpty() && ch == u'\'') ||
-                       (chinese && !draft.isEmpty() && ch == u':') ||
-                       (!chinese && (IsKana(ch) || (!draft.isEmpty() && ch == u'-')));
+            zhuyin ? IsZhuyin(ch)
+            : wubi ? (IsRoman(ch) || (ch >= u'A' && ch <= u'Z'))
+                   : IsLatinLetter(ch) || (!draft.isEmpty() && ch == u'\'') ||
+                         (chinese && !draft.isEmpty() && ch == u':') ||
+                         (!chinese && (IsKana(ch) || (!draft.isEmpty() && ch == u'-')));
         if (composing) {
             if (draft.size() == code_limit) {
                 commit.append(Flush());
@@ -462,6 +545,10 @@ QString KeyboardInput::Feed(QStringView text) {
             continue;
         }
         if (ch == u' ' && !draft.isEmpty()) {
+            if (zhuyin && !IsZhuyinTone(draft.back()) && draft.size() < DraftLimit) {
+                draft.append(u'ˉ');
+                continue;
+            }
             UpdateCandidates();
             if (!candidates.isEmpty()) {
                 commit.append(AcceptCandidate(0));
@@ -495,7 +582,7 @@ QString KeyboardInput::AcceptCandidate(int index) {
         UpdateCandidates();
         return suffix;
     }
-    draft.remove(0, candidate_length);
+    draft.remove(0, candidate_lengths.at(index));
     if (draft.startsWith(u'\'')) {
         draft.remove(0, 1);
     }
@@ -523,33 +610,66 @@ QString KeyboardInput::Flush() {
 
 void KeyboardInput::UpdateCandidates() {
     candidates.clear();
-    candidate_length = 0;
+    candidate_lengths.clear();
     if (draft.isEmpty()) {
         return;
     }
-    if (mode == KeyboardMode::Wubi && IsChinese(language)) {
-        const auto& dictionary = Dictionary::ForWubi(language);
-        AppendValues(candidates, dictionary.Find(draft.toLower().toLatin1()));
-        candidate_length = draft.size();
-        return;
-    }
-    const auto& dictionary = Dictionary::ForLanguage(language);
     if (IsEnglish(language)) {
-        candidates = CompleteEnglish(dictionary, draft);
+        candidates = CompleteEnglish(Dictionary::ForLanguage(language), draft);
         return;
     }
     if (language == KeyboardLanguage::Japanese) {
-        candidates = ConvertJapanese(dictionary, draft);
-        candidate_length = draft.size();
+        candidates = ConvertJapanese(Dictionary::ForLanguage(language), draft);
+        candidate_lengths.fill(draft.size(), candidates.size());
         return;
     }
-    for (auto length = draft.size(); length > 0; --length) {
-        const auto key = PinyinKey(QStringView(draft).first(length)).toUtf8();
-        AppendValues(candidates, dictionary.Find(key));
-        if (!candidates.isEmpty()) {
-            candidate_length = length;
-            return;
+
+    if (mode == KeyboardMode::Wubi) {
+        const auto& dictionary = Dictionary::ForWubi(language);
+        candidates = QString::fromUtf8(dictionary.Find(draft.toLower().toLatin1()))
+                         .split(u'\t', Qt::SkipEmptyParts);
+        candidate_lengths.fill(draft.size(), candidates.size());
+    } else if (mode == KeyboardMode::Zhuyin) {
+        const auto& dictionary = Dictionary::ForZhuyin();
+        for (auto length = draft.size(); length > 0; --length) {
+            if (length < draft.size() && IsZhuyinTone(draft[length]) && draft[length] != u'˙') {
+                continue;
+            }
+            AppendValues(candidates, dictionary.Find(ZhuyinKey(QStringView(draft).first(length))));
+            if (!candidates.isEmpty()) {
+                candidate_lengths.fill(length, candidates.size());
+                break;
+            }
         }
+        return;
+    } else {
+        const auto& dictionary = Dictionary::ForLanguage(language);
+        const auto key = PinyinKey(draft).toLatin1();
+        AppendValues(candidates, dictionary.Find(key));
+        if (candidates.isEmpty()) {
+            const QByteArray abbreviation = QByteArray("~") + key;
+            AppendValues(candidates, dictionary.Find(abbreviation), {}, 6);
+            for (const auto& sentence : ComposePinyin(dictionary, key)) {
+                AppendUnique(candidates, sentence);
+            }
+            candidate_lengths.fill(draft.size(), candidates.size());
+            for (auto length = draft.size() - 1; length > 0; --length) {
+                const auto prefix = PinyinKey(QStringView(draft).first(length)).toLatin1();
+                const auto before = candidates.size();
+                AppendValues(candidates, dictionary.Find(prefix));
+                if (before != candidates.size()) {
+                    candidate_lengths.resize(candidates.size(), length);
+                    break;
+                }
+            }
+        } else {
+            candidate_lengths.fill(draft.size(), candidates.size());
+        }
+    }
+    const bool uppercase = std::ranges::any_of(draft, [](QChar ch) { return ch.isUpper(); });
+    if (uppercase || !candidates.isEmpty()) {
+        candidates.append(draft);
+        candidate_lengths.append(draft.size());
     }
 }
 

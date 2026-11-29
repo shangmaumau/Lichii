@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
+#include <bitset>
 #include <cmath>
 #include <limits>
 #include <utility>
@@ -26,6 +27,7 @@
 #include <QPainter>
 #include <QPainterPath>
 #include <QPushButton>
+#include <QScopedValueRollback>
 #include <QScrollBar>
 #include <QScroller>
 #include <QSet>
@@ -46,7 +48,11 @@
 #include "lichii/configuration/system/new_user_dialog.h"
 #include "lichii/game/common.h"
 #include "lichii/game/game_home.h"
+#include "lichii/game/home_store_artwork.h"
+#include "lichii/util/controller_focus.h"
 #include "lichii/util/focus_halo.h"
+#include "lichii/util/interaction_feedback.h"
+#include "lichii/util/keyboard_overlay.h"
 #include "lichii/util/util.h"
 #include "qt_common/game_list/model.h"
 
@@ -55,6 +61,7 @@ namespace {
 constexpr int SourceIndexRole = Qt::UserRole + 1;
 constexpr int TileInset = 8;
 constexpr int ShelfLimit = 12;
+constexpr int WrapScrollCueCount = 5;
 constexpr int AvatarSide = 42;
 constexpr int LibraryButtonIconSize = 16;
 
@@ -214,6 +221,7 @@ class ShelfView final : public QListView {
         setStyleSheet(QStringLiteral(
             "QListView#gameHomeShelf { background: transparent; border: none; }"
             "QWidget#gameHomeShelfViewport { background: transparent; }"));
+        viewport()->setAutoFillBackground(false);
         setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         scroll_timer.setInterval(16);
         scroll_timer.setTimerType(Qt::PreciseTimer);
@@ -236,7 +244,32 @@ class ShelfView final : public QListView {
         verticalScrollBar()->setValue(position.y());
     }
 
+    void NavigateTo(const QModelIndex& index) {
+        const QScopedValueRollback user_scroll(navigating, true);
+        setCurrentIndex(index);
+    }
+
+    bool SelectUnderPointer(const QModelIndex& index) {
+        if (index == currentIndex() && hasFocus()) {
+            return false;
+        }
+        const QScopedValueRollback keep_scroll_position(selecting_under_pointer, true);
+        setCurrentIndex(index);
+        setFocus(Qt::MouseFocusReason);
+        return true;
+    }
+
+    void WrapTo(const QModelIndex& index, int position) {
+        scroll_timer.stop();
+        QScroller::scroller(viewport())->stop();
+        setCurrentIndex(index);
+        AnimateTo(position, true, true);
+    }
+
     void scrollTo(const QModelIndex& index, ScrollHint hint) override {
+        if (selecting_under_pointer) {
+            return;
+        }
         const QRect tile = visualRect(index);
         if (hint != EnsureVisible || tile.isEmpty()) {
             scroll_timer.stop();
@@ -248,7 +281,7 @@ class ShelfView final : public QListView {
         const int end = vertical ? tile.y() + tile.height() : tile.x() + tile.width();
         const int extent = vertical ? viewport()->height() : viewport()->width();
         const int delta = std::min(0, start) + std::max(0, end - extent);
-        AnimateTo(ScrollBar()->value() + delta);
+        AnimateTo(ScrollBar()->value() + delta, navigating);
     }
 
   protected:
@@ -264,12 +297,12 @@ class ShelfView final : public QListView {
         QScroller::scroller(viewport())->stop();
         if (!event->pixelDelta().isNull()) {
             scroll_timer.stop();
-            bar->setValue(bar->value() - along_axis(event->pixelDelta()));
+            SetScrollValue(bar->value() - along_axis(event->pixelDelta()), true);
         } else if (const int delta = along_axis(event->angleDelta()); delta != 0) {
             const int step = isWrapping() ? 20 * QApplication::wheelScrollLines()
                                           : std::clamp(gridSize().width() / 2, 48, 104);
             const qreal base = scroll_timer.isActive() ? scroll_target : bar->value();
-            AnimateTo(base - delta * step / 120.0);
+            AnimateTo(base - delta * step / 120.0, true);
         }
         event->accept();
     }
@@ -289,9 +322,44 @@ class ShelfView final : public QListView {
         return isWrapping() ? verticalScrollBar() : horizontalScrollBar();
     }
 
-    void AnimateTo(qreal target) {
+    void SetScrollValue(int value, bool audible) {
+        auto* bar = ScrollBar();
+        if (isWrapping() || !audible || !model() || bar->value() == value) {
+            bar->setValue(value);
+            return;
+        }
+
+        const QRect bounds = viewport()->rect();
+        const int rows = std::min(model()->rowCount(), ShelfLimit + 1);
+        const auto is_visible = [this, &bounds](int row) {
+            const auto tile = visualRect(model()->index(row, 0));
+            return bounds.intersects(tile.adjusted(TileInset, 0, -TileInset, 0));
+        };
+        std::bitset<ShelfLimit + 1> visible_before;
+        for (int row = 0; row < rows; ++row) {
+            visible_before.set(row, is_visible(row));
+        }
+        bar->setValue(value);
+        for (int row = 0; row < rows; ++row) {
+            if (!visible_before.test(row) && is_visible(row)) {
+                Lichii::UiFeedback::PlayGameScroll(row);
+                break;
+            }
+        }
+    }
+
+    void AnimateTo(qreal target, bool audible, bool fast_wrap = false) {
         auto* bar = ScrollBar();
         scroll_target = std::clamp(target, qreal(bar->minimum()), qreal(bar->maximum()));
+        scroll_audible = audible;
+        wrap_start = bar->value();
+        wrap_step = 0;
+        const auto cells = std::abs(scroll_target - wrap_start) / std::max(1, gridSize().width());
+        wrap_steps = fast_wrap ? std::max(WrapScrollCueCount, qCeil(cells)) : 0;
+        const int interval = fast_wrap ? 10 : 16;
+        if (scroll_timer.interval() != interval) {
+            scroll_timer.setInterval(interval);
+        }
         if (!scroll_timer.isActive() && qRound(scroll_target) != bar->value()) {
             scroll_position = bar->value();
             frame_time.start();
@@ -303,18 +371,41 @@ class ShelfView final : public QListView {
         const qreal elapsed = frame_time.restart();
         auto* bar = ScrollBar();
         scroll_target = std::clamp(scroll_target, qreal(bar->minimum()), qreal(bar->maximum()));
-        scroll_position += (scroll_target - scroll_position) * (1.0 - std::exp(-elapsed / 48.0));
+        if (wrap_steps) {
+            const int previous_cues = wrap_step * WrapScrollCueCount / wrap_steps;
+            ++wrap_step;
+            scroll_position = std::lerp(wrap_start, scroll_target, qreal(wrap_step) / wrap_steps);
+            bar->setValue(qRound(scroll_position));
+            if (wrap_step * WrapScrollCueCount / wrap_steps != previous_cues && model() &&
+                model()->rowCount() > 0) {
+                const int edge = scroll_target > wrap_start ? viewport()->width() - 1 : 0;
+                const int row = (bar->value() + edge) / std::max(1, gridSize().width());
+                Lichii::UiFeedback::PlayGameScroll(std::clamp(row, 0, model()->rowCount() - 1));
+            }
+            if (wrap_step == wrap_steps) {
+                scroll_timer.stop();
+            }
+            return;
+        }
+        const qreal remaining = scroll_target - scroll_position;
+        scroll_position += remaining * (1.0 - std::exp(-elapsed / 48.0));
         if (std::abs(scroll_target - scroll_position) <= 0.5) {
             scroll_position = scroll_target;
             scroll_timer.stop();
         }
-        bar->setValue(qRound(scroll_position));
+        SetScrollValue(qRound(scroll_position), scroll_audible);
     }
 
     QTimer scroll_timer;
     QElapsedTimer frame_time;
     qreal scroll_position = 0;
     qreal scroll_target = 0;
+    qreal wrap_start = 0;
+    int wrap_step = 0;
+    int wrap_steps = 0;
+    bool navigating = false;
+    bool selecting_under_pointer = false;
+    bool scroll_audible = false;
 };
 
 class TileDelegate final : public QStyledItemDelegate {
@@ -434,8 +525,8 @@ public:
         hide();
     }
 
-    void ShowTitle(const QString& title, const QRect& cover, bool prefer_below) {
-        const QRect bounds = parentWidget()->rect().adjusted(8, 4, -8, -4);
+    void ShowTitle(const QString& title, const QRect& cover, bool prefer_below, int top_inset) {
+        const QRect bounds = parentWidget()->rect().adjusted(8, top_inset, -8, -4);
         const int center = cover.x() + cover.width() / 2;
         const int width = 2 * std::min({cover.width(), center - bounds.left(),
                                         bounds.right() + 1 - center});
@@ -511,7 +602,8 @@ private:
 };
 
 GameHome::GameHome(GameListModel* library_, Core::System& system_, QWidget* parent)
-    : QWidget(parent), library(library_), system(system_), library_body(new QWidget(this)),
+    : QWidget(parent), library(library_), system(system_), store_artwork(new HomeStoreArtwork(this)),
+      library_body(new QWidget(this)),
       view(new ShelfView(library_body)), tiles(new QStandardItemModel(this)),
       library_row(new QHBoxLayout(library_body)), status_bar(new QWidget(this)),
       collection_bar(new QWidget(this)), collection_header(new QHBoxLayout(collection_bar)),
@@ -521,11 +613,22 @@ GameHome::GameHome(GameListModel* library_, Core::System& system_, QWidget* pare
       empty_message(new QLabel(library_body)), loading_panel(new QWidget(library_body)),
       loading_covers(new LibraryLoadingCovers(loading_panel)),
       loading_message(new QLabel(loading_panel)), tile_halo(new FocusHalo(view->viewport())),
+      profile_hover_halo(new FocusHalo(this)),
       title_bubble(new CoverTitleBubble(this)), transition_overlay(new LibraryPageTransition(this)),
       sort_button(new QPushButton(sort_rail)),
       back_button(new QPushButton(collection_bar)), sort_menu(new QMenu(sort_button)),
       sort_actions(new QActionGroup(sort_menu)), clock_timer(new QTimer(this)),
       refresh_timer(new QTimer(this)), page_transition(new QVariantAnimation(this)) {
+    window()->installEventFilter(this);
+    status_bar->setObjectName(QStringLiteral("gameHomeStatus"));
+    library_body->setObjectName(QStringLiteral("gameHomeBody"));
+    loading_panel->setObjectName(QStringLiteral("gameHomeLoadingPanel"));
+    loading_covers->setObjectName(QStringLiteral("gameHomeLoadingCovers"));
+    setStyleSheet(QStringLiteral(
+        "QWidget#gameHomeStatus, QWidget#gameHomeBody, QWidget#gameHomeLoadingPanel, "
+        "QWidget#gameHomeLoadingCovers, QWidget#gameHomeStatus QLabel, QWidget#gameHomeBody QLabel "
+        "{ background-color: transparent; }"));
+    store_artwork->lower();
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(24, 16, 24, 12);
     layout->setSpacing(10);
@@ -541,6 +644,8 @@ GameHome::GameHome(GameListModel* library_, Core::System& system_, QWidget* pare
     profile_picture->setFixedSize(AvatarSide, AvatarSide);
     profile_picture->setIconSize(QSize(AvatarSide, AvatarSide));
     profile_picture->setFocusPolicy(Qt::StrongFocus);
+    profile_picture->setMouseTracking(true);
+    Lichii::UiFeedback::SetFocusCue(*profile_picture, Lichii::UiFeedback::Cue::ProfileFocus);
     profile_picture->setStyleSheet(QStringLiteral("QToolButton { border: 0; padding: 0; background: transparent; }"));
     profile_picture->setProperty("focusHaloRadius", AvatarSide / 2.0);
     profile_picture->setProperty("controllerMenuAbove", true);
@@ -605,9 +710,11 @@ GameHome::GameHome(GameListModel* library_, Core::System& system_, QWidget* pare
     view->setContextMenuPolicy(Qt::CustomContextMenu);
     view->installEventFilter(this);
     view->viewport()->installEventFilter(this);
+    view->viewport()->setProperty(Lichii::UiFeedback::PointerFeedbackManagedProperty, true);
     sort_button->installEventFilter(this);
     back_button->installEventFilter(this);
     setFocusProxy(view);
+    view->setProperty("controllerNativeDirection", true);
 
     for (const Sort order :
          {Sort::Recent, Sort::Longest, Sort::Shortest, Sort::Name, Sort::Publisher}) {
@@ -637,7 +744,7 @@ GameHome::GameHome(GameListModel* library_, Core::System& system_, QWidget* pare
         sort_menu->popup(sort_button->mapToGlobal(QPoint(0, sort_button->height())));
         sort_menu->setActiveAction(sort_actions->checkedAction());
     });
-    connect(back_button, &QPushButton::clicked, this, [this] { ShowCollection(false); });
+    connect(back_button, &QPushButton::clicked, this, [this] { ReturnToShelf(); });
     back_button->setProperty("controllerMenuAbove", true);
     back_button->setProperty("controllerBackButton", true);
     connect(view, &QListView::clicked, this, [this](const QModelIndex& index) {
@@ -662,6 +769,9 @@ GameHome::GameHome(GameListModel* library_, Core::System& system_, QWidget* pare
                         shelf_selection = key;
                         shelf_all_games = key.first.isEmpty();
                     }
+                }
+                if (view->updatesEnabled()) {
+                    UpdateStoreArtwork();
                 }
                 UpdateTileFocus();
             });
@@ -690,7 +800,14 @@ bool GameHome::ReturnToShelf(bool animate) {
     }
     mouse_navigation = false;
     ShowCollection(false, animate);
+    if (animate && IsShelfVisible()) {
+        Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::HomeReturn);
+    }
     return true;
+}
+
+bool GameHome::IsShelfVisible() const {
+    return isVisible() && !collection && !loading;
 }
 
 bool GameHome::OpenSelectedGameMenu() {
@@ -903,7 +1020,6 @@ void GameHome::Refresh(bool reset_position) {
     });
 
     int restore = 0;
-    tiles->clear();
     const int count = static_cast<int>(entries.size());
     const int shown = collection ? count : std::min(count, ShelfLimit);
     // Keep a game in progress on the shelf even when it was launched outside the shelf.
@@ -917,6 +1033,8 @@ void GameHome::Refresh(bool reset_position) {
     }
 
     QPixmap placeholder;
+    QList<QStandardItem*> next_tiles;
+    next_tiles.reserve(shown + 1);
     for (int i = 0; i < shown; ++i) {
         const auto& entry = entries[i];
         auto* tile = new QStandardItem(entry.title);
@@ -938,15 +1056,19 @@ void GameHome::Refresh(bool reset_position) {
         if (entry.key == selection) {
             restore = i;
         }
-        tiles->appendRow(tile);
+        next_tiles.append(tile);
     }
     if (!collection && total > 0) {
         auto* all_games = new QStandardItem(tr("All Games"));
-        tiles->appendRow(all_games);
+        next_tiles.append(all_games);
         if (restore_all_games) {
             restore = shown;
         }
     }
+    const bool updates = view->updatesEnabled();
+    view->setUpdatesEnabled(false);
+    tiles->clear();
+    tiles->invisibleRootItem()->appendRows(next_tiles);
     UpdateTileSizes();
     view->doItemsLayout();
     const auto next = tiles->index(restore, 0);
@@ -954,6 +1076,8 @@ void GameHome::Refresh(bool reset_position) {
     static_cast<ShelfView*>(view)->RestoreScroll(reset_position ? QPoint{} : scroll_position);
     empty_message->setVisible(!next.isValid());
     empty_message->raise();
+    view->setUpdatesEnabled(updates);
+    UpdateStoreArtwork();
     UpdateTileFocus();
     emit FilterResultReady(count, total);
 }
@@ -981,6 +1105,7 @@ void GameHome::SetLoading(bool show) {
     view->setVisible(!loading);
     sort_rail->setVisible(collection && !loading);
     loading_panel->setVisible(loading);
+    UpdateStoreArtwork();
 }
 
 QString GameHome::SortName(Sort order) const {
@@ -1018,6 +1143,8 @@ void GameHome::ShowCollection(bool show, bool animate) {
     QPixmap outgoing = animate && collection != show && isVisible() && !loading ? grab() : QPixmap{};
     StopPageTransition();
     collection = show;
+    store_artwork->setVisible(!show);
+    UpdateStoreArtwork();
     if (show) {
         collection_selection = {};
     } else {
@@ -1060,6 +1187,7 @@ void GameHome::Activate(const QModelIndex& index) {
     if (const auto source = SourceIndex(index); source.isValid()) {
         emit GameActivated(source);
     } else if (!collection && index.isValid()) {
+        Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::AllGamesOpen);
         ShowCollection(true);
     }
 }
@@ -1083,6 +1211,7 @@ bool GameHome::HandleKey(Qt::Key key, bool repeated) {
     if (mouse_navigation) {
         mouse_navigation = false;
         hover_position.reset();
+        profile_hover_halo->hide();
         UpdateTileFocus();
     }
     if (key == Qt::Key_Escape && ReturnToShelf()) {
@@ -1158,7 +1287,13 @@ bool GameHome::HandleKey(Qt::Key key, bool repeated) {
     }
     const int last = tiles->rowCount() - 1;
     int next = std::max(0, row);
-    if (key == Qt::Key_Left) {
+    bool wrapped = false;
+    if (!collection && (key == Qt::Key_Left || key == Qt::Key_Right)) {
+        const auto step = Lichii::ControllerFocus::StepAcrossRow(
+            row, last + 1, key == Qt::Key_Left ? -1 : 1, repeated);
+        next = step.index;
+        wrapped = step.wrapped;
+    } else if (key == Qt::Key_Left) {
         next = std::max(0, row - 1);
     } else if (key == Qt::Key_Right) {
         next = collection && row >= 0 && (row + 1) % columns == 0 ? row : row + 1;
@@ -1182,12 +1317,48 @@ bool GameHome::HandleKey(Qt::Key key, bool repeated) {
         return false;
     }
     if (last >= 0) {
-        view->setCurrentIndex(tiles->index(std::clamp(next, 0, last), 0));
+        const auto target = tiles->index(std::clamp(next, 0, last), 0);
+        if (target != view->currentIndex()) {
+            using Lichii::UiFeedback::Cue;
+            auto* shelf = static_cast<ShelfView*>(view);
+            if (wrapped) {
+                auto* bar = view->horizontalScrollBar();
+                const int scroll = next == 0 ? bar->minimum() : bar->maximum();
+                shelf->WrapTo(target, scroll);
+            } else {
+                shelf->NavigateTo(target);
+            }
+            Lichii::UiFeedback::Play(SourceIndex(target).isValid() ? Cue::GameFocus
+                                                                 : Cue::AllGamesFocus);
+        }
     }
     return true;
 }
 
+QModelIndex GameHome::TileAt(QPoint position) const {
+    const auto index = view->indexAt(position);
+    if (index.isValid() &&
+        TileCoverRect(view->visualRect(index), index.data(Qt::DecorationRole).value<QPixmap>())
+            .contains(position)) {
+        return index;
+    }
+    return {};
+}
+
+bool GameHome::CanHoverSelect() const {
+    return isActiveWindow() && !QApplication::activePopupWidget() &&
+           page_transition->state() != QAbstractAnimation::Running &&
+           !window()->property(Lichii::KeyboardOverlay::VisibleProperty).toBool();
+}
+
 bool GameHome::eventFilter(QObject* watched, QEvent* event) {
+    if (watched == window() && event->type() == QEvent::DynamicPropertyChange &&
+        static_cast<QDynamicPropertyChangeEvent*>(event)->propertyName() ==
+            Lichii::KeyboardOverlay::VisibleProperty) {
+        hover_position.reset();
+        profile_hover_halo->hide();
+        UpdateTileFocus();
+    }
     if (event->type() == QEvent::KeyPress) {
         auto* key = static_cast<QKeyEvent*>(event);
         if (key->modifiers() == Qt::NoModifier &&
@@ -1207,12 +1378,35 @@ bool GameHome::eventFilter(QObject* watched, QEvent* event) {
             }
             QTimer::singleShot(0, this, &GameHome::UpdateTileFocus);
             break;
-        case QEvent::MouseMove:
-        case QEvent::MouseButtonPress:
+        case QEvent::MouseButtonPress: {
+            const auto* mouse = static_cast<QMouseEvent*>(event);
             mouse_navigation = true;
-            hover_position = static_cast<QMouseEvent*>(event)->position().toPoint();
+            hover_position = mouse->position().toPoint();
+            const auto index = TileAt(*hover_position);
+            if (mouse->button() == Qt::LeftButton && view->isEnabled() && index.isValid()) {
+                using Lichii::UiFeedback::Cue;
+                Lichii::UiFeedback::Play(SourceIndex(index).isValid() ? Cue::GameFocus
+                                                                     : Cue::AllGamesFocus);
+            }
             UpdateTileFocus();
             break;
+        }
+        case QEvent::MouseMove: {
+            const auto* mouse = static_cast<QMouseEvent*>(event);
+            mouse_navigation = true;
+            hover_position = mouse->position().toPoint();
+            if (!collection && !loading && view->isEnabled() && mouse->buttons() == Qt::NoButton &&
+                CanHoverSelect()) {
+                const auto index = TileAt(*hover_position);
+                if (index.isValid() && static_cast<ShelfView*>(view)->SelectUnderPointer(index)) {
+                    using Lichii::UiFeedback::Cue;
+                    Lichii::UiFeedback::Play(SourceIndex(index).isValid() ? Cue::GameFocus
+                                                                         : Cue::AllGamesFocus);
+                }
+            }
+            UpdateTileFocus();
+            break;
+        }
         case QEvent::Wheel:
             mouse_navigation = true;
             hover_position = static_cast<QWheelEvent*>(event)->position().toPoint();
@@ -1225,6 +1419,23 @@ bool GameHome::eventFilter(QObject* watched, QEvent* event) {
         default:
             break;
         }
+    } else if (watched == profile_picture && event->type() == QEvent::MouseMove &&
+               profile_picture->isEnabled() && CanHoverSelect() &&
+               static_cast<QMouseEvent*>(event)->buttons() == Qt::NoButton) {
+        mouse_navigation = true;
+        hover_position.reset();
+        if (!profile_picture->hasFocus()) {
+            profile_picture->setFocus(Qt::MouseFocusReason);
+            Lichii::UiFeedback::Play(Lichii::UiFeedback::FocusCue(*profile_picture));
+        }
+        if (profile_hover_halo->isHidden()) {
+            const QRect area(profile_picture->mapTo(this, QPoint{}), profile_picture->size());
+            profile_hover_halo->ShowAround(area, AvatarSide / 2.0, FocusHalo::Weight::Thin);
+        }
+        UpdateTileFocus();
+    } else if (watched == profile_picture &&
+               (event->type() == QEvent::Leave || event->type() == QEvent::FocusOut)) {
+        profile_hover_halo->hide();
     } else if ((watched == back_button || watched == sort_button || watched == profile_picture) &&
                event->type() == QEvent::MouseButtonPress) {
         mouse_navigation = true;
@@ -1245,7 +1456,7 @@ void GameHome::UpdateTileSizes() {
     const int available_width = library_body->width();
     const int shelf_cell = std::min({std::clamp(available_width / 5, 82, 230), available_width,
                                      available_height});
-    const int center = height() / 2 - library_body->y();
+    const int center = height() / (collection ? 2 : 4) - library_body->y();
     if (loading) {
         const int label_height =
             std::min(available_height, std::max(loading_message->sizeHint().height(),
@@ -1285,15 +1496,17 @@ void GameHome::UpdateTileSizes() {
 }
 
 void GameHome::UpdateTileFocus() {
-    if (loading || !view->isVisible() || QApplication::activePopupWidget() ||
+    if (loading || !view->isVisible() || !view->updatesEnabled() ||
+        window()->property(Lichii::KeyboardOverlay::VisibleProperty).toBool() ||
+        QApplication::activePopupWidget() ||
         page_transition->state() == QAbstractAnimation::Running) {
         tile_halo->hide();
         title_bubble->hide();
         return;
     }
     auto* viewport = view->viewport();
-    const auto index = mouse_navigation
-                           ? (hover_position ? view->indexAt(*hover_position) : QModelIndex{})
+    const auto index = mouse_navigation && collection
+                           ? (hover_position ? TileAt(*hover_position) : QModelIndex{})
                            : (view->hasFocus() ? view->currentIndex() : QModelIndex{});
     const auto tile = index.isValid() ? view->visualRect(index) : QRect{};
     const auto cover = TileCoverRect(tile, index.data(Qt::DecorationRole).value<QPixmap>());
@@ -1310,7 +1523,32 @@ void GameHome::UpdateTileFocus() {
                                                          : FocusHalo::Weight::Standard);
     const auto origin = viewport->mapTo(this, QPoint{});
     const bool first_row = collection && tile.top() <= TileInset;
-    title_bubble->ShowTitle(index.data().toString(), visible.translated(origin), first_row);
+    const int title_top = collection ? 4 : status_bar->geometry().bottom() + 1;
+    title_bubble->ShowTitle(index.data().toString(), visible.translated(origin), first_row,
+                           title_top);
+}
+
+void GameHome::UpdateStoreArtwork() {
+    const auto language = static_cast<int>(Settings::values.language_index.GetValue());
+    const auto current = view->currentIndex();
+    if (collection || loading || !isVisible() || !current.isValid()) {
+        store_artwork->Select(0, language);
+        return;
+    }
+
+    const auto title_id = current.data(GameListItemPath::ProgramIdRole).toULongLong();
+    const int count = tiles->rowCount();
+    const auto neighbor = [&](int direction) -> u64 {
+        for (int step = 1; step < count; ++step) {
+            const int row = (current.row() + count + step * direction) % count;
+            const auto id = tiles->index(row, 0).data(GameListItemPath::ProgramIdRole).toULongLong();
+            if (id && id != title_id) {
+                return id;
+            }
+        }
+        return 0;
+    };
+    store_artwork->Select(title_id, language, {neighbor(-1), neighbor(1)});
 }
 
 void GameHome::StopPageTransition() {
@@ -1416,15 +1654,18 @@ void GameHome::changeEvent(QEvent* event) {
 
 void GameHome::hideEvent(QHideEvent* event) {
     clock_timer->stop();
+    store_artwork->Select(0, static_cast<int>(Settings::values.language_index.GetValue()));
     StopPageTransition();
     hover_position.reset();
     title_bubble->hide();
     tile_halo->hide();
+    profile_hover_halo->hide();
     QWidget::hideEvent(event);
 }
 
 void GameHome::resizeEvent(QResizeEvent* event) {
     QWidget::resizeEvent(event);
+    store_artwork->setGeometry(rect());
     StopPageTransition();
     UpdateTileSizes();
 }

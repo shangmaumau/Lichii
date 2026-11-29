@@ -17,6 +17,7 @@
 #include "ui_qt_software_keyboard.h"
 #include "lichii/applets/qt_software_keyboard.h"
 #include "lichii/main_window.h"
+#include "lichii/util/interaction_feedback.h"
 #include "lichii/util/overlay_dialog.h"
 
 namespace {
@@ -40,6 +41,7 @@ QtSoftwareKeyboardDialog::QtSoftwareKeyboardDialog(
     : QDialog(parent), ui{std::make_unique<Ui::QtSoftwareKeyboardDialog>()}, system{system_},
       is_inline{is_inline_}, initialize_parameters{std::move(initialize_parameters_)} {
     ui->setupUi(this);
+    setProperty(Lichii::UiFeedback::PointerFeedbackManagedProperty, true);
 
     setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint | Qt::WindowTitleHint |
                    Qt::WindowSystemMenuHint | Qt::CustomizeWindowHint);

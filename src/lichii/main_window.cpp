@@ -46,6 +46,7 @@
 #include "ryujinx_dialog.h"
 #include "set_play_time_dialog.h"
 #include "util/util.h"
+#include "lichii/util/interaction_feedback.h"
 #include "lichii/game/game_list.h"
 #include "lichii/mod_store/mod_store_dialog.h"
 #include "lichii/nup_dialogs.h"
@@ -2503,6 +2504,9 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
         }
     }
     const bool from_frontend = params.launch_type == Service::AM::LaunchType::FrontendInitiated;
+    if (from_frontend) {
+        Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::Launch);
+    }
     auto [bounds, artwork] = from_frontend
                                  ? game_list->TransitionArtworkForGame(filename, params.program_id,
                                                                        *centralWidget())
@@ -3160,6 +3164,8 @@ void MainWindow::OnEmulationStopped() {
 
     emulation_running = false;
     awaiting_first_game_frame = false;
+    const bool returning_from_game = !game_suspended_to_library &&
+                                     (render_window->isVisible() || loading_screen->isVisible());
     if (std::exchange(game_suspended_to_library, false)) {
         game_list->SetSuspendedGame();
         controller_ui_navigation->SetGameLibraryActiveWhilePaused(false);
@@ -3205,6 +3211,9 @@ void MainWindow::OnEmulationStopped() {
         game_list->show();
     }
     game_list->RestoreFocus();
+    if (returning_from_game && !close_pending && !boot_in_progress && game_list->IsHomeShelfVisible()) {
+        Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::HomeReturn);
+    }
     tas_label->clear();
     input_subsystem->GetTas()->Stop();
     OnTasStateChanged();
@@ -4660,6 +4669,9 @@ void MainWindow::OnConfigure() {
 }
 
 void MainWindow::OpenConfiguration(bool profiles) {
+    using Lichii::UiFeedback::Cue;
+    const bool returning_to_home = game_list->IsHomeShelfVisible();
+    Lichii::UiFeedback::Play(profiles ? Cue::ProfileOpen : Cue::SettingsOpen);
     const auto old_theme = UISettings::values.theme;
     const bool old_discord_presence = UISettings::values.enable_discord_presence.GetValue();
     const auto old_language_index = Settings::values.language_index.GetValue();
@@ -4682,6 +4694,11 @@ void MainWindow::OpenConfiguration(bool profiles) {
                                      !multiplayer_state->IsHostingPublicRoom());
     if (profiles) {
         configure_dialog.SelectProfiles();
+        QTimer::singleShot(0, &configure_dialog, [&configure_dialog] {
+            if (configure_dialog.isVisible()) {
+                Lichii::UiFeedback::Play(Cue::ProfileShown);
+            }
+        });
     }
     connect(&configure_dialog, &ConfigureDialog::LanguageChanged, this,
             &MainWindow::OnLanguageChanged);
@@ -4689,6 +4706,9 @@ void MainWindow::OpenConfiguration(bool profiles) {
             &MainWindow::OnGameListRefresh);
 
     const auto result = configure_dialog.exec();
+    if (returning_to_home && !close_pending && game_list->IsHomeShelfVisible()) {
+        Lichii::UiFeedback::Play(Cue::HomeReturn);
+    }
     if (result != QDialog::Accepted && !UISettings::values.configuration_applied &&
         !UISettings::values.reset_to_defaults) {
         // Runs if the user hit Cancel or closed the window, and did not ever press the Apply button
@@ -5246,7 +5266,12 @@ void MainWindow::LoadAmiibo(const QString& filename) {
         return;
     }
 
-    switch (virtual_amiibo->LoadAmiibo(filename.toStdString())) {
+    const auto result = virtual_amiibo->LoadAmiibo(filename.toStdString());
+    using Lichii::UiFeedback::Cue;
+    Lichii::UiFeedback::Play(result == InputCommon::VirtualAmiibo::Info::Success
+                                 ? Cue::AmiiboComplete
+                                 : Cue::AmiiboError);
+    switch (result) {
     case InputCommon::VirtualAmiibo::Info::NotAnAmiibo:
         QMessageBox::warning(this, title, tr("The selected file is not a valid amiibo"));
         break;

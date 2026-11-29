@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include "lichii/util/keyboard_controller.h"
+#include "lichii/util/interaction_feedback.h"
 
 #include <utility>
 #include <QAbstractButton>
@@ -25,6 +26,8 @@
 #include "lichii/util/keyboard_panel.h"
 
 namespace Lichii {
+using UiFeedback::Cue;
+using UiFeedback::Play;
 namespace {
 
 QWidget* EditableField(QWidget* widget) {
@@ -51,6 +54,23 @@ QWidget* FocusedEditor(QWidget* widget) {
         return EditableField(spin->findChild<QLineEdit*>(QString{}, Qt::FindDirectChildrenOnly));
     }
     return EditableField(widget);
+}
+
+QTextCursor DocumentCursor(QWidget* editor) {
+    if (const auto* text = qobject_cast<const QTextEdit*>(editor)) {
+        return text->textCursor();
+    }
+    if (const auto* text = qobject_cast<const QPlainTextEdit*>(editor)) {
+        return text->textCursor();
+    }
+    return {};
+}
+
+int CursorPosition(QWidget* editor) {
+    if (const auto* line = qobject_cast<const QLineEdit*>(editor)) {
+        return line->cursorPosition();
+    }
+    return DocumentCursor(editor).position();
 }
 
 bool CanOpen(const QWidget* field) {
@@ -110,8 +130,6 @@ KeyboardLanguage KeyboardLanguageFor(Settings::Language language) {
     case Settings::Language::Taiwanese:
     case Settings::Language::ChineseTraditional:
         return KeyboardLanguage::ChineseTraditional;
-    case Settings::Language::Japanese:
-        return KeyboardLanguage::Japanese;
     case Settings::Language::EnglishBritish:
         return KeyboardLanguage::EnglishUK;
     default:
@@ -151,6 +169,12 @@ bool KeyboardController::IsOpenFor(const QWidget* window) const {
     return editor && active && active->IsOpen() && editor->window() == window;
 }
 
+void KeyboardController::UseNonControllerInput(const QWidget* window) {
+    if (auto* panel = Panel(); panel && (IsOpenFor(window) || window == panel)) {
+        panel->SetControllerMode(false);
+    }
+}
+
 KeyboardPanel* KeyboardController::Panel() const {
     return active ? static_cast<KeyboardPanel*>(active->Panel()) : nullptr;
 }
@@ -163,36 +187,75 @@ KeyboardOverlay* KeyboardController::OverlayFor(QWidget* window) {
     auto* overlay = new KeyboardOverlay(window, panel);
     overlays.insert(window, overlay);
     connect(window, &QObject::destroyed, this, [this, window] { overlays.remove(window); });
-    connect(panel, &KeyboardPanel::TextTyped, this, [this](const QString& text) {
-        Insert(literal ? text : input.Feed(text));
-        UpdateComposition();
+    const auto play_character = [panel] {
+        Play(panel->IsRepeating() ? Cue::KeyRepeat
+             : panel->IsControllerMode() ? Cue::Key : Cue::KeyUp);
+    };
+    const auto play_space = [panel] {
+        Play(panel->IsRepeating() ? Cue::OptionRepeat : Cue::Option);
+    };
+    connect(panel, &KeyboardPanel::TextTyped, this, [this, play_character](const QString& text) {
+        if (TypeText(text)) {
+            play_character();
+        }
     });
-    connect(panel, &KeyboardPanel::SpacePressed, this, [this] {
-        Insert(literal ? QStringLiteral(" ") : input.Feed(QStringLiteral(" ")));
-        UpdateComposition();
+    connect(panel, &KeyboardPanel::SymbolTyped, this,
+            [this, play_character, play_space](const QString& text) {
+                if (FlushComposition() && Insert(text)) {
+                    if (text == QStringLiteral(" ")) {
+                        play_space();
+                    } else {
+                        play_character();
+                    }
+                }
+            });
+    connect(panel, &KeyboardPanel::SpacePressed, this, [this, play_space] {
+        const bool chooses_candidate = !literal && !input.Candidates().isEmpty();
+        if (TypeText(QStringLiteral(" "))) {
+            if (chooses_candidate) {
+                Play(Cue::CandidateCommit);
+            } else {
+                play_space();
+            }
+        }
     });
-    connect(panel, &KeyboardPanel::DeletePressed, this, [this] {
+    connect(panel, &KeyboardPanel::ReturnPressed, this, [this] {
+        if (FlushComposition() && Insert(QStringLiteral("\n"))) {
+            Play(Cue::Option);
+        }
+    });
+    connect(panel, &KeyboardPanel::CharacterPageChanged, this,
+            &KeyboardController::FlushComposition);
+    connect(panel, &KeyboardPanel::DeletePressed, this, [this, panel] {
         if (literal || !input.Backspace()) {
             SendEditorKey(Qt::Key_Backspace);
         }
         UpdateComposition();
-    });
-    connect(panel, &KeyboardPanel::CursorMoved, this, [this](int direction) {
-        FlushComposition();
-        SendEditorKey(direction < 0 ? Qt::Key_Left : Qt::Key_Right);
+        Play(panel->IsRepeating() ? Cue::DeleteRepeat : Cue::Delete);
     });
     connect(panel, &KeyboardPanel::Confirmed, this, &KeyboardController::Confirm);
-    connect(panel, &KeyboardPanel::Dismissed, this, &KeyboardController::Dismiss);
-    connect(panel, &KeyboardPanel::InputModeSwitchRequested, this,
-            &KeyboardController::SwitchInputMode);
+    connect(panel, &KeyboardPanel::Dismissed, this, [this] {
+        if (FlushComposition()) {
+            Dismiss();
+            Play(Cue::KeyboardHide);
+        }
+    });
+    connect(panel, &KeyboardPanel::Cancelled, this, &KeyboardController::Cancel);
+    connect(panel, &KeyboardPanel::InputModeRequested, this, &KeyboardController::SwitchInputMode);
+    connect(panel, &KeyboardPanel::LayoutRequested, this, &KeyboardController::SwitchLayout);
     connect(panel, &KeyboardPanel::CandidateChosen, this, [this](int index) {
-        Insert(input.AcceptCandidate(index));
+        const auto previous = input;
+        if (Insert(input.AcceptCandidate(index))) {
+            Play(Cue::CandidateCommit);
+        } else {
+            input = previous;
+        }
         UpdateComposition();
     });
     return overlay;
 }
 
-bool KeyboardController::Open(QWidget* field) {
+bool KeyboardController::Open(QWidget* field, bool controller) {
     if (!CanOpen(field)) {
         return false;
     }
@@ -207,7 +270,7 @@ bool KeyboardController::Open(QWidget* field) {
         return false;
     }
     auto* window = target->window();
-    if (active && active->Panel()->window() != window) {
+    if (active && active != overlays.value(window)) {
         Dismiss();
     }
     if (!CanOpen(target)) {
@@ -215,55 +278,153 @@ bool KeyboardController::Open(QWidget* field) {
     }
     active = OverlayFor(window);
     editor = field;
+    SaveEditorText();
+    QObject::disconnect(editor_state_connection);
+    QObject::disconnect(editor_selection_connection);
+    QObject::disconnect(editor_text_connection);
+    QObject::disconnect(editor_rejection_connection);
     const auto options = OptionsFor(*field);
     literal = options.numeric || options.sensitive ||
               field->inputMethodHints().testFlag(Qt::ImhNoPredictiveText);
     input.Reset();
-    const auto language = KeyboardLanguageFor(system_language());
-    if (input.Language() != language) {
-        chinese_mode = KeyboardMode::Default;
+    const auto system_layout = KeyboardLanguageFor(system_language());
+    if (last_system_layout != system_layout) {
+        last_system_layout = system_layout;
+        selected_layout = system_layout;
     }
-    input.SetLanguage(language);
-    const bool can_switch = !literal && SupportsInputModeSwitch(language);
-    const auto mode = can_switch ? chinese_mode : KeyboardMode::Default;
-    input.SetMode(mode);
     auto* panel = Panel();
     panel->SetSensitive(options.sensitive);
     panel->SetNumeric(options.numeric, options.decimal, options.negative, options.separator);
-    panel->SetInputMode(options.sensitive ? KeyboardLanguage::EnglishUS : language, mode, can_switch);
-    UpdateComposition();
-    panel->ResetControllerFocus();
+    panel->SetMultiline(qobject_cast<QTextEdit*>(field) || qobject_cast<QPlainTextEdit*>(field));
+    ApplyLayout();
+    if (auto* line = qobject_cast<QLineEdit*>(field)) {
+        editor_state_connection = connect(line, &QLineEdit::cursorPositionChanged, this,
+                                          &KeyboardController::UpdateEditorState);
+        editor_selection_connection = connect(line, &QLineEdit::selectionChanged, this,
+                                              &KeyboardController::UpdateEditorState);
+        editor_text_connection =
+            connect(line, &QLineEdit::textChanged, this, &KeyboardController::UpdateEditorState);
+        editor_rejection_connection =
+            connect(line, &QLineEdit::inputRejected, this, [this] {
+                input_rejected = true;
+                Play(Cue::KeyboardError);
+            });
+    } else if (auto* text = qobject_cast<QTextEdit*>(field)) {
+        editor_state_connection = connect(text, &QTextEdit::cursorPositionChanged, this,
+                                          &KeyboardController::UpdateEditorState);
+        editor_selection_connection = connect(text, &QTextEdit::selectionChanged, this,
+                                              &KeyboardController::UpdateEditorState);
+    } else if (auto* text = qobject_cast<QPlainTextEdit*>(field)) {
+        editor_state_connection = connect(text, &QPlainTextEdit::cursorPositionChanged, this,
+                                          &KeyboardController::UpdateEditorState);
+        editor_selection_connection = connect(text, &QPlainTextEdit::selectionChanged, this,
+                                              &KeyboardController::UpdateEditorState);
+    }
+    panel->BeginSession(controller);
     active->Open(field);
+    Play(Cue::KeyboardShow);
     return true;
 }
 
-void KeyboardController::SwitchInputMode() {
-    const auto language = input.Language();
-    if (!editor || literal || !SupportsInputModeSwitch(language)) {
-        return;
+void KeyboardController::SwitchLayout(KeyboardLanguage language) {
+    if (editor && !OptionsFor(*editor).sensitive && FlushComposition() && editor) {
+        const bool changed = selected_layout != language;
+        selected_layout = language;
+        ApplyLayout();
+        if (changed) {
+            Play(Cue::RadioSelect);
+        }
     }
-    FlushComposition();
-    if (!editor) {
-        return;
-    }
-    switch (chinese_mode) {
-    case KeyboardMode::Default:
-        chinese_mode = KeyboardMode::DirectLatin;
-        break;
-    case KeyboardMode::DirectLatin:
-        chinese_mode = KeyboardMode::Wubi;
-        break;
-    case KeyboardMode::Wubi:
-        chinese_mode = KeyboardMode::Default;
-        break;
-    }
-    input.SetMode(chinese_mode);
-    Panel()->SetInputMode(language, chinese_mode, true);
+}
+
+void KeyboardController::ApplyLayout() {
+    const auto language =
+        OptionsFor(*editor).sensitive ? KeyboardLanguage::EnglishUS : selected_layout;
+    const auto mode = literal                             ? KeyboardMode::DirectLatin
+                      : SupportsInputModeSwitch(language) ? ChineseModeFor(language)
+                                                          : KeyboardMode::Default;
+    input.SetLanguage(language);
+    input.SetMode(mode);
+    Panel()->SetInputMode(language, mode, !literal && SupportsInputModeSwitch(language));
     UpdateComposition();
 }
 
+void KeyboardController::SwitchInputMode(KeyboardMode mode) {
+    const auto language = input.Language();
+    if (!editor || literal || !SupportsInputModeSwitch(language) ||
+        mode == ChineseModeFor(language) || !FlushComposition() || !editor) {
+        return;
+    }
+    ChineseModeFor(language) = mode;
+    ApplyLayout();
+}
+
+KeyboardMode& KeyboardController::ChineseModeFor(KeyboardLanguage language) {
+    return language == KeyboardLanguage::ChineseTraditional ? traditional_mode : simplified_mode;
+}
+
+void KeyboardController::SaveEditorText() {
+    initial_line.clear();
+    initial_document = {};
+    if (const auto* line = qobject_cast<const QLineEdit*>(editor.data())) {
+        initial_line = line->text();
+        initial_cursor = line->cursorPosition();
+        initial_anchor = initial_cursor == line->selectionStart() ? line->selectionEnd()
+                                                                  : line->selectionStart();
+        return;
+    }
+    const auto cursor = DocumentCursor(editor);
+    initial_document = QTextDocumentFragment(cursor.document());
+    initial_cursor = cursor.position();
+    initial_anchor = cursor.anchor();
+}
+
+void KeyboardController::Cancel() {
+    const QPointer<QWidget> target = editor;
+    const auto line_text = initial_line;
+    const auto document = initial_document;
+    const int position = initial_cursor;
+    const int anchor = initial_anchor;
+    Dismiss();
+    Play(Cue::Back);
+    if (auto* line = qobject_cast<QLineEdit*>(target.data())) {
+        if (line->text() != line_text) {
+            line->setText(line_text);
+        }
+        if (target) {
+            if (anchor >= 0 && anchor != position) {
+                line->setSelection(anchor, position - anchor);
+            } else {
+                line->setCursorPosition(position);
+            }
+        }
+    } else if (target) {
+        auto cursor = DocumentCursor(target);
+        if (QTextDocumentFragment(cursor.document()).toHtml() != document.toHtml()) {
+            cursor.select(QTextCursor::Document);
+            cursor.insertFragment(document);
+        }
+        if (!target) {
+            return;
+        }
+        cursor.setPosition(anchor);
+        cursor.setPosition(position, QTextCursor::KeepAnchor);
+        if (auto* text = qobject_cast<QTextEdit*>(target.data())) {
+            text->setTextCursor(cursor);
+        } else if (auto* text = qobject_cast<QPlainTextEdit*>(target.data())) {
+            text->setTextCursor(cursor);
+        }
+    }
+}
+
 void KeyboardController::Dismiss() {
+    QObject::disconnect(editor_state_connection);
+    QObject::disconnect(editor_selection_connection);
+    QObject::disconnect(editor_text_connection);
+    QObject::disconnect(editor_rejection_connection);
     editor.clear();
+    initial_line.clear();
+    initial_document = {};
     input.Reset();
     if (active) {
         active->Close();
@@ -271,27 +432,97 @@ void KeyboardController::Dismiss() {
     }
 }
 
-void KeyboardController::Insert(const QString& text) {
-    if (!editor || text.isEmpty()) {
-        return;
+bool KeyboardController::Insert(const QString& text) {
+    if (text.isEmpty()) {
+        return true;
+    }
+    if (!editor) {
+        return false;
+    }
+    if (const auto* line = qobject_cast<QLineEdit*>(editor.data())) {
+        const auto retained = line->text().size() - line->selectedText().size();
+        if (retained + text.size() > line->maxLength()) {
+            Play(Cue::KeyboardError);
+            return false;
+        }
     }
     const QScopedValueRollback guard(sending_input, true);
+    const QScopedValueRollback rejection(input_rejected, false);
     QInputMethodEvent event;
     event.setCommitString(text);
     QApplication::sendEvent(editor, &event);
+    return !input_rejected;
+}
+
+bool KeyboardController::TypeText(const QString& text) {
+    if (literal) {
+        return Insert(text);
+    }
+    const auto previous = input;
+    const bool accepted = Insert(input.Feed(text));
+    if (!accepted) {
+        input = previous;
+    }
+    UpdateComposition();
+    return accepted;
 }
 
 void KeyboardController::UpdateComposition() {
     if (auto* panel = Panel()) {
         panel->SetComposition(input.Preedit(), input.Candidates());
     }
+    UpdateEditorState();
 }
 
-void KeyboardController::FlushComposition() {
-    if (!literal) {
-        Insert(input.Flush());
+void KeyboardController::UpdateEditorState() {
+    auto* panel = Panel();
+    if (!panel || !editor) {
+        return;
+    }
+    bool can_delete = !literal && !input.Preedit().isEmpty();
+    bool can_confirm = true;
+    qsizetype length = 0;
+    qsizetype maximum = 0;
+    if (const auto* line = qobject_cast<QLineEdit*>(editor.data())) {
+        can_delete |= line->cursorPosition() > 0 || line->hasSelectedText();
+        can_confirm = !input.Preedit().isEmpty() || line->hasAcceptableInput();
+        if (line->echoMode() == QLineEdit::Normal && line->maxLength() < 32767) {
+            length = line->text().size();
+            maximum = line->maxLength();
+        }
+    } else if (const auto* text = qobject_cast<QTextEdit*>(editor.data())) {
+        can_delete |= text->textCursor().position() > 0 || text->textCursor().hasSelection();
+    } else if (const auto* text = qobject_cast<QPlainTextEdit*>(editor.data())) {
+        can_delete |= text->textCursor().position() > 0 || text->textCursor().hasSelection();
+    }
+    panel->SetEditorState(can_delete, can_confirm);
+    panel->SetLength(length, maximum);
+}
+
+void KeyboardController::TrackCursorFeedback(Cue cue) {
+    const auto target = editor;
+    if (!target) {
+        return;
+    }
+    const int previous = CursorPosition(target);
+    QTimer::singleShot(0, this, [this, target, previous, cue] {
+        if (target && target == editor && CursorPosition(target) != previous) {
+            Play(cue);
+        }
+    });
+}
+
+bool KeyboardController::FlushComposition() {
+    if (literal) {
+        return true;
+    }
+    const auto previous = input;
+    const bool inserted = Insert(input.Flush());
+    if (!inserted) {
+        input = previous;
     }
     UpdateComposition();
+    return inserted;
 }
 
 void KeyboardController::SendEditorKey(Qt::Key key) {
@@ -307,10 +538,18 @@ void KeyboardController::SendEditorKey(Qt::Key key) {
     }
 }
 
-void KeyboardController::Confirm() {
-    FlushComposition();
+void KeyboardController::Confirm(bool pointer) {
+    const bool composing = !literal && !input.Preedit().isEmpty();
+    if (!FlushComposition()) {
+        return;
+    }
+    if (composing) {
+        Play(Cue::CandidateCommit);
+        return;
+    }
     if (auto* line = qobject_cast<QLineEdit*>(editor.data())) {
         if (!line->hasAcceptableInput()) {
+            Play(Cue::KeyboardError);
             return;
         }
         if (auto* spin = qobject_cast<QAbstractSpinBox*>(line->parentWidget())) {
@@ -318,18 +557,19 @@ void KeyboardController::Confirm() {
         }
     }
     Dismiss();
+    Play(pointer ? Cue::KeyboardFinishUp : Cue::KeyboardFinish);
 }
 
-bool KeyboardController::HandleControllerKey(QWidget* window, Qt::Key key) {
+bool KeyboardController::HandleControllerKey(QWidget* window, Qt::Key key, bool repeated) {
     if (IsOpenFor(window)) {
-        Panel()->HandleControllerKey(key);
+        Panel()->HandleControllerKey(key, repeated);
         return true;
     }
     auto* focus = QApplication::focusWidget();
     if (key != Qt::Key_Enter || !focus || focus->window() != window) {
         return false;
     }
-    return Open(FocusedEditor(focus));
+    return Open(FocusedEditor(focus), true);
 }
 
 bool KeyboardController::eventFilter(QObject* watched, QEvent* event) {
@@ -339,14 +579,29 @@ bool KeyboardController::eventFilter(QObject* watched, QEvent* event) {
     }
     switch (event->type()) {
     case QEvent::MouseButtonPress:
+    case QEvent::MouseButtonDblClick: {
+        const auto* mouse = static_cast<QMouseEvent*>(event);
+        if (mouse->button() == Qt::LeftButton) {
+            pointer_cancelled_picker = false;
+        }
+        if (auto* panel = Panel(); panel && !QApplication::activePopupWidget() &&
+                                   panel->CancelLanguagePickerAt(mouse->globalPosition().toPoint())) {
+            pointer_cancelled_picker = mouse->button() == Qt::LeftButton;
+            return true;
+        }
         if (editor && EditableField(widget) == editor) {
             FlushComposition();
         }
         break;
+    }
     case QEvent::MouseButtonRelease: {
         const auto* mouse = static_cast<QMouseEvent*>(event);
         if (mouse->button() != Qt::LeftButton) {
             break;
+        }
+        if (pointer_cancelled_picker) {
+            pointer_cancelled_picker = false;
+            return true;
         }
         if (auto* field = EditableField(widget); CanOpen(field)) {
             const QPointer<QWidget> candidate(field);
@@ -372,19 +627,29 @@ bool KeyboardController::eventFilter(QObject* watched, QEvent* event) {
             break;
         }
         if (key->key() == Qt::Key_Escape) {
-            Dismiss();
+            if (Panel()->CloseLanguagePicker()) {
+                Play(Cue::Back);
+            } else {
+                Cancel();
+            }
             return true;
         }
         if ((key->key() == Qt::Key_Return || key->key() == Qt::Key_Enter) &&
-            qobject_cast<QLineEdit*>(editor.data())) {
+            (key->modifiers() & ~Qt::KeypadModifier) == Qt::NoModifier) {
             Confirm();
             return true;
         }
         if (key->key() == Qt::Key_Backspace && !literal && input.Backspace()) {
             UpdateComposition();
+            Play(key->isAutoRepeat() ? Cue::DeleteRepeat : Cue::Delete);
             return true;
         }
         FlushComposition();
+        if (key->key() == Qt::Key_Left || key->key() == Qt::Key_Right ||
+            key->key() == Qt::Key_Home || key->key() == Qt::Key_End ||
+            key->key() == Qt::Key_Up || key->key() == Qt::Key_Down) {
+            TrackCursorFeedback(Cue::CursorMove);
+        }
         break;
     }
     case QEvent::InputMethod:

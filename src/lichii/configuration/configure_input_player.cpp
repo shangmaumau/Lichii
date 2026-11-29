@@ -23,6 +23,7 @@
 #include "input_common/main.h"
 #include "qt_common/config/qt_config.h"
 #include "ui_configure_input_player.h"
+#include "lichii/util/interaction_feedback.h"
 #include "lichii/bootmanager.h"
 #include "lichii/configuration/configure_input_player.h"
 #include "lichii/configuration/configure_input_player_widget.h"
@@ -1553,6 +1554,7 @@ void ConfigureInputPlayer::SetPollingResult(const Common::ParamPackage& params, 
 
     if (!abort) {
         (*input_setter)(params);
+        Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::Binding);
     }
 
     UpdateUI();

@@ -14,10 +14,12 @@
 #include "core/hle/service/filesystem/filesystem.h"
 #include "new_user_dialog.h"
 #include "qt_common/qt_common.h"
+#include "lichii/util/keyboard_overlay.h"
 #include "lichii/util/util.h"
 #include "ui_new_user_dialog.h"
 
 #include <QFileDialog>
+#include <QFileInfo>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QStyle>
@@ -79,6 +81,12 @@ void NewUserDialog::setup(Common::UUID uuid, const std::string& username, const 
     ui->setupUi(this);
 
     setWindowTitle(title);
+    ui->image->setFocusPolicy(Qt::NoFocus);
+    ui->username->setProperty(Lichii::KeyboardOverlay::DockToMainWindowProperty, true);
+    ui->uuid->setInputMethodHints(Qt::ImhPreferLatin | Qt::ImhNoPredictiveText);
+    ui->revert->setFocusPolicy(Qt::StrongFocus);
+    ui->revert->setAccessibleName(tr("Restore Default Avatar"));
+    ui->revert->setToolTip(ui->revert->accessibleName());
 
     m_scene = new QGraphicsScene;
     ui->image->setScene(m_scene);
@@ -102,9 +110,8 @@ void NewUserDialog::setup(Common::UUID uuid, const std::string& username, const 
     ui->generate->setDisabled(m_editing);
 
     ui->username->setText(QString::fromStdString(username));
-    verifyUser();
-
     setImage(GetIcon(uuid));
+    m_isDefaultAvatar = !QFileInfo::exists(GetImagePath(uuid));
     updateRevertButton();
 
     // Validators
@@ -117,8 +124,8 @@ void NewUserDialog::setup(Common::UUID uuid, const std::string& username, const 
     ui->uuid->setValidator(uuid_validator);
 
     // Connections
-    connect(ui->uuid, &QLineEdit::textEdited, this, &::NewUserDialog::verifyUser);
-    connect(ui->username, &QLineEdit::textEdited, this, &::NewUserDialog::verifyUser);
+    connect(ui->uuid, &QLineEdit::textChanged, this, &NewUserDialog::verifyUser);
+    connect(ui->username, &QLineEdit::textChanged, this, &NewUserDialog::verifyUser);
 
     connect(ui->revert, &QAbstractButton::clicked, this, &NewUserDialog::revertImage);
     connect(ui->selectImage, &QAbstractButton::clicked, this, &NewUserDialog::selectImage);
@@ -130,6 +137,8 @@ void NewUserDialog::setup(Common::UUID uuid, const std::string& username, const 
 
     // dialog
     avatar_dialog = new ProfileAvatarDialog(this);
+    verifyUser();
+    ui->username->setFocus();
 }
 
 NewUserDialog::~NewUserDialog() {
@@ -156,6 +165,9 @@ void NewUserDialog::selectImage() {
 
     // Profile image must be 256x256
     QPixmap image(file);
+    if (image.isNull()) {
+        return;
+    }
     if (image.width() != 256 || image.height() != 256) {
         image = image.scaled(256, 256, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
     }
@@ -171,8 +183,11 @@ void NewUserDialog::setAvatar() {
         }
     }
     if (avatar_dialog->exec() == QDialog::Accepted) {
-        setImage(QtCommon::ScalePixmapForDpr(avatar_dialog->GetSelectedAvatar(),
-                                             QSize(64, 64), 2.0));
+        const auto selected = avatar_dialog->GetSelectedAvatar();
+        if (!selected.isNull()) {
+            setImage(QtCommon::ScalePixmapForDpr(selected, QSize(64, 64), 2.0));
+            setIsDefaultAvatar(false);
+        }
     }
 }
 
@@ -323,13 +338,8 @@ void NewUserDialog::revertImage() {
 }
 
 void NewUserDialog::updateRevertButton() {
-    if (isDefaultAvatar()) {
-        ui->revert->setIcon(QIcon{});
-    } else {
-        QStyle* style = parentWidget()->style();
-        QIcon icon(style->standardIcon(QStyle::SP_LineEditClearButton));
-        ui->revert->setIcon(icon);
-    }
+    ui->revert->setIcon(style()->standardIcon(QStyle::SP_LineEditClearButton));
+    ui->revert->setEnabled(!isDefaultAvatar());
 }
 
 void NewUserDialog::generateUUID() {

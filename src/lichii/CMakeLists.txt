@@ -191,6 +191,7 @@ add_executable(lichii
     game/game_list_suspended_game.cpp
     game/game_grid.cpp game/game_grid.h
     game/game_home.cpp game/game_home.h
+    game/home_store_artwork.cpp game/home_store_artwork.h
 
     game/game_tree.h game/game_tree.cpp
     game/game_card.h game/game_card.cpp
@@ -237,10 +238,18 @@ add_executable(lichii
     set_play_time_dialog.h
     util/clickable_label.cpp
     util/clickable_label.h
+    util/controller_focus.cpp
+    util/controller_focus.h
     util/controller_navigation.cpp
     util/controller_navigation.h
     util/controller_ui_navigation.cpp
     util/controller_ui_navigation.h
+    util/interaction_feedback.cpp
+    util/interaction_feedback.h
+    util/interaction_feedback_audio.cpp
+    util/interaction_feedback_audio.h
+    util/pointer_feedback.cpp
+    util/pointer_feedback.h
     util/game_scene_transition.cpp
     util/game_scene_transition.h
     util/keyboard_controller.cpp
@@ -676,6 +685,9 @@ if (NOT MSVC AND (APPLE OR NOT LICHII_STATIC_BUILD))
 endif()
 
 # Remember that the linker is incredibly stupid.
+include(interaction_sounds.cmake)
+lichii_add_interaction_sounds(lichii)
+
 target_link_libraries(lichii PRIVATE OpenSSL::SSL OpenSSL::Crypto SDL3::SDL3)
 
 # NX archive conversion and editing (nx_tools.cpp) runs nxformat in the process, linked statically.

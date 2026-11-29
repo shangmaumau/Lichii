@@ -1,10 +1,18 @@
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <RCC>
+    <qresource prefix="/keyboard/icons">
+        <file alias="globe.png">../../dist/qt_themes/lichii/icons/menu_globe@2x.png</file>
+        <file alias="globe_dark.png">../../dist/qt_themes/lichii/icons/menu_globe_white@2x.png</file>
+        <file alias="chevron_left.png">../../dist/qt_themes/lichii/icons/chevron_left@2x.png</file>
+        <file alias="chevron_right.png">../../dist/qt_themes/lichii/icons/chevron_right@2x.png</file>
+        <file alias="chevron_down.png">../../dist/qt_themes/lichii/icons/chevron_down@2x.png</file>
+    </qresource>
     <qresource prefix="/keyboard/dictionaries">
         <file alias="en-US.bin">../../dist/keyboard/dictionaries/en-US.bin</file>
         <file alias="en-GB.bin">../../dist/keyboard/dictionaries/en-GB.bin</file>
         <file alias="zh-Hans.bin">../../dist/keyboard/dictionaries/zh-Hans.bin</file>
         <file alias="zh-Hant.bin">../../dist/keyboard/dictionaries/zh-Hant.bin</file>
+        <file alias="zhuyin-Hant.bin">../../dist/keyboard/dictionaries/zhuyin-Hant.bin</file>
         <file alias="wubi-Hans.bin">../../dist/keyboard/dictionaries/wubi-Hans.bin</file>
         <file alias="wubi-Hant.bin">../../dist/keyboard/dictionaries/wubi-Hant.bin</file>
         <file alias="ja.bin">../../dist/keyboard/dictionaries/ja.bin</file>

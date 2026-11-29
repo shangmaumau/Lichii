@@ -12,10 +12,14 @@
 #include <QTabWidget>
 #include <QTreeView>
 
+#include "lichii/util/controller_focus.h"
+#include "lichii/util/interaction_feedback.h"
+
 namespace ConfigurationShared {
 
 inline bool NavigateSettings(Qt::Key key, QTabWidget& pages, QDialogButtonBox& buttons,
                              QListWidget* categories = nullptr) {
+    namespace Focus = Lichii::ControllerFocus;
     auto* focus = QApplication::focusWidget();
     auto* tabs = pages.tabBar();
     const bool confirm = key == Qt::Key_Enter || key == Qt::Key_Return;
@@ -24,14 +28,10 @@ inline bool NavigateSettings(Qt::Key key, QTabWidget& pages, QDialogButtonBox& b
         return true;
     }
 
-    const bool previous_tab = key == Qt::Key_Backtab || key == Qt::Key_PageUp;
-    const bool next_tab = key == Qt::Key_Tab || key == Qt::Key_PageDown;
-    if (previous_tab || next_tab ||
-        (focus == tabs && (key == Qt::Key_Left || key == Qt::Key_Right))) {
-        if (const int count = pages.count(); count > 0) {
-            const int step = previous_tab || key == Qt::Key_Left ? -1 : 1;
-            pages.setCurrentIndex((pages.currentIndex() + step + count) % count);
-            tabs->setFocus();
+    auto* focused_tabs = qobject_cast<QTabBar*>(focus);
+    if (focused_tabs && (key == Qt::Key_Left || key == Qt::Key_Right)) {
+        if (Focus::StepTab(*focused_tabs, key == Qt::Key_Left ? -1 : 1)) {
+            Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::Tab);
         }
         return true;
     }
@@ -49,7 +49,7 @@ inline bool NavigateSettings(Qt::Key key, QTabWidget& pages, QDialogButtonBox& b
         }
         return categories != nullptr;
     }
-    if (key != Qt::Key_Up && key != Qt::Key_Down && !(focus == tabs && confirm)) {
+    if (key != Qt::Key_Up && key != Qt::Key_Down && !(focused_tabs && confirm)) {
         return false;
     }
 
@@ -64,50 +64,34 @@ inline bool NavigateSettings(Qt::Key key, QTabWidget& pages, QDialogButtonBox& b
         }
     }
 
-    const auto* scroll = qobject_cast<QScrollArea*>(pages.currentWidget());
-    const auto* page = scroll ? scroll->widget() : pages.currentWidget();
-    QList<QWidget*> controls;
-    QList<QWidget*> footer;
-    for (auto* widget = tabs->nextInFocusChain(); widget != tabs;
-         widget = widget->nextInFocusChain()) {
-        if (!widget->isEnabled() || !widget->isVisible() || !(widget->focusPolicy() & Qt::TabFocus) ||
-            widget->focusProxy()) {
-            continue;
-        }
-        if (page && page->isAncestorOf(widget)) {
-            controls.append(widget);
-        } else if (buttons.isAncestorOf(widget)) {
-            footer.append(widget);
+    auto* inner_tabs = Focus::ShoulderTabBar(*pages.window(), true);
+    auto* page = pages.currentWidget();
+    if (inner_tabs) {
+        if (auto* inner_pages = qobject_cast<QTabWidget*>(inner_tabs->parentWidget())) {
+            page = inner_pages->currentWidget();
         }
     }
-    std::stable_sort(controls.begin(), controls.end(), [page](const QWidget* a, const QWidget* b) {
-        const auto lhs = a->mapTo(page, QPoint(0, a->height() / 2));
-        const auto rhs = b->mapTo(page, QPoint(0, b->height() / 2));
-        return lhs.y() != rhs.y() ? lhs.y() < rhs.y() : lhs.x() < rhs.x();
-    });
-    controls.append(footer);
-    auto position = controls.indexOf(focus);
-    if (position < 0 && focus != tabs) {
-        const auto owner = std::ranges::find_if(controls, [focus](const QWidget* widget) {
-            return focus && widget->isAncestorOf(focus);
-        });
-        if (owner == controls.end()) {
-            return false;
-        }
-        position = owner - controls.begin();
+    if (auto* scroll = qobject_cast<QScrollArea*>(page)) {
+        page = scroll->widget();
     }
-
-    const auto next = position + (forward ? 1 : -1);
-    if (next < 0) {
-        tabs->setFocus();
-    } else if (next < controls.size()) {
-        auto* widget = controls.at(next);
-        widget->setFocus(forward ? Qt::TabFocusReason : Qt::BacktabFocusReason);
-        for (auto* parent = widget->parentWidget(); parent; parent = parent->parentWidget()) {
-            if (auto* area = qobject_cast<QScrollArea*>(parent)) {
-                area->ensureWidgetVisible(widget);
-            }
-        }
+    if (focus == tabs && inner_tabs && forward) {
+        Focus::Focus(*inner_tabs);
+        return true;
+    }
+    if (focus && focus == inner_tabs && !forward) {
+        Focus::Focus(*tabs);
+        return true;
+    }
+    if (!focus || !page || (!focused_tabs && !page->isAncestorOf(focus) &&
+                            !buttons.isAncestorOf(focus))) {
+        return false;
+    }
+    if (auto* next = Focus::DirectionalTarget(*page, *focus, forward ? Qt::Key_Down : Qt::Key_Up)) {
+        Focus::Focus(*next);
+    } else if (!forward) {
+        Focus::Focus(*(inner_tabs ? inner_tabs : tabs));
+    } else if (auto* next = Focus::DirectionalTarget(buttons, *focus, Qt::Key_Down)) {
+        Focus::Focus(*next);
     }
     return true;
 }

@@ -7,6 +7,7 @@
 #include <memory>
 #include <thread>
 
+#include "lichii/util/interaction_feedback.h"
 #include "common/settings.h"
 #include "common/settings_enums.h"
 #include "core/core.h"
@@ -179,7 +180,10 @@ void ConfigureInput::Initialize(InputCommon::InputSubsystem* input_subsystem,
     });
 
     connect(ui->buttonClearAll, &QPushButton::clicked, [this] { ClearAll(); });
-    connect(ui->buttonRestoreDefaults, &QPushButton::clicked, [this] { RestoreDefaults(); });
+    connect(ui->buttonRestoreDefaults, &QPushButton::clicked, this, [this] {
+        RestoreDefaults();
+        Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::Reset);
+    });
 
     RetranslateUI();
     LoadConfiguration();

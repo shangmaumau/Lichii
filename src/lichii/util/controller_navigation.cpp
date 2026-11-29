@@ -113,15 +113,23 @@ void ControllerNavigation::ControllerUpdateButton() {
         TriggerButton(Settings::NativeButton::DRight, Qt::Key_Right);
         TriggerButton(Settings::NativeButton::DUp, Qt::Key_Up);
         TriggerButton(Settings::NativeButton::X, Qt::Key_Menu);
+        TriggerButton(Settings::NativeButton::Y, Qt::Key_Space);
+        TriggerButton(Settings::NativeButton::LStick, Qt::Key_Shift);
         TriggerButton(Settings::NativeButton::Plus, Qt::Key_F10);
         break;
     case Core::HID::NpadStyleIndex::JoyconLeft:
         TriggerButton(Settings::NativeButton::DDown, Qt::Key_Enter);
         TriggerButton(Settings::NativeButton::DLeft, Qt::Key_Escape);
+        TriggerButton(Settings::NativeButton::DRight, Qt::Key_Cancel);
+        TriggerButton(Settings::NativeButton::DUp, Qt::Key_Space);
+        TriggerButton(Settings::NativeButton::LStick, Qt::Key_Shift);
         break;
     case Core::HID::NpadStyleIndex::JoyconRight:
         TriggerButton(Settings::NativeButton::X, Qt::Key_Enter);
         TriggerButton(Settings::NativeButton::A, Qt::Key_Escape);
+        TriggerButton(Settings::NativeButton::Y, Qt::Key_Cancel);
+        TriggerButton(Settings::NativeButton::B, Qt::Key_Space);
+        TriggerButton(Settings::NativeButton::RStick, Qt::Key_Shift);
         TriggerButton(Settings::NativeButton::Plus, Qt::Key_F10);
         break;
     default:
@@ -205,11 +213,13 @@ void ControllerNavigation::ControllerUpdateStick() {
 
 void ControllerNavigation::UpdateHeldNavigation(Core::HID::NpadStyleIndex style) {
     Qt::Key key = stick_direction;
+    bool backspace = false;
     switch (style) {
     case Core::HID::NpadStyleIndex::Fullkey:
     case Core::HID::NpadStyleIndex::JoyconDual:
     case Core::HID::NpadStyleIndex::Handheld:
     case Core::HID::NpadStyleIndex::GameCube:
+        backspace = button_values[Settings::NativeButton::B].value;
         for (const auto& [button, direction] :
              {std::pair{Settings::NativeButton::DDown, Qt::Key_Down},
               std::pair{Settings::NativeButton::DLeft, Qt::Key_Left},
@@ -221,12 +231,19 @@ void ControllerNavigation::UpdateHeldNavigation(Core::HID::NpadStyleIndex style)
             }
         }
         break;
+    case Core::HID::NpadStyleIndex::JoyconLeft:
+        backspace = button_values[Settings::NativeButton::DLeft].value;
+        break;
+    case Core::HID::NpadStyleIndex::JoyconRight:
+        backspace = button_values[Settings::NativeButton::A].value;
+        break;
     default:
         break;
     }
-    if (key != held_direction || shoulder_key != held_shoulder) {
+    if (key != held_direction || shoulder_key != held_shoulder || backspace != held_backspace) {
         held_direction = key;
         held_shoulder = shoulder_key;
-        emit HeldNavigationChanged(held_direction, held_shoulder);
+        held_backspace = backspace;
+        emit HeldNavigationChanged(held_direction, held_shoulder, held_backspace);
     }
 }

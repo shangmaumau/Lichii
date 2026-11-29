@@ -6,10 +6,12 @@
 
 #include <QAbstractItemModel>
 #include <QApplication>
+#include <QScopedValueRollback>
 #include <QEasingCurve>
 #include <QHeaderView>
 #include <QImage>
 #include <QPainter>
+#include <QScrollBar>
 #include <QScroller>
 #include <QScrollerProperties>
 #include <QStyledItemDelegate>
@@ -20,11 +22,22 @@
 #include "qt_common/config/uisettings.h"
 #include "qt_common/game_list/game_list_p.h"
 #include "qt_common/game_list/model.h"
+#include "lichii/util/interaction_feedback.h"
 #include "lichii/game/common.h"
 #include "lichii/game/game_tree.h"
 #include "lichii/util/util.h"
 
 namespace {
+
+bool IsFolder(const QModelIndex& index) {
+    if (!index.isValid()) {
+        return false;
+    }
+    const auto type = index.data(GameListItem::TypeRole).value<GameListItemType>();
+    return type == GameListItemType::CustomDir || type == GameListItemType::SdmcDir ||
+           type == GameListItemType::UserNandDir || type == GameListItemType::SysNandDir ||
+           type == GameListItemType::Favorites;
+}
 
 // Draws the name column the way Lichii Dark lays it out: a game's title over a muted
 // monospace second line with a star for favourites, and a folder's game count after its path.
@@ -272,9 +285,12 @@ GameTree::GameTree(QWidget* parent) : QTreeView{parent} {
 
     connect(this, &QTreeView::expanded, this, &GameTree::OnItemExpanded);
     connect(this, &QTreeView::collapsed, this, &GameTree::OnItemExpanded);
+    connect(verticalScrollBar(), &QScrollBar::valueChanged, this,
+            [this] { folded_position.reset(); });
 }
 
 void GameTree::SetModel(GameListModel* model) {
+    folded_position.reset();
     ClearArrowAnimations();
     QTreeView::setModel(model);
     if (model != nullptr) {
@@ -304,14 +320,72 @@ QModelIndex GameTree::ControllerRow(bool forward, bool from_edge) {
     return {};
 }
 
-bool GameTree::ToggleControllerFolder() {
-    const auto current = currentIndex().siblingAtColumn(0);
-    const auto type = current.data(GameListItem::TypeRole).value<GameListItemType>();
-    if (!current.isValid() || type == GameListItemType::Game || type == GameListItemType::AddDir) {
+bool GameTree::HandleControllerFolder(Qt::Key key, bool repeated) {
+    const bool left = key == Qt::Key_Left || key == Qt::Key_Backtab || key == Qt::Key_PageUp;
+    const bool right = key == Qt::Key_Right || key == Qt::Key_Tab || key == Qt::Key_PageDown;
+    const bool expand = right || key == Qt::Key_Enter;
+    if (!left && !expand && key != Qt::Key_Escape) {
         return false;
     }
-    setExpanded(current, !isExpanded(current));
+    const auto current = currentIndex().siblingAtColumn(0);
+    const auto folder = IsFolder(current) ? current : (left || right) ? current.parent()
+                                                                     : QModelIndex{};
+    if (!IsFolder(folder)) {
+        return false;
+    }
+    if (isExpanded(folder) == expand) {
+        if (!repeated && (left || right) && key != Qt::Key_Left && key != Qt::Key_Right) {
+            Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::CursorError);
+        }
+        return true;
+    }
+    if (QScroller::hasScroller(viewport())) {
+        QScroller::scroller(viewport())->stop();
+    }
+    auto* bar = verticalScrollBar();
+    if (expand) {
+        const auto saved = std::exchange(folded_position, std::nullopt);
+        const int folder_top = visualRect(folder).top();
+        setExpanded(folder, true);
+        doItemsLayout();
+        const bool restore = saved && saved->folder == folder && saved->row.isValid() &&
+                             !isIndexHidden(saved->row);
+        const QModelIndex row = restore ? QModelIndex(saved->row) : folder;
+        const int top = restore ? saved->top : folder_top;
+        setCurrentIndex(row);
+        bar->setValue(bar->value() + visualRect(row).top() - top);
+    } else {
+        const FolderPosition saved{folder, current, visualRect(current).top()};
+        const int scroll = bar->value();
+        setCurrentIndex(folder);
+        setExpanded(folder, false);
+        doItemsLayout();
+        bar->setValue(scroll);
+        if (!viewport()->rect().intersects(visualRect(folder))) {
+            scrollTo(folder, QAbstractItemView::PositionAtTop);
+        }
+        folded_position = saved;
+    }
+    using Lichii::UiFeedback::Cue;
+    Lichii::UiFeedback::Play(expand ? Cue::Expand : Cue::Collapse);
     return true;
+}
+
+bool GameTree::viewportEvent(QEvent* event) {
+    const auto type = event->type();
+    if (type == QEvent::MouseButtonPress || type == QEvent::MouseButtonRelease ||
+        type == QEvent::MouseButtonDblClick) {
+        const QScopedValueRollback guard(pointer_folder_action, true);
+        return QTreeView::viewportEvent(event);
+    }
+    return QTreeView::viewportEvent(event);
+}
+
+void GameTree::currentChanged(const QModelIndex& current, const QModelIndex& previous) {
+    if (folded_position && folded_position->folder != current.siblingAtColumn(0)) {
+        folded_position.reset();
+    }
+    QTreeView::currentChanged(current, previous);
 }
 
 QRect GameTree::CoverRect(const QModelIndex& index) const {
@@ -440,6 +514,10 @@ void GameTree::ClearArrowAnimations() {
 
 void GameTree::OnItemExpanded(const QModelIndex& item) {
     const bool is_expanded = isExpanded(item);
+    if (pointer_folder_action && IsFolder(item)) {
+        using Lichii::UiFeedback::Cue;
+        Lichii::UiFeedback::Play(is_expanded ? Cue::Expand : Cue::Collapse);
+    }
     AnimateArrow(item, is_expanded);
 
     const auto type = item.data(GameListItem::TypeRole).value<GameListItemType>();

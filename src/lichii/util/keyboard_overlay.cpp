@@ -76,6 +76,7 @@ void KeyboardOverlay::Open(QWidget* target) {
         scroll_offset = 0;
         pan = 0;
         editor = target;
+        measured_window_size = {};
         editor->installEventFilter(this);
         editor_destroyed =
             connect(editor, &QObject::destroyed, this, &KeyboardOverlay::ScheduleUpdate);
@@ -86,9 +87,20 @@ void KeyboardOverlay::Open(QWidget* target) {
         }
         content_layout = content->layout();
         direct_child = nullptr;
+        for (auto* ancestor = target->parentWidget(); ancestor && ancestor != content;
+             ancestor = ancestor->parentWidget()) {
+            if (ancestor->property(PanSurfaceProperty).toBool()) {
+                direct_child = ancestor;
+                content = ancestor->parentWidget();
+                content_layout = nullptr;
+                break;
+            }
+        }
         if (content_layout) {
             content_layout->activate();
             base_geometry = content_layout->geometry();
+        } else if (direct_child) {
+            base_geometry = direct_child->geometry();
         } else {
             auto* child = target;
             while (child->parentWidget() != content && child != content) {
@@ -113,17 +125,29 @@ void KeyboardOverlay::Open(QWidget* target) {
                                      this, &KeyboardOverlay::ScheduleUpdate);
         }
         base_editor_rect = EditorRect();
-        EnsureRoom();
+        SetDockWindow(nullptr);
+        if (editor->property(DockToMainWindowProperty).toBool()) {
+            for (auto* owner = window->parentWidget(); owner; owner = owner->parentWidget()) {
+                if (qobject_cast<QMainWindow*>(owner) && DockGeometry(*owner).isValid()) {
+                    SetDockWindow(owner);
+                    break;
+                }
+            }
+        }
+        if (!dock_window) {
+            EnsureRoom();
+        }
     }
 
     const bool was_open = open;
     open = true;
+    window->setProperty(VisibleProperty, true);
     panel->setAttribute(Qt::WA_TransparentForMouseEvents, false);
     UpdateFrame();
     panel->show();
     panel->raise();
-    if (!was_open) {
-        AnimateTo(1);
+    if (!was_open || dock_window) {
+        AnimateTo(1, !dock_window);
     }
 }
 
@@ -135,7 +159,7 @@ void KeyboardOverlay::Close(bool animate) {
     if (panel) {
         panel->setAttribute(Qt::WA_TransparentForMouseEvents, true);
     }
-    AnimateTo(0, animate);
+    AnimateTo(0, animate && !dock_window);
 }
 
 bool KeyboardOverlay::IsOpen() const { return open; }
@@ -143,9 +167,11 @@ bool KeyboardOverlay::IsOpen() const { return open; }
 QWidget* KeyboardOverlay::Panel() const { return panel; }
 
 bool KeyboardOverlay::eventFilter(QObject* watched, QEvent* event) {
-    if (watched == window && event->type() == QEvent::Hide) {
+    if ((watched == window || watched == dock_window) && event->type() == QEvent::Hide) {
         Close(false);
     } else if (event->type() == QEvent::Resize || event->type() == QEvent::LayoutRequest ||
+               (dock_window && (watched == window || watched == dock_window) &&
+                (event->type() == QEvent::Move || event->type() == QEvent::WindowStateChange)) ||
                (watched == editor &&
                 (event->type() == QEvent::Move || event->type() == QEvent::Hide))) {
         ScheduleUpdate();
@@ -173,8 +199,29 @@ void KeyboardOverlay::UpdateFrame() {
         return;
     }
     QScopedValueRollback guard(updating, true);
-    const int width = PanelWidth();
-    const int height = PanelHeight(width);
+    if (dock_window) {
+        if (!open) {
+            return;
+        }
+        const QRect geometry = DockGeometry(*dock_window);
+        if (geometry.isValid()) {
+            if (panel->geometry() != geometry) {
+                panel->setGeometry(geometry);
+            }
+            return;
+        }
+        SetDockWindow(nullptr);
+        EnsureRoom();
+        panel->show();
+        panel->raise();
+    }
+    if (measured_window_size != window->size()) {
+        measured_window_size = window->size();
+        const int width = PanelWidth();
+        panel_size = QSize(width, PanelHeight(width));
+    }
+    const int width = panel_size.width();
+    const int height = panel_size.height();
     const int left = (window->width() - width) / 2;
     const int top = window->height() - qRound(reveal * height);
     const QRect panel_geometry(left, top, width, height);
@@ -185,10 +232,12 @@ void KeyboardOverlay::UpdateFrame() {
     const QRect actual_geometry = content_layout ? content_layout->geometry()
                                   : direct_child ? direct_child->geometry()
                                                  : QRect{};
-    // Qt can replace the panned rectangle with a new layout baseline after a native resize.
-    if (actual_geometry.isValid() && actual_geometry != base_geometry.translated(0, -pan)) {
-        base_geometry = actual_geometry;
-        pan = 0;
+    if (actual_geometry.isValid()) {
+        // A manually positioned surface keeps its offset when its parent resizes it.
+        if (actual_geometry.topLeft() != base_geometry.topLeft() - QPoint(0, pan)) {
+            pan = 0;
+        }
+        base_geometry = actual_geometry.translated(0, pan);
     }
     if (scroll_area) {
         const auto* bar = scroll_area->verticalScrollBar();
@@ -243,8 +292,12 @@ void KeyboardOverlay::FinishClose() {
     if (panel) {
         panel->hide();
     }
+    SetDockWindow(nullptr);
     SetScroll(0);
     SetPan(0);
+    if (window) {
+        window->setProperty(VisibleProperty, false);
+    }
     RestoreWindow();
     if (editor) {
         editor->removeEventFilter(this);
@@ -274,19 +327,60 @@ QRect KeyboardOverlay::EditorRect() const {
     return InWindow(editor, window);
 }
 
+QRect KeyboardOverlay::DockGeometry(const QWidget& host) const {
+    if (!host.isVisible() || host.screen() != window->screen() ||
+        host.width() < panel->sizeHint().width()) {
+        return {};
+    }
+    const int width = std::min(MaximumPanelWidth, host.width());
+    const int height = PreferredPanelHeight(width);
+    if (host.height() < height) {
+        return {};
+    }
+    const QPoint origin((host.width() - width) / 2, host.height() - height);
+    const QRect geometry(host.mapToGlobal(origin), QSize(width, height));
+    const QRect field = EditorRect().translated(window->mapToGlobal(QPoint{}));
+    return geometry.intersects(field.adjusted(0, -EditorGap, 0, EditorGap)) ? QRect{} : geometry;
+}
+
+void KeyboardOverlay::SetDockWindow(QWidget* host) {
+    if (dock_window == host) {
+        return;
+    }
+    if (dock_window) {
+        dock_window->removeEventFilter(this);
+    }
+    dock_window = host;
+    measured_window_size = {};
+    if (host) {
+        host->installEventFilter(this);
+    }
+    if (panel && window) {
+        // The modal editor owns the tool window so Qt still delivers pointer events to the keys.
+        constexpr auto tool = Qt::Tool | Qt::FramelessWindowHint | Qt::WindowDoesNotAcceptFocus |
+                              Qt::NoDropShadowWindowHint;
+        panel->setParent(window, host ? tool : Qt::WindowFlags(Qt::Widget));
+        panel->setAttribute(Qt::WA_ShowWithoutActivating, host != nullptr);
+    }
+}
+
 int KeyboardOverlay::ContentTop() const {
     return content ? content->mapTo(window, QPoint{}).y() : 0;
 }
 
 int KeyboardOverlay::PanelWidth() const { return std::min(MaximumPanelWidth, window->width()); }
 
+int KeyboardOverlay::PreferredPanelHeight(int width) const {
+    const int preferred =
+        panel->hasHeightForWidth() ? panel->heightForWidth(width) : panel->sizeHint().height();
+    return std::max(preferred, panel->minimumSizeHint().height());
+}
+
 int KeyboardOverlay::PanelHeight(int width) const {
     const int editor_height = editor ? EditorRect().height() : base_editor_rect.height();
     const int available =
         window->height() - ContentTop() - std::max(0, editor_height) - 2 * EditorGap;
-    const int preferred =
-        panel->hasHeightForWidth() ? panel->heightForWidth(width) : panel->sizeHint().height();
-    return std::min(std::max(0, available), std::max(preferred, panel->minimumSizeHint().height()));
+    return std::min(std::max(0, available), PreferredPanelHeight(width));
 }
 
 void KeyboardOverlay::EnsureRoom() {

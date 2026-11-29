@@ -32,6 +32,7 @@
 #endif
 
 #include "main_window.h"
+#include "lichii/util/pointer_feedback.h"
 
 #ifdef _WIN32
 #include <QScreen>
@@ -231,7 +232,7 @@ int main(int argc, char* argv[]) {
     QApplication::setStyle(QStringLiteral("Fusion"));
 #endif
 
-    QApplication app(argc, argv);
+    Lichii::UiFeedback::PointerFeedbackApplication app(argc, argv);
 
 #ifdef Q_OS_MACOS
     QCoreApplication::setAttribute(Qt::AA_DontShowIconsInMenus, false);

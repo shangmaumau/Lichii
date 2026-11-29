@@ -43,6 +43,7 @@
 #include "lichii/configuration/configure_ui.h"
 #include "lichii/configuration/configure_web.h"
 #include "lichii/hotkeys.h"
+#include "lichii/util/interaction_feedback.h"
 
 Q_DECLARE_METATYPE(QList<QWidget*>);
 
@@ -165,6 +166,8 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_,
     FitToPages();
     ui->selectorList->setCurrentRow(0);
     ui->selectorList->setProperty("controllerHighlightItem", true);
+    Lichii::UiFeedback::SetFocusCue(*ui->selectorList,
+                                   Lichii::UiFeedback::Cue::SettingsCategoryFocus);
     ui->selectorList->installEventFilter(this);
     ui->tabWidget->tabBar()->installEventFilter(this);
     ui->selectorList->setFocus();

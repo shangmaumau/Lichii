@@ -118,7 +118,8 @@ ConfigureInputAdvanced::~ConfigureInputAdvanced() = default;
 
 void ConfigureInputAdvanced::OnControllerButtonClick(std::size_t player_idx,
                                                      std::size_t button_idx) {
-    const QColor new_bg_color = QColorDialog::getColor(controllers_colors[player_idx][button_idx]);
+    const QColor new_bg_color =
+        QColorDialog::getColor(controllers_colors[player_idx][button_idx], this);
     if (!new_bg_color.isValid()) {
         return;
     }

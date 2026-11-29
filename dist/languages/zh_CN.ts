@@ -10629,6 +10629,10 @@ Proceed anyway?</source>
 <context>
     <name>NewUserDialog</name>
     <message>
+        <source>Restore Default Avatar</source>
+        <translation>恢复默认头像</translation>
+    </message>
+    <message>
         <location filename="../../src/lichii/configuration/system/new_user_dialog.ui" line="14"/>
         <location filename="../../src/lichii/configuration/system/new_user_dialog.cpp" line="61"/>
         <source>New User</source>
@@ -16206,6 +16210,46 @@ License: Not declared</source>
     <message>
         <source>Space</source>
         <translation>空格</translation>
+    </message>
+    <message>
+        <source>Symbols</source>
+        <translation>符号</translation>
+    </message>
+    <message>
+        <source>Select</source>
+        <translation>输入</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Backspace (B)</source>
+        <translation>退格（B）</translation>
+    </message>
+    <message>
+        <source>Done (+)</source>
+        <translation>完成（+）</translation>
+    </message>
+    <message>
+        <source>Space (Y)</source>
+        <translation>空格（Y）</translation>
+    </message>
+    <message>
+        <source>New line</source>
+        <translation>换行</translation>
+    </message>
+    <message>
+        <source>Shift / Caps Lock (L3)</source>
+        <translation>大写／大写锁定（L3）</translation>
+    </message>
+    <message>
+        <source>Switch keyboard language</source>
+        <translation>切换键盘语言</translation>
+    </message>
+    <message>
+        <source>Confirm</source>
+        <translation>确定</translation>
     </message>
 </context>
 </TS>
