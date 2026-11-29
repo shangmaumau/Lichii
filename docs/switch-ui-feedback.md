@@ -10,6 +10,7 @@ the supplied 23.0.0 and 23.5.0 archives.
 | --- | --- | --- |
 | Home game card (`RdtBtnIconGame`) | `SeGameIconFocus` | The generic decide animation has an empty sound label. The launch code selects `SeGameIconDecide` or `SeGameIconDecideSupend` based on the selected application's state. |
 | Home shelf scrolling | `SeGameIconScroll` | The shelf callback uses the `PLAYER_ICON_SCROLL` sound group and selects a pitch by the item's registered position. |
+| Newly found games | | Lichii uses `SeGameIconEffect` from the `RdtBtnIconGame` action group, played once after a scan adds entries to the visible home library. |
 | Settings (`RdtBtnSet`) | `SeAppletGrayBtnFocus` | Both decide events bind `StartupSet`. |
 | Settings primary categories | `SeSetNaviFocus` | The HOME executable selects the sound by name at text offset `0x477598` in 23.0.0. |
 | All games (`RdtBtnFullLauncher`) | `SeFullLancherBtnFocus` | Both decide events bind `StartupFlc`. |

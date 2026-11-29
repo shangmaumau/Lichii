@@ -1971,6 +1971,8 @@ void MainWindow::ConnectMenuEvents() {
     connect_menu(ui->action_Carousel_View, &MainWindow::SetCarouselView);
     connect(ui->action_Home_View, &QAction::triggered, this,
             [this] { SetGameListMode(Settings::GameListMode::HomeView); });
+    connect(ui->action_Showcase_View, &QAction::triggered, this,
+            [this] { SetGameListMode(Settings::GameListMode::ShowcaseView); });
 
     game_size_actions = new QActionGroup(this);
     game_size_actions->setExclusive(true);
@@ -3309,6 +3311,12 @@ void MainWindow::ShutdownGame() {
 }
 
 void MainWindow::StoreRecentFile(const QString& filename) {
+    auto& new_games = UISettings::values.new_library_paths;
+    const auto key = QtCommon::Game::LibraryPathKey(filename);
+    const auto directory = key.endsWith(QStringLiteral("/main")) ? key.chopped(5) : QString{};
+    new_games.removeIf([&](const QString& path) {
+        return path == key || path + QStringLiteral("/main") == key || path == directory;
+    });
     UISettings::values.recent_files.prepend(filename);
     UISettings::values.recent_files.removeDuplicates();
     constexpr int game_history_limit = 256;
@@ -4124,7 +4132,11 @@ void MainWindow::OnStartGame() {
     UpdateMenuState();
     OnTasStateChanged();
 
-    play_time_manager->SetProgramId(QtCommon::system->GetApplicationProcessProgramID());
+    const auto program_id = QtCommon::system->GetApplicationProcessProgramID();
+    if (program_id != 0) {
+        UISettings::values.last_played.insert(program_id, QDateTime::currentSecsSinceEpoch());
+    }
+    play_time_manager->SetProgramId(program_id);
     play_time_manager->Start();
 
     discord_rpc->Update();
@@ -4605,8 +4617,10 @@ void MainWindow::SetGameListMode(Settings::GameListMode mode) {
     ui->action_Grid_View->setChecked(mode == Settings::GameListMode::GridView);
     ui->action_Tree_View->setChecked(mode == Settings::GameListMode::TreeView);
     ui->action_Carousel_View->setChecked(mode == Settings::GameListMode::CarouselView);
-    const bool home = mode == Settings::GameListMode::HomeView;
-    ui->action_Home_View->setChecked(home);
+    const bool home = mode == Settings::GameListMode::HomeView ||
+                      mode == Settings::GameListMode::ShowcaseView;
+    ui->action_Home_View->setChecked(mode == Settings::GameListMode::HomeView);
+    ui->action_Showcase_View->setChecked(mode == Settings::GameListMode::ShowcaseView);
 
     UISettings::values.game_list_mode = mode;
     ui->action_Show_Game_Name->setEnabled(!home && mode != Settings::GameListMode::TreeView);
@@ -7176,6 +7190,7 @@ void MainWindow::UpdateMenuIcons() {
         {ui->menu_View_Debugging->menuAction(), "bug"},
         {ui->menu_Game_List_Mode->menuAction(), "grid"},
         {ui->action_Home_View, "gamepad"},
+        {ui->action_Showcase_View, "gamepad"},
         {ui->menuGame_Icon_Size->menuAction(), "image"},
         {ui->action_View_Lobby, "globe"},
         {ui->action_Start_Room, "plus"},

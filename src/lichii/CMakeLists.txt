@@ -191,7 +191,9 @@ add_executable(lichii
     game/game_list_suspended_game.cpp
     game/game_grid.cpp game/game_grid.h
     game/game_home.cpp game/game_home.h
+    game/game_showcase_details.cpp game/game_showcase_details.h
     game/home_store_artwork.cpp game/home_store_artwork.h
+    game/library_artwork.cpp game/library_artwork.h
 
     game/game_tree.h game/game_tree.cpp
     game/game_card.h game/game_card.cpp

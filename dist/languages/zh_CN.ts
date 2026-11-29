@@ -2795,6 +2795,10 @@ NVIDIA DLSS 帧生成（仅限 Windows）需要 GeForce RTX 40 系列或更新�
         <translation>游戏主页</translation>
     </message>
     <message>
+        <source>Game Showcase</source>
+        <translation>游戏展示主页</translation>
+    </message>
+    <message>
         <source>Render thread (experimental)</source>
         <translation>渲染线程（实验性）</translation>
     </message>
@@ -10374,6 +10378,10 @@ Remove and sign out those sign-ins? Keep them if the profiles are in another NAN
         <source>&amp;Home View</source>
         <translation>游戏主页(&amp;H)</translation>
     </message>
+    <message>
+        <source>Game Showcase</source>
+        <translation>游戏展示主页</translation>
+    </message>
     <message numerus="yes">
         <source>Building: %n shader(s), %1 left</source>
         <translation>
@@ -16250,6 +16258,45 @@ License: Not declared</source>
     <message>
         <source>Confirm</source>
         <translation>确定</translation>
+    </message>
+</context>
+<context>
+    <name>GameShowcaseDetails</name>
+    <message>
+        <source>Play Game</source>
+        <translation>开始游戏</translation>
+    </message>
+    <message>
+        <source>Resume Game</source>
+        <translation>继续游戏</translation>
+    </message>
+    <message>
+        <source>Game Options</source>
+        <translation>游戏选项</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>上次游玩</translation>
+    </message>
+    <message>
+        <source>Total play time</source>
+        <translation>累计游玩</translation>
+    </message>
+    <message>
+        <source>No record</source>
+        <translation>暂无记录</translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 小时 %2 分钟</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 分钟</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation>%1 秒</translation>
     </message>
 </context>
 </TS>

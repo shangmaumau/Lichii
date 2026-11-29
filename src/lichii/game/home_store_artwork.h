@@ -3,55 +3,27 @@
 
 #pragma once
 
-#include <array>
-#include <atomic>
-#include <memory>
-
-#include <QCache>
-#include <QFutureWatcher>
-#include <QList>
-#include <QSet>
-#include <QTimer>
+#include <QImage>
 #include <QWidget>
 
-#include "lichii/util/icon_search.h"
+#include "common/common_types.h"
+
+class LibraryArtwork;
 
 class HomeStoreArtwork final : public QWidget {
 public:
-    explicit HomeStoreArtwork(QWidget* parent);
-    ~HomeStoreArtwork() override;
+    explicit HomeStoreArtwork(LibraryArtwork& artwork, QWidget* parent);
 
-    void Select(u64 title_id, int language, std::array<u64, 2> neighbors = {});
+    void Select(u64 title_id, int language);
+    void EnableShowcaseShades();
 
 protected:
     void paintEvent(QPaintEvent*) override;
 
 private:
-    struct Request {
-        u64 title_id = 0;
-        int language = 0;
-
-        bool operator==(const Request&) const = default;
-        QString Key() const;
-    };
-
-    void StartDiskRead();
-    void DiskReadFinished();
-    void StartStoreLookup();
-    void StoreLookupFinished();
-    void Cache(const Request& request, const QImage& banner);
-
-    QTimer debounce;
-    QFutureWatcher<QImage> disk_read;
-    QFutureWatcher<ArtworkLookupResult> store_lookup;
-    std::shared_ptr<std::atomic_bool> cancel;
-    QCache<QString, QImage> memory{96};
-    QSet<QString> disk_misses;
-    QSet<QString> missing;
+    LibraryArtwork& artwork;
     QImage image;
-    Request selection;
-    std::array<Request, 2> neighbors;
-    QList<Request> disk_queue;
-    Request disk_request;
-    Request store_request;
+    u64 selection = 0;
+    int selection_language = 0;
+    bool showcase_shades = false;
 };

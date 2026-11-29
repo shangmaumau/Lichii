@@ -113,6 +113,7 @@
      <addaction name="action_Grid_View"/>
      <addaction name="action_Carousel_View"/>
      <addaction name="action_Home_View"/>
+     <addaction name="action_Showcase_View"/>
     </widget>
     <widget class="QMenu" name="menuGame_Icon_Size">
      <property name="title">
@@ -664,7 +665,15 @@
     <bool>true</bool>
    </property>
    <property name="text">
-    <string>&amp;Home View</string>
+    <string notr="true">Switch Exp</string>
+   </property>
+  </action>
+  <action name="action_Showcase_View">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string notr="true">PS Exp</string>
    </property>
   </action>
  </widget>

@@ -10,11 +10,15 @@
 #include <QPixmap>
 #include <QWidget>
 
+#include "lichii/util/interaction_feedback.h"
+
 class QActionGroup;
 class CoverTitleBubble;
 class FocusHalo;
+class GameShowcaseDetails;
 class HomeStoreArtwork;
 class LibraryPageTransition;
+class LibraryArtwork;
 class QHBoxLayout;
 class QLabel;
 class QListView;
@@ -29,12 +33,19 @@ class GameListModel;
 namespace Core {
 class System;
 }
+namespace PlayTime {
+class PlayTimeManager;
+}
 
 class GameHome final : public QWidget {
     Q_OBJECT
 
   public:
-    GameHome(GameListModel* library, Core::System& system, QWidget* parent);
+    enum class Presentation { Classic, Showcase };
+
+    GameHome(GameListModel* library, Core::System& system,
+             const PlayTime::PlayTimeManager& play_time, LibraryArtwork& artwork, QWidget* parent,
+             Presentation presentation = Presentation::Classic);
 
     QListView* View() const;
     QWidget* NavigationTarget() const;
@@ -49,6 +60,7 @@ class GameHome final : public QWidget {
     void FocusSuspendedGame();
     void FocusFromSearch();
     void Refresh(bool reset_position = false);
+    void KeepNewestGamesVisible();
     void UpdateProfile();
     void SetFilter(const QString& text);
     void SetLoading(bool loading);
@@ -72,11 +84,15 @@ class GameHome final : public QWidget {
     enum class Sort { Recent, Longest, Shortest, Name, Publisher };
 
     void QueueRefresh();
+    void UpdateTileArtwork(const QModelIndex& first, const QModelIndex& last);
     QModelIndex TileAt(QPoint position) const;
     bool CanHoverSelect() const;
     void UpdateTileSizes();
     void UpdateTileFocus();
     void UpdateStoreArtwork();
+    void UpdateShowcaseDetails();
+    int ShowcaseLeftInset() const;
+    void PositionShowcaseDetails();
     void UpdateStatus();
     void UpdateCollectionButtons();
     void StopPageTransition();
@@ -88,7 +104,9 @@ class GameHome final : public QWidget {
 
     GameListModel* library;
     Core::System& system;
+    const PlayTime::PlayTimeManager& play_time;
     HomeStoreArtwork* store_artwork;
+    GameShowcaseDetails* showcase_details = nullptr;
     QWidget* library_body;
     QListView* view;
     QStandardItemModel* tiles;
@@ -124,6 +142,8 @@ class GameHome final : public QWidget {
     GameKey shelf_selection;
     GameKey collection_selection;
     std::optional<QPoint> hover_position;
+    Lichii::UiFeedback::NavigationBoundary navigation_boundary;
+    Qt::Key boundary_direction = Qt::Key_unknown;
     int columns = 1;
     bool collection = false;
     bool loading = false;

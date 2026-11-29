@@ -326,12 +326,14 @@ QList<QStandardItem*> MakeGameListEntry(const std::string& path, const std::stri
     }
 
     u64 play_time = play_time_manager.GetPlayTime(program_id);
-    // Artwork the user picked replaces the icon from the game file. A fetched cover is only a
-    // fallback for a game that has no icon of its own.
     const std::vector<u8> custom_artwork = QtCommon::Game::ReadCustomArtwork(program_id);
     std::vector<u8> picture = custom_artwork.empty() ? icon : custom_artwork;
-    if (picture.empty()) {
-        picture = QtCommon::Game::ReadCachedCover(program_id);
+    const int packaged_side = QtCommon::Game::CoverResolution(icon);
+    if (custom_artwork.empty() && GameListItemPath::CanUseStoreArtwork(program_id, file_type_string)) {
+        auto cover = QtCommon::Game::ReadCachedCover(program_id);
+        if (QtCommon::Game::CoverResolution(cover) > packaged_side) {
+            picture = std::move(cover);
+        }
     }
     // So does the name the user gave the game in Properties.
     const std::string custom_title = QtCommon::Game::ReadCustomTitle(program_id);
@@ -340,6 +342,8 @@ QList<QStandardItem*> MakeGameListEntry(const std::string& path, const std::stri
         FormatGameName(path), picture,
         QString::fromStdString(custom_title.empty() ? name : custom_title), file_type_string,
         program_id, play_time, patch_versions);
+    game->setData(packaged_side, GameListItemPath::PackagedCoverSizeRole);
+    game->setData(!custom_artwork.empty(), GameListItemPath::CustomCoverRole);
     if (loader.ReadDeveloper(publisher) == Loader::ResultStatus::Success) {
         game->setData(QString::fromStdString(publisher).trimmed(), GameListItemPath::PublisherRole);
     }

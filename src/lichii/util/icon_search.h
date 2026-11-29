@@ -61,7 +61,7 @@ ArtworkLookupResult LookUpSteamGridDbArtwork(const std::string& title, const std
 // queued for, so a language change cannot swap the result's locale mid-flight. Blocking, so run
 // it off the UI thread. The caller caches the image.
 ArtworkLookupResult LookUpNintendoStoreArtwork(u64 title_id, int language_index,
-                                              const std::atomic_bool& cancel);
+                                              const std::atomic_bool& cancel, int minimum_side = 0);
 
 // Finds the game's landscape promotional image on Nintendo's store at 1080 lines or higher.
 ArtworkLookupResult LookUpNintendoStoreBanner(u64 title_id, int language_index,

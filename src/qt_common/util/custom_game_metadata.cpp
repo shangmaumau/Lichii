@@ -9,6 +9,7 @@
 #include <span>
 #include <fmt/format.h>
 #include <QBuffer>
+#include <QDir>
 #include <QFile>
 #include <QImageReader>
 #include <QSaveFile>
@@ -17,6 +18,18 @@
 #include "core/file_sys/control_metadata.h"
 
 namespace QtCommon::Game {
+
+QString LibraryPathKey(const QString& path) {
+    if (path.isEmpty()) {
+        return {};
+    }
+    const QString clean = QDir::cleanPath(QDir::fromNativeSeparators(path));
+#ifdef _WIN32
+    return clean.toCaseFolded();
+#else
+    return clean;
+#endif
+}
 
 namespace {
 
@@ -178,12 +191,13 @@ std::filesystem::path CoverCachePath(u64 program_id, std::string_view language_t
            fmt::format("{:016X}.{}.v3.jpg", program_id, tag);
 }
 
-std::vector<u8> ReadCachedCover(u64 program_id) {
+std::vector<u8> ReadCachedCover(u64 program_id, std::string_view language_tag) {
     if (program_id == 0) {
         return {};
     }
     constexpr qint64 MaxCoverBytes = 8 * 1024 * 1024;
-    QFile file(QString::fromStdString(Common::FS::PathToUTF8String(CoverCachePath(program_id))));
+    QFile file(QString::fromStdString(
+        Common::FS::PathToUTF8String(CoverCachePath(program_id, language_tag))));
     if (!file.open(QIODevice::ReadOnly) || file.size() > MaxCoverBytes) {
         return {};
     }
@@ -192,6 +206,17 @@ std::vector<u8> ReadCachedCover(u64 program_id) {
         return {};
     }
     return std::vector<u8>(bytes.begin(), bytes.end());
+}
+
+int CoverResolution(const std::vector<u8>& bytes) {
+    if (bytes.empty()) {
+        return 0;
+    }
+    auto data = QByteArray::fromRawData(reinterpret_cast<const char*>(bytes.data()), bytes.size());
+    QBuffer buffer(&data);
+    buffer.open(QIODevice::ReadOnly);
+    const QSize size = QImageReader(&buffer).size();
+    return size.isValid() ? std::min(size.width(), size.height()) : 0;
 }
 
 bool SaveCachedCover(u64 program_id, const QImage& image, std::string_view language_tag) {

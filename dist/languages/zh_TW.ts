@@ -221,6 +221,10 @@ This would ban both their forum username and their IP address.</source>
 <context>
     <name>ConfigurationShared</name>
     <message>
+        <source>Game Showcase</source>
+        <translation>遊戲展示首頁</translation>
+    </message>
+    <message>
         <location filename="../../src/lichii/configuration/shared_widget.cpp" line="67"/>
         <source>%</source>
         <translation>%</translation>
@@ -6871,6 +6875,10 @@ Debug Message: </source>
 <context>
     <name>MainWindow</name>
     <message>
+        <source>Game Showcase</source>
+        <translation>遊戲展示首頁</translation>
+    </message>
+    <message>
         <location filename="../../src/lichii/main.ui" line="14"/>
         <source>Lichii</source>
         <translation>Lichii</translation>
@@ -10827,6 +10835,45 @@ Error code: %3</source>
     <message>
         <source>Confirm</source>
         <translation>確定</translation>
+    </message>
+</context>
+<context>
+    <name>GameShowcaseDetails</name>
+    <message>
+        <source>Play Game</source>
+        <translation>開始遊戲</translation>
+    </message>
+    <message>
+        <source>Resume Game</source>
+        <translation>繼續遊戲</translation>
+    </message>
+    <message>
+        <source>Game Options</source>
+        <translation>遊戲選項</translation>
+    </message>
+    <message>
+        <source>Last played</source>
+        <translation>上次遊玩</translation>
+    </message>
+    <message>
+        <source>Total play time</source>
+        <translation>累計遊玩</translation>
+    </message>
+    <message>
+        <source>No record</source>
+        <translation>暫無紀錄</translation>
+    </message>
+    <message>
+        <source>%1 h %2 min</source>
+        <translation>%1 小時 %2 分鐘</translation>
+    </message>
+    <message>
+        <source>%1 min</source>
+        <translation>%1 分鐘</translation>
+    </message>
+    <message>
+        <source>%1 s</source>
+        <translation>%1 秒</translation>
     </message>
 </context>
 </TS>

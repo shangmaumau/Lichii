@@ -8,6 +8,7 @@
 #include <chrono>
 #include <cctype>
 #include <memory>
+#include <mutex>
 #include <set>
 #include <string>
 #include <string_view>
@@ -22,8 +23,11 @@
 #include <QBuffer>
 #include <QByteArray>
 #include <QDateTime>
+#include <QDir>
 #include <QDialog>
 #include <QDialogButtonBox>
+#include <QFile>
+#include <QFileInfo>
 #include <QIcon>
 #include <QImage>
 #include <QLabel>
@@ -32,11 +36,13 @@
 #include <QMessageBox>
 #include <QNetworkProxyFactory>
 #include <QPixmap>
+#include <QSaveFile>
 #include <QUrl>
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrentRun>
 
 #include "common/httplib.h"
+#include "common/fs/path_util.h"
 #include "common/logging.h"
 #include "common/net/ca_store.h"
 #include "common/settings.h"
@@ -185,15 +191,10 @@ struct HttpResult {
     std::string detail;
 };
 
-bool IsNetworkFailure(const HttpResult& result) {
-    return result.status == HttpStatus::Timeout ||
-           (result.status == HttpStatus::NetworkError &&
-            !result.detail.starts_with("HTTP "));
-}
-
 // Every request shares one deadline and cancel flag, so a whole search can never run past it.
 HttpResult HttpGet(const std::string& full_url, std::chrono::steady_clock::time_point deadline,
-                   const std::atomic_bool& cancel, const std::string& bearer_token = {}) {
+                   const std::atomic_bool& cancel, const std::string& bearer_token = {},
+                   std::size_t maximum_size = MaxHttpBodySize) {
     using namespace std::chrono;
     HttpResult result;
     if (cancel) {
@@ -210,7 +211,8 @@ HttpResult HttpGet(const std::string& full_url, std::chrono::steady_clock::time_
         path_start == std::string::npos ? full_url : full_url.substr(0, path_start);
     const std::string path =
         path_start == std::string::npos ? std::string{"/"} : full_url.substr(path_start);
-    if (!IsAllowedIconHost(std::string_view{origin}.substr(scheme.size()))) {
+    if (!IsAllowedIconHost(std::string_view{origin}.substr(scheme.size())) &&
+        !full_url.starts_with("https://raw.githubusercontent.com/blawar/titledb/master/")) {
         result.detail = "unexpected host";
         return result;
     }
@@ -240,6 +242,7 @@ HttpResult HttpGet(const std::string& full_url, std::chrono::steady_clock::time_
         client.set_read_timeout(std::min(remaining, ReadTimeout));
         client.set_write_timeout(std::min(remaining, ConnectTimeout));
         client.set_max_timeout(remaining);
+        client.set_payload_max_length(maximum_size);
         client.set_follow_location(true);
         Common::Net::ConfigureCaStore(client);
         httplib::Headers headers{{"User-Agent", "Lichii"}};
@@ -263,7 +266,7 @@ HttpResult HttpGet(const std::string& full_url, std::chrono::steady_clock::time_
             result.detail = fmt::format("HTTP {}", res->status);
             return result;
         }
-        if (res->body.empty() || res->body.size() > MaxHttpBodySize) {
+        if (res->body.empty() || res->body.size() > maximum_size) {
             result.detail = "unexpected response size";
             return result;
         }
@@ -1068,9 +1071,119 @@ static std::string_view PreferredNintendoStoreRegion(int language_index) {
     }
 }
 
+static std::string_view CatalogLocale(std::string_view region) {
+    for (const auto& [country, locale] : std::initializer_list<
+             std::pair<std::string_view, std::string_view>>{
+             {"US", "US.en"}, {"GB", "GB.en"}, {"JP", "JP.ja"}, {"HK", "HK.zh"},
+             {"CN", "CN.zh"}, {"FR", "FR.fr"}, {"CA", "CA.fr"}, {"DE", "DE.de"},
+             {"ES", "ES.es"}, {"MX", "MX.es"}, {"IT", "IT.it"}, {"NL", "NL.nl"},
+             {"PT", "PT.pt"}, {"BR", "BR.pt"}, {"KR", "KR.ko"}, {"PL", "PL.pl"}}) {
+        if (country == region) {
+            return locale;
+        }
+    }
+    return "US.en";
+}
+
+// Keep only the title-to-image mapping from the community catalogue. Image bytes come from
+// Nintendo's CDN. Concurrent cover and banner requests share one regional index.
+static std::shared_ptr<const nlohmann::json> NintendoArtworkIndex(
+    std::string_view region, const std::atomic_bool& cancel) {
+    using Json = nlohmann::json;
+    static std::mutex lock;
+    static std::unordered_map<std::string, std::shared_ptr<const Json>> indexes;
+    static std::unordered_map<std::string, std::chrono::steady_clock::time_point> retry_at;
+    const std::string locale(CatalogLocale(region));
+    const std::scoped_lock guard(lock);
+    if (cancel) {
+        return {};
+    }
+    if (const auto index = indexes.find(locale); index != indexes.end()) {
+        return index->second;
+    }
+    if (std::chrono::steady_clock::now() < retry_at[locale]) {
+        return {};
+    }
+    const auto root = Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) /
+                      "store-art-index";
+    const QDir cache(QString::fromStdString(Common::FS::PathToUTF8String(root)));
+    const auto path = cache.filePath(QString::fromStdString(locale + ".v1.json"));
+    QFile file(path);
+    const auto modified = QFileInfo(file).lastModified();
+    if (modified.isValid() && modified.addDays(7) > QDateTime::currentDateTime() &&
+        file.open(QIODevice::ReadOnly) && file.size() <= 16 * 1024 * 1024) {
+        const auto bytes = file.readAll();
+        auto index = Json::parse(bytes.begin(), bytes.end(), nullptr, false);
+        if (index.is_object() && !index.empty()) {
+            return indexes.emplace(locale, std::make_shared<Json>(std::move(index))).first->second;
+        }
+    }
+
+    const auto response = HttpGet(
+        fmt::format("https://raw.githubusercontent.com/blawar/titledb/master/{}.json", locale),
+        std::chrono::steady_clock::now() + std::chrono::seconds{24}, cancel, {}, 112 * 1024 * 1024);
+    if (response.status != HttpStatus::Ok) {
+        retry_at[locale] = std::chrono::steady_clock::now() + std::chrono::minutes{5};
+        return {};
+    }
+    const auto catalogue = Json::parse(
+        response.body,
+        [](int depth, Json::parse_event_t event, Json& value) {
+            if (depth == 2 && event == Json::parse_event_t::key) {
+                return value == "id" || value == "name" || value == "iconUrl" ||
+                       value == "bannerUrl";
+            }
+            return depth <= 2;
+        },
+        false);
+    if (!catalogue.is_object() || cancel) {
+        retry_at[locale] = std::chrono::steady_clock::now() + std::chrono::minutes{5};
+        return {};
+    }
+    const auto string_field = [](const Json& row, const char* key) {
+        const auto value = row.find(key);
+        return value != row.end() && value->is_string() ? value->get<std::string>() : std::string{};
+    };
+    Json index = Json::object();
+    std::unordered_map<std::string, std::size_t> variant_lengths;
+    for (const auto& row : catalogue) {
+        if (!row.is_object()) {
+            continue;
+        }
+        auto id = string_field(row, "id");
+        auto icon = NormalizeNintendoImageUrl(string_field(row, "iconUrl"));
+        auto banner = NormalizeNintendoImageUrl(string_field(row, "bannerUrl"));
+        if (id.size() != 16 || (icon.empty() && banner.empty())) {
+            continue;
+        }
+        std::ranges::transform(id, id.begin(), [](unsigned char ch) { return std::toupper(ch); });
+        const auto length = string_field(row, "name").size();
+        if (const auto previous = variant_lengths.find(id);
+            previous != variant_lengths.end() && previous->second <= length) {
+            continue;
+        }
+        variant_lengths.insert_or_assign(id, length);
+        index[id] = Json::array({std::move(icon), std::move(banner)});
+    }
+    if (index.empty()) {
+        retry_at[locale] = std::chrono::steady_clock::now() + std::chrono::minutes{5};
+        return {};
+    }
+    if (cache.mkpath(QStringLiteral("."))) {
+        QSaveFile output(path);
+        if (output.open(QIODevice::WriteOnly)) {
+            const auto bytes = index.dump();
+            if (output.write(bytes.data(), bytes.size()) == static_cast<qint64>(bytes.size())) {
+                output.commit();
+            }
+        }
+    }
+    return indexes.emplace(locale, std::make_shared<Json>(std::move(index))).first->second;
+}
+
 static ArtworkLookupResult LookUpNintendoStoreImage(u64 title_id, int language_index,
                                                     const std::atomic_bool& cancel,
-                                                    StoreImage kind) {
+                                                    StoreImage kind, int minimum_side = 0) {
     ArtworkLookupResult out;
     if (title_id == 0) {
         out.status = ArtworkLookupStatus::NotFound;
@@ -1090,61 +1203,94 @@ static ArtworkLookupResult LookUpNintendoStoreImage(u64 title_id, int language_i
     }
 
     bool network_error = false;
-    std::string detail;
     const auto preferred_region = PreferredNintendoStoreRegion(language_index);
     std::vector<std::string_view> regions{preferred_region};
+    if ((title_id >> 56) == 1 &&
+        static_cast<Settings::Language>(language_index) == Settings::Language::ChineseSimplified) {
+        regions.insert(regions.begin(), "CN");
+    }
     for (const std::string_view region : {"US", "HK", "JP", "GB", "CA"}) {
-        if (region != preferred_region) {
+        if (std::ranges::find(regions, region) == regions.end()) {
             regions.push_back(region);
         }
     }
+    const auto remember_failure = [&](const HttpResult& result) {
+        network_error |= result.status != HttpStatus::Ok &&
+                         result.detail != "HTTP 404" && result.detail != "HTTP 410";
+    };
+    const auto check_image = [&](const std::string& url, std::string_view id, std::string_view region,
+                                 std::chrono::steady_clock::time_point deadline) {
+        if (url.empty() || cancel) {
+            return;
+        }
+        const auto response = HttpGet(url, deadline, cancel);
+        if (response.status != HttpStatus::Ok) {
+            remember_failure(response);
+            return;
+        }
+        auto image = ArtworkImage::Decode(QByteArray::fromRawData(
+            response.body.data(), static_cast<qsizetype>(response.body.size())));
+        const bool valid = kind == StoreImage::Cover
+                               ? image.width() == image.height() && image.width() > minimum_side &&
+                                     image.width() > out.image.width()
+                               : ArtworkImage::IsStoreBanner(image);
+        if (!image.isNull() && valid) {
+            out = {ArtworkLookupStatus::Found, std::move(image), fmt::format("{} {}", id, region),
+                   true};
+        }
+    };
+    const auto high_resolution = [&] {
+        return out.status == ArtworkLookupStatus::Found &&
+               (kind == StoreImage::Banner || out.image.width() >= 1024);
+    };
     for (const auto region : regions) {
-        // A slow local store must leave time for the US lookup.
+        if (cancel) {
+            return {ArtworkLookupStatus::Cancelled};
+        }
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds{15};
         for (const auto& id : ids) {
-            if (cancel) {
-                out.status = ArtworkLookupStatus::Cancelled;
-                return out;
-            }
-
-            const auto page = HttpGet(
-                fmt::format("https://ec.nintendo.com/apps/{}/{}", id, region), deadline, cancel);
-            if (page.status == HttpStatus::Cancelled) {
-                out.status = ArtworkLookupStatus::Cancelled;
-                return out;
-            }
+            const auto page =
+                HttpGet(fmt::format("https://ec.nintendo.com/apps/{}/{}", id, region), deadline, cancel);
             if (page.status != HttpStatus::Ok) {
-                network_error = network_error || IsNetworkFailure(page);
-                detail = page.detail;
+                remember_failure(page);
                 continue;
             }
-
-            for (const auto& image_url : FindNintendoStoreImageUrls(page.body, id, kind)) {
-                const auto image = HttpGet(image_url, deadline, cancel);
-                if (image.status == HttpStatus::Cancelled) {
-                    out.status = ArtworkLookupStatus::Cancelled;
+            for (const auto& url : FindNintendoStoreImageUrls(page.body, id, kind)) {
+                check_image(url, id, region, deadline);
+                if (high_resolution()) {
                     return out;
                 }
-                if (image.status != HttpStatus::Ok) {
-                    network_error = network_error || IsNetworkFailure(image);
-                    detail = image.detail;
-                    continue;
-                }
-
-                auto decoded = ArtworkImage::Decode(QByteArray::fromRawData(
-                    image.body.data(), static_cast<qsizetype>(image.body.size())));
-                const bool valid = kind == StoreImage::Cover ? decoded.width() == decoded.height()
-                                                             : ArtworkImage::IsStoreBanner(decoded);
-                if (decoded.isNull() || !valid) {
-                    continue;
-                }
-
-                out.image = std::move(decoded);
-                out.status = ArtworkLookupStatus::Found;
-                out.detail = fmt::format("{} {}", id, region);
-                out.from_official_store = true;
-                return out;
             }
+            if (out.status == ArtworkLookupStatus::Found) {
+                break;
+            }
+        }
+
+        if (region == preferred_region || region == "CN") {
+            if (const auto index = NintendoArtworkIndex(region, cancel)) {
+                const auto index_deadline =
+                    std::chrono::steady_clock::now() + std::chrono::seconds{15};
+                for (const auto& id : ids) {
+                    const auto row = index->find(id);
+                    const auto field = kind == StoreImage::Cover ? 0 : 1;
+                    if (row != index->end() && row->is_array() && row->size() == 2 &&
+                        (*row)[field].is_string()) {
+                        const auto url = NormalizeNintendoImageUrl((*row)[field].get<std::string>());
+                        if (url.starts_with("https://img-eshop.cdn.nintendo.net/") ||
+                            url.starts_with("https://atum-img-lp1.cdn.nintendo.net/")) {
+                            check_image(url, id, region, index_deadline);
+                            if (high_resolution()) {
+                                return out;
+                            }
+                        }
+                    }
+                }
+            } else {
+                network_error = true;
+            }
+        }
+        if (out.status == ArtworkLookupStatus::Found) {
+            return out;
         }
     }
 
@@ -1154,18 +1300,14 @@ static ArtworkLookupResult LookUpNintendoStoreImage(u64 title_id, int language_i
     }
     out.status =
         network_error ? ArtworkLookupStatus::NetworkError : ArtworkLookupStatus::NotFound;
-    if (detail.empty()) {
-        out.detail = kind == StoreImage::Cover ? "Nintendo store returned no square artwork"
-                                               : "Nintendo store returned no HD landscape artwork";
-    } else {
-        out.detail = std::move(detail);
-    }
+    out.detail = kind == StoreImage::Cover ? "Nintendo store returned no higher-resolution cover"
+                                           : "Nintendo store returned no HD landscape artwork";
     return out;
 }
 
 ArtworkLookupResult LookUpNintendoStoreArtwork(u64 title_id, int language_index,
-                                               const std::atomic_bool& cancel) {
-    return LookUpNintendoStoreImage(title_id, language_index, cancel, StoreImage::Cover);
+                                               const std::atomic_bool& cancel, int minimum_side) {
+    return LookUpNintendoStoreImage(title_id, language_index, cancel, StoreImage::Cover, minimum_side);
 }
 
 ArtworkLookupResult LookUpNintendoStoreBanner(u64 title_id, int language_index,

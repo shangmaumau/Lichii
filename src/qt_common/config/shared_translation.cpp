@@ -970,7 +970,8 @@ std::unique_ptr<ComboboxTranslationMap> ComboboxEnumeration(QObject* parent) {
                               PAIR(GameListMode, TreeView, tr("Tree View")),
                               PAIR(GameListMode, GridView, tr("Grid View")),
                               PAIR(GameListMode, CarouselView, tr("Carousel View")),
-                              PAIR(GameListMode, HomeView, tr("Home View")),
+                              PAIR(GameListMode, HomeView, QStringLiteral("Switch Exp")),
+                              PAIR(GameListMode, ShowcaseView, QStringLiteral("PS Exp")),
                           }});
 
 #undef PAIR

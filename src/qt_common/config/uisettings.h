@@ -10,6 +10,7 @@
 #include <atomic>
 #include <vector>
 #include <QByteArray>
+#include <QMap>
 #include <QMetaType>
 #include <QString>
 #include <QStringList>
@@ -173,6 +174,10 @@ struct Values {
     bool game_dir_deprecated_deepscan;
     QVector<GameDir> game_dirs;
     QStringList recent_files;
+    QMap<u64, qint64> last_played;
+    QStringList known_library_paths;
+    QStringList new_library_paths;
+    bool library_baseline_known = false;
     Setting<std::string> language{linkage, {}, "language", Category::Paths};
 
     // Optional key that enables the SteamGridDB icon fallback

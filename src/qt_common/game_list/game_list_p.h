@@ -165,6 +165,15 @@ public:
     static constexpr int PublisherRole = SortRole + 6;
     static constexpr int DirectoryRole = SortRole + 7;
     static constexpr int SuspendedRole = SortRole + 8;
+    static constexpr int PackagedCoverSizeRole = SortRole + 9;
+    static constexpr int CustomCoverRole = SortRole + 10;
+
+    static bool CanUseStoreArtwork(u64 program_id, const QString& file_type) {
+        const auto generation = program_id >> 56;
+        return (generation == 1 || generation == 4) &&
+               file_type.compare(QStringLiteral("NRO"), Qt::CaseInsensitive) != 0 &&
+               file_type.compare(QStringLiteral("NSO"), Qt::CaseInsensitive) != 0;
+    }
 
     GameListItemPath() = default;
     GameListItemPath(const QString& game_path, const std::vector<u8>& picture_data,
@@ -202,12 +211,15 @@ public:
 
     /// Shows an image file as a game's picture, or the default art when it is not an image.
     static void SetPicture(QStandardItem* item, const std::vector<u8>& picture_data) {
-        const u32 size = std::max({HomeCoverSize, UISettings::values.game_cover_size.GetValue(),
-                                   UISettings::values.game_icon_size.GetValue()});
-
         QPixmap picture;
         const bool has_icon =
             picture.loadFromData(picture_data.data(), static_cast<u32>(picture_data.size()));
+        const auto detail_size =
+            static_cast<u32>(std::min(256, qFloor(std::min(picture.width(), picture.height()) /
+                                                 GameIconDpr)));
+        const u32 size = std::max({HomeCoverSize, detail_size,
+                                   UISettings::values.game_cover_size.GetValue(),
+                                   UISettings::values.game_icon_size.GetValue()});
         if (has_icon) {
             picture = QtCommon::ScalePixmapForDpr(
                 picture, QSize(static_cast<int>(size), static_cast<int>(size)), GameIconDpr);
@@ -263,6 +275,7 @@ public:
             case Settings::GameListMode::GridView:
             case Settings::GameListMode::CarouselView:
             case Settings::GameListMode::HomeView:
+            case Settings::GameListMode::ShowcaseView:
                 return row1;
             default:
                 break;

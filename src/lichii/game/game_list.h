@@ -38,6 +38,7 @@ class GameListModel;
 class GameTree;
 class GameGrid;
 class GameHome;
+class LibraryArtwork;
 class GameListSearchField;
 class GameListWorker;
 class GameListDir;
@@ -193,16 +194,15 @@ private:
 
     void RetranslateUI();
 
-    /// Queues an artwork lookup for every game without a ROM icon, once per game per session.
-    /// Nintendo's store is tried first; SteamGridDB is the fallback when its key is set.
     void QueueArtworkLookups();
+    bool RecordLibraryChanges();
     /// Queues one game; forced lookups run again and replace existing custom artwork.
     void QueueArtworkLookup(u64 program_id, const QString& title, bool forced);
     void StartArtworkLookups();
     /// Shows the program's custom artwork, else its cached online cover, in every library entry
     /// of it, without a rescan.
     void ShowArtwork(u64 program_id);
-    QString GameTitle(u64 program_id) const;
+    QString GameTitle(u64 program_id, bool only_without_artwork = false) const;
 
     friend class GameListSearchField;
 
@@ -222,8 +222,11 @@ private:
     GameTree* tree_view = nullptr;
     GameGrid* grid_view = nullptr;
     GameHome* home_view = nullptr;
+    GameHome* classic_home = nullptr;
+    GameHome* showcase_home = nullptr;
     GameCarousel* carousel_view = nullptr;
     GameListModel* item_model = nullptr;
+    LibraryArtwork* library_artwork = nullptr;
     Settings::GameListMode game_list_mode;
 
     QVariantAnimation* vertical_scroll = nullptr;
@@ -266,8 +269,6 @@ private:
     u64 artwork_serial = 0;
     /// The API key the attempted games were looked up with.
     std::string artwork_key;
-    /// The system language the attempted artwork was looked up for.
-    std::string artwork_language;
     int artwork_running = 0;
     bool artwork_failure_logged = false;
     /// Programs whose looked up artwork was saved since the last scan finished. A scan can add

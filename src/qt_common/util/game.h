@@ -105,7 +105,9 @@ bool RemoveCustomArtwork(u64 program_id);
 std::filesystem::path CoverCachePath(u64 program_id, std::string_view language_tag = {});
 
 /// The cached online cover for the program in the configured language, or empty.
-std::vector<u8> ReadCachedCover(u64 program_id);
+std::vector<u8> ReadCachedCover(u64 program_id, std::string_view language_tag = {});
+int CoverResolution(const std::vector<u8>& bytes);
+QString LibraryPathKey(const QString& path);
 
 /// Stores a square online cover for `language_tag` (the configured language when empty) as JPEG.
 /// It is only used when the game file has no icon.

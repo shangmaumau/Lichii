@@ -39,8 +39,8 @@
 #include "core/core.h"
 #include "core/file_sys/control_metadata.h"
 #include "core/file_sys/nup_writer.h"
-#ifdef LICHII_NX_TOOLS
 #include "lichii/util/interaction_feedback.h"
+#ifdef LICHII_NX_TOOLS
 #include "lichii/nx_tools.h"
 #endif
 #include "core/file_sys/patch_manager.h"
@@ -55,6 +55,7 @@
 #include "lichii/game/game_home.h"
 #include "lichii/game/game_list.h"
 #include "lichii/game/game_tree.h"
+#include "lichii/game/library_artwork.h"
 #include "lichii/game/search_field.h"
 #include "lichii/util/keyboard_overlay.h"
 #include "lichii/main_window.h"
@@ -92,6 +93,28 @@ QModelIndex VisibleListBoundary(const QListView& view, bool from_start) {
     }
     return {};
 }
+
+QStringList LibraryPaths(const QStandardItem* root) {
+    QStringList paths;
+    const auto visit = [&](const auto& self, const QStandardItem* parent) -> void {
+        for (int row = 0; row < parent->rowCount(); ++row) {
+            const auto* item = parent->child(row);
+            if (item->data(GameListItem::TypeRole).value<GameListItemType>() ==
+                GameListItemType::Game) {
+                const auto path = QtCommon::Game::LibraryPathKey(
+                    item->data(GameListItemPath::FullPathRole).toString());
+                if (!path.isEmpty()) {
+                    paths.append(path);
+                }
+            } else {
+                self(self, item);
+            }
+        }
+    };
+    visit(visit, root);
+    paths.removeDuplicates();
+    return paths;
+}
 } // namespace
 
 GameList::GameList(FileSys::VirtualFilesystem vfs_, FileSys::ManualContentProvider* provider_,
@@ -112,6 +135,20 @@ GameList::GameList(FileSys::VirtualFilesystem vfs_, FileSys::ManualContentProvid
     layout->setSpacing(0);
 
     item_model = new GameListModel(vfs, provider, play_time_manager, system, this);
+    library_artwork = new LibraryArtwork(this);
+    connect(library_artwork, &LibraryArtwork::CoverReady, this, [this](u64 id, int language) {
+        if (language == static_cast<int>(Settings::values.language_index.GetValue())) {
+            ShowArtwork(id);
+        }
+    });
+    connect(library_artwork, &LibraryArtwork::CoverUnavailable, this, [this](u64 id, int language) {
+        if (language == static_cast<int>(Settings::values.language_index.GetValue())) {
+            const auto title = GameTitle(id, true);
+            if (!title.isEmpty()) {
+                QueueArtworkLookup(id, title, false);
+            }
+        }
+    });
 
     SetupViews();
 
@@ -141,12 +178,14 @@ GameList::GameList(FileSys::VirtualFilesystem vfs_, FileSys::ManualContentProvid
             }
         });
     }
-    connect(home_view, &GameHome::GameActivated, this, &GameList::ValidateEntry);
-    connect(home_view, &GameHome::GameMenuRequested, this, &GameList::ShowContextMenu);
-    connect(home_view, &GameHome::ProfileRequested, this, &GameList::ProfileRequested);
-    connect(home_view, &GameHome::SearchFocusRequested, this, &GameList::FocusFilterFromController);
-    connect(home_view->View(), &QListView::customContextMenuRequested, this,
-            &GameList::PopupContextMenu);
+    for (auto* home : {classic_home, showcase_home}) {
+        connect(home, &GameHome::GameActivated, this, &GameList::ValidateEntry);
+        connect(home, &GameHome::GameMenuRequested, this, &GameList::ShowContextMenu);
+        connect(home, &GameHome::ProfileRequested, this, &GameList::ProfileRequested);
+        connect(home, &GameHome::SearchFocusRequested, this, &GameList::FocusFilterFromController);
+        connect(home->View(), &QListView::customContextMenuRequested, this,
+                &GameList::PopupContextMenu);
+    }
 
     connect(item_model, &GameListModel::PopulatingCompleted, this,
             &GameList::OnPopulatingCompleted);
@@ -155,12 +194,17 @@ GameList::GameList(FileSys::VirtualFilesystem vfs_, FileSys::ManualContentProvid
     connect(item_model, &GameListModel::SaveConfig, this, &GameList::SaveConfig);
     connect(item_model, &GameListModel::PopulatingStarted, this, &GameList::OnPopulate);
     connect(item_model, &GameListModel::SnapshotRestored, this, [this] {
+        if (!UISettings::values.library_baseline_known) {
+            UISettings::values.known_library_paths = LibraryPaths(item_model->invisibleRootItem());
+            UISettings::values.library_baseline_known = true;
+        }
         if (item_model->HasGames()) {
             library_loading = false;
             current_page->setEnabled(true);
             home_view->SetLoading(false);
         }
         RefreshLibraryView();
+        QueueArtworkLookups();
     });
     connect(item_model, &GameListModel::ScanResultsReady, this, [this] {
         const auto selection = m_currentView->currentIndex().siblingAtColumn(0);
@@ -173,8 +217,14 @@ GameList::GameList(FileSys::VirtualFilesystem vfs_, FileSys::ManualContentProvid
     // The grid and the carousel report theirs from OnTextChanged.
     connect(tree_view, &GameTree::FilterResultReady, search_field,
             [this](int visible, int total) { search_field->setFilterResult(visible, total); });
-    connect(home_view, &GameHome::FilterResultReady, search_field,
-            &GameListSearchField::setFilterResult);
+    for (auto* home : {classic_home, showcase_home}) {
+        connect(home, &GameHome::FilterResultReady, search_field,
+                [this, home](int visible, int total) {
+                    if (current_page == home) {
+                        search_field->setFilterResult(visible, total);
+                    }
+                });
+    }
 
     qRegisterMetaType<QList<QStandardItem*>>("QList<QStandardItem*>");
 
@@ -213,13 +263,17 @@ void GameList::SetupViews() {
     tree_view = new GameTree(this);
     grid_view = new GameGrid(this);
     carousel_view = new GameCarousel(this);
-    home_view = new GameHome(item_model, system, this);
+    classic_home = new GameHome(item_model, system, play_time_manager, *library_artwork, this);
+    showcase_home = new GameHome(item_model, system, play_time_manager, *library_artwork, this,
+                                 GameHome::Presentation::Showcase);
+    home_view = classic_home;
     home_view->SetLoading(library_loading);
 
     tree_view->SetModel(item_model);
     grid_view->SetModel(item_model);
     carousel_view->SetModel(item_model);
-    for (auto* page : std::array<QWidget*, 4>{tree_view, grid_view, carousel_view, home_view}) {
+    for (auto* page :
+         std::array<QWidget*, 5>{tree_view, grid_view, carousel_view, classic_home, showcase_home}) {
         page->hide();
     }
 }
@@ -319,6 +373,7 @@ void GameList::OnPopulate() {
         carousel_view->UpdateIconSize();
         break;
     case Settings::GameListMode::HomeView:
+    case Settings::GameListMode::ShowcaseView:
         emit ShowList(true);
         break;
     }
@@ -462,7 +517,8 @@ bool GameList::OpenSelectedGameMenu() {
 
 void GameList::ResetViewMode() {
     const auto mode = UISettings::values.game_list_mode.GetValue();
-    const bool is_home = mode == Settings::GameListMode::HomeView;
+    const bool is_home = mode == Settings::GameListMode::HomeView ||
+                         mode == Settings::GameListMode::ShowcaseView;
     game_list_mode = mode;
 
     if (current_page) {
@@ -484,7 +540,10 @@ void GameList::ResetViewMode() {
         m_currentView = carousel_view;
         break;
     case Settings::GameListMode::HomeView:
+    case Settings::GameListMode::ShowcaseView:
+        home_view = mode == Settings::GameListMode::ShowcaseView ? showcase_home : classic_home;
         m_currentView = home_view->View();
+        home_view->SetLoading(library_loading);
         home_view->SetFilter(search_field->filterText().toLower());
         break;
     default:
@@ -534,7 +593,7 @@ void GameList::ResetViewMode() {
 void GameList::OnTextChanged(const QString& new_text) {
     const QString edit_filter_text = new_text.toLower();
 
-    if (game_list_mode == Settings::GameListMode::HomeView) {
+    if (current_page == home_view) {
         home_view->SetFilter(edit_filter_text);
     } else if (m_isTreeMode) {
         tree_view->ApplyFilter(edit_filter_text, item_model);
@@ -627,7 +686,16 @@ void GameList::OnPopulatingCompleted(const QStringList& watch_list) {
     m_populating = false;
     current_page->setEnabled(true);
     home_view->SetLoading(false);
+    const bool new_games = RecordLibraryChanges();
+    if (new_games) {
+        classic_home->KeepNewestGamesVisible();
+        showcase_home->KeepNewestGamesVisible();
+    }
     RefreshLibraryView();
+    if (new_games && current_page == home_view && home_view->isVisible() &&
+        window()->isActiveWindow()) {
+        Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::LibraryGamesAdded);
+    }
 
     if (!was_loading && current_page != home_view && !refreshing_game_path.isEmpty()) {
         const auto matches =
@@ -661,14 +729,41 @@ void GameList::OnPopulatingCompleted(const QStringList& watch_list) {
     QueueArtworkLookups();
 }
 
-QString GameList::GameTitle(u64 program_id) const {
+bool GameList::RecordLibraryChanges() {
+    auto& settings = UISettings::values;
+    auto paths = LibraryPaths(item_model->invisibleRootItem());
+    const QSet<QString> current(paths.begin(), paths.end());
+    const QSet<QString> previous(settings.known_library_paths.begin(),
+                                 settings.known_library_paths.end());
+    if (settings.library_baseline_known && previous == current) {
+        return false;
+    }
+    QStringList added;
+    if (settings.library_baseline_known) {
+        for (const auto& path : std::as_const(paths)) {
+            if (!previous.contains(path)) {
+                added.append(path);
+            }
+        }
+    }
+    auto& pending = settings.new_library_paths;
+    pending.removeIf([&](const QString& path) { return !current.contains(path); });
+    pending = added + pending;
+    settings.known_library_paths = std::move(paths);
+    settings.library_baseline_known = true;
+    emit SaveConfig();
+    return !added.isEmpty();
+}
+
+QString GameList::GameTitle(u64 program_id, bool only_without_artwork) const {
     QString title;
     const std::function<void(const QStandardItem*)> visit = [&](const QStandardItem* parent) {
         for (int row = 0; row < parent->rowCount() && title.isEmpty(); ++row) {
             const QStandardItem* item = parent->child(row);
             if (item->data(GameListItem::TypeRole).value<GameListItemType>() ==
                     GameListItemType::Game &&
-                item->data(GameListItemPath::ProgramIdRole).toULongLong() == program_id) {
+                item->data(GameListItemPath::ProgramIdRole).toULongLong() == program_id &&
+                (!only_without_artwork || !item->data(GameListItemPath::HasIconRole).toBool())) {
                 title = item->data(GameListItemPath::TitleRole).toString();
             }
             visit(item);
@@ -679,21 +774,23 @@ QString GameList::GameTitle(u64 program_id) const {
 }
 
 void GameList::QueueArtworkLookups() {
-    // A language change gives every game another chance at a localized cover.
-    const auto language = FileSys::GetConfiguredLanguageTag();
-    if (language != artwork_language) {
-        artwork_language = language;
-        artwork_attempted.clear();
-    }
+    const int language = static_cast<int>(Settings::values.language_index.GetValue());
+    const auto language_tag = FileSys::GetConfiguredLanguageTag();
+    bool has_homebrew = false;
     const std::function<void(const QStandardItem*)> visit = [&](const QStandardItem* parent) {
         for (int row = 0; row < parent->rowCount(); ++row) {
             const QStandardItem* item = parent->child(row);
             if (item->data(GameListItem::TypeRole).value<GameListItemType>() ==
                 GameListItemType::Game) {
-                // Games with an icon in the file or custom artwork already have a picture.
-                if (!item->data(GameListItemPath::HasIconRole).toBool()) {
-                    QueueArtworkLookup(item->data(GameListItemPath::ProgramIdRole).toULongLong(),
-                                       item->data(GameListItemPath::TitleRole).toString(), false);
+                const auto id = item->data(GameListItemPath::ProgramIdRole).toULongLong();
+                if (GameListItemPath::CanUseStoreArtwork(
+                        id, item->data(GameListItemPath::FileTypeRole).toString())) {
+                    library_artwork->QueueGame(
+                        id, language, language_tag,
+                        item->data(GameListItemPath::PackagedCoverSizeRole).toInt(),
+                        item->data(GameListItemPath::CustomCoverRole).toBool());
+                } else {
+                    has_homebrew = true;
                 }
             } else {
                 visit(item);
@@ -701,11 +798,14 @@ void GameList::QueueArtworkLookups() {
         }
     };
     visit(item_model->invisibleRootItem());
+    if (has_homebrew) {
+        library_artwork->QueueFallbacks(language);
+    }
 }
 
 void GameList::QueueArtworkLookup(u64 program_id, const QString& title, bool forced) {
     const std::string& key = UISettings::values.steamgriddb_api_key.GetValue();
-    if (program_id == 0) {
+    if (program_id == 0 || (!forced && key.empty())) {
         return;
     }
     // A new key gives the games looked up with the old one another try.
@@ -822,13 +922,15 @@ void GameList::StartArtworkLookups() {
             &artwork_pool, [title = lookup.title.toStdString(), key = lookup.key,
                             program_id = lookup.program_id,
                             language_index = lookup.language_index, cancel = artwork_cancel,
+                            forced = lookup.forced,
                             prefer_newest] {
-                // The ROM icon is used when it exists; this only runs for games without one.
-                // Nintendo's store is keyed by title ID, so it needs no name or API key.
-                auto official = LookUpNintendoStoreArtwork(program_id, language_index, *cancel);
-                if (official.status == ArtworkLookupStatus::Found ||
-                    official.status == ArtworkLookupStatus::Cancelled) {
-                    return official;
+                ArtworkLookupResult official;
+                if (forced) {
+                    official = LookUpNintendoStoreArtwork(program_id, language_index, *cancel);
+                    if (official.status == ArtworkLookupStatus::Found ||
+                        official.status == ArtworkLookupStatus::Cancelled) {
+                        return official;
+                    }
                 }
                 if (!key.empty()) {
                     return LookUpSteamGridDbArtwork(title, key, *cancel, prefer_newest);
@@ -849,16 +951,18 @@ void GameList::ShowArtwork(u64 program_id) {
     if (artwork.empty()) {
         return;
     }
+    const int side = QtCommon::Game::CoverResolution(artwork);
     const std::function<void(QStandardItem*)> visit = [&](QStandardItem* parent) {
         for (int row = 0; row < parent->rowCount(); ++row) {
             QStandardItem* item = parent->child(row);
             if (item->data(GameListItem::TypeRole).value<GameListItemType>() ==
                 GameListItemType::Game) {
                 if (item->data(GameListItemPath::ProgramIdRole).toULongLong() == program_id) {
-                    // An automatic cached cover must not replace a row that already has an
-                    // embedded ROM icon or custom artwork. A user-chosen custom cover still does.
-                    if (is_custom || !item->data(GameListItemPath::HasIconRole).toBool()) {
+                    const auto packaged = item->data(GameListItemPath::PackagedCoverSizeRole);
+                    if (is_custom || (packaged.isValid() ? side > packaged.toInt()
+                                   : !item->data(GameListItemPath::HasIconRole).toBool())) {
                         GameListItemPath::SetPicture(item, artwork);
+                        item->setData(is_custom, GameListItemPath::CustomCoverRole);
                     }
                 }
             } else {
@@ -976,6 +1080,7 @@ void GameList::UpdateIconSizes() {
         carousel_view->UpdateIconSize();
         break;
     case Settings::GameListMode::HomeView:
+    case Settings::GameListMode::ShowcaseView:
         break;
     case Settings::GameListMode::TreeView: {
         const int size = static_cast<int>(UISettings::values.game_icon_size.GetValue());
@@ -1055,7 +1160,7 @@ void GameList::ToggleFavorite(u64 program_id) {
 void GameList::PopupContextMenu(const QPoint& menu_location) {
     const auto global_position = m_currentView->viewport()->mapToGlobal(menu_location);
     QModelIndex item = m_currentView->indexAt(menu_location);
-    if (game_list_mode == Settings::GameListMode::HomeView && item.isValid()) {
+    if (current_page == home_view && item.isValid()) {
         item = home_view->SourceIndex(item);
         if (!item.isValid()) {
             return;

@@ -274,6 +274,34 @@ void QtConfig::ReadPathValues() {
         QString::fromStdString(ReadStringSetting(std::string("recentFiles")))
             .split(QStringLiteral(", "), Qt::SkipEmptyParts, Qt::CaseSensitive);
 
+    UISettings::values.last_played.clear();
+    const int last_played_size = BeginArray("last_played");
+    for (int i = 0; i < last_played_size; ++i) {
+        SetArrayIndex(i);
+        const u64 id = ReadIntegerSetting("program_id");
+        const auto timestamp = static_cast<qint64>(ReadIntegerSetting("timestamp"));
+        if (id != 0 && timestamp > 0) {
+            UISettings::values.last_played.insert(id, timestamp);
+        }
+    }
+    EndArray();
+
+    UISettings::values.library_baseline_known = ReadBooleanSetting("library_baseline_known");
+    const auto read_library_paths = [this](const std::string& key, QStringList& paths) {
+        paths.clear();
+        const int count = BeginArray(key);
+        for (int i = 0; i < count; ++i) {
+            SetArrayIndex(i);
+            const auto path = QString::fromStdString(ReadStringSetting("path"));
+            if (!path.isEmpty()) {
+                paths.append(path);
+            }
+        }
+        EndArray();
+    };
+    read_library_paths("known_library_paths", UISettings::values.known_library_paths);
+    read_library_paths("new_library_paths", UISettings::values.new_library_paths);
+
     const int external_dirs_size = BeginArray(std::string("external_content_dirs"));
     for (int i = 0; i < external_dirs_size; ++i) {
         SetArrayIndex(i);
@@ -505,6 +533,28 @@ void QtConfig::SavePathValues() {
 
     WriteStringSetting(std::string("recentFiles"),
                        UISettings::values.recent_files.join(QStringLiteral(", ")).toStdString());
+
+    BeginArray("last_played");
+    int last_played_index = 0;
+    const auto& last_played = UISettings::values.last_played;
+    for (auto entry = last_played.cbegin(); entry != last_played.cend(); ++entry) {
+        SetArrayIndex(last_played_index++);
+        WriteIntegerSetting("program_id", entry.key());
+        WriteIntegerSetting("timestamp", static_cast<u64>(entry.value()));
+    }
+    EndArray();
+
+    WriteBooleanSetting("library_baseline_known", UISettings::values.library_baseline_known);
+    const auto save_library_paths = [this](const std::string& key, const QStringList& paths) {
+        BeginArray(key);
+        for (int i = 0; i < paths.size(); ++i) {
+            SetArrayIndex(i);
+            WriteStringSetting("path", paths[i].toStdString());
+        }
+        EndArray();
+    };
+    save_library_paths("known_library_paths", UISettings::values.known_library_paths);
+    save_library_paths("new_library_paths", UISettings::values.new_library_paths);
 
     BeginArray(std::string("external_content_dirs"));
     for (int i = 0; i < static_cast<int>(Settings::values.external_content_dirs.size()); ++i) {

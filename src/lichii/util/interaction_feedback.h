@@ -24,6 +24,7 @@ enum class Cue {
     Delete, DeleteRepeat, Option, OptionRepeat, OptionsOpen, ShiftOnce, ShiftLock, ShiftOff,
     CandidateFocus, CandidatePage, CandidateCommit, CursorMove, CursorTouch, KeyboardShow, KeyboardHide,
     KeyboardFinish, KeyboardFinishDown, KeyboardFinishUp, KeyboardError, CursorError, ScrollError,
+    LibraryGamesAdded,
     Count,
 };
 
