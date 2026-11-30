@@ -2299,18 +2299,8 @@ EditResult EditNupMetadata(const fs::path& archive, const MetadataEdit& edit,
         cur_title = current.title_name;
         cur_version = current.display_version;
         cur_publisher = current.publisher;
-        constexpr size_t ModuleIdOffset = 0x40;
-        constexpr size_t ModuleIdSize = 0x20;
-        if (edit.publisher && *edit.publisher != cur_publisher &&
-            cur_publisher.size() == ModuleIdSize) {
-            const auto exefs = nup.GetExeFSDir(target);
-            const auto main = exefs ? exefs->GetFile("main") : nullptr;
-            std::array<u8, ModuleIdOffset + ModuleIdSize> header{};
-            publisher_matches_module_id =
-                main && main->ReadObject(&header) == header.size() &&
-                (std::memcmp(header.data(), "NSO0", 4) == 0 ||
-                 std::memcmp(header.data() + 0x10, "NRO0", 4) == 0) &&
-                std::memcmp(header.data() + ModuleIdOffset, cur_publisher.data(), ModuleIdSize) == 0;
+        if (edit.publisher && *edit.publisher != cur_publisher) {
+            publisher_matches_module_id = nup.PublisherMatchesBuildId(target);
         }
         cur_icon = current.icon;
         cur_localized = current.localized_titles;

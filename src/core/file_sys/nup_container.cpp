@@ -1240,6 +1240,23 @@ VirtualDir NupContainer::GetExeFSDir(std::size_t package_index) {
     return exefs_dir_cache[package_index];
 }
 
+bool NupContainer::PublisherMatchesBuildId(std::size_t package_index) {
+    constexpr std::size_t BuildIdOffset = 0x40;
+    constexpr std::size_t BuildIdSize = 0x20;
+    if (package_index >= packages.size() || packages[package_index].publisher.size() != BuildIdSize) {
+        return false;
+    }
+
+    const auto exefs = GetExeFSDir(package_index);
+    const auto main = exefs ? exefs->GetFile("main") : nullptr;
+    std::array<u8, BuildIdOffset + BuildIdSize> header{};
+    return main && main->ReadObject(&header) == header.size() &&
+           (std::memcmp(header.data(), "NSO0", 4) == 0 ||
+            std::memcmp(header.data() + 0x10, "NRO0", 4) == 0) &&
+           std::memcmp(header.data() + BuildIdOffset, packages[package_index].publisher.data(),
+                       BuildIdSize) == 0;
+}
+
 VirtualDir NupContainer::GetRomFSDir(std::size_t package_index) {
     if (package_index >= packages.size() || packages[package_index].romfs_dir == NoDir) {
         return nullptr;

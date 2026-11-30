@@ -2,82 +2,14 @@
 <context>
     <name>AboutDialog</name>
     <message>
-        <location filename="../../src/lichii/aboutdialog.ui" line="14"/>
-        <source>About Eden</source>
-        <translation>Acerca de Eden</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/aboutdialog.ui" line="72"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:28pt;&quot;&gt;Eden&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:28pt;&quot;&gt;Eden&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/aboutdialog.ui" line="85"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;%1 (%2)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;%1 (%2)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/aboutdialog.ui" line="98"/>
-        <source>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.0//EN&quot; &quot;http://www.w3.org/TR/REC-html40/strict.dtd&quot;&gt;
-&lt;html&gt;&lt;head&gt;&lt;meta name=&quot;qrichtext&quot; content=&quot;1&quot; /&gt;&lt;meta charset=&quot;utf-8&quot; /&gt;&lt;style type=&quot;text/css&quot;&gt;
-p, li { white-space: pre-wrap; }
-hr { height: 1px; border-width: 0; }
-li.unchecked::marker { content: &quot;\2610&quot;; }
-li.checked::marker { content: &quot;\2612&quot;; }
-&lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:'Noto Sans'; font-size:9pt; font-weight:400; font-style:normal;&quot;&gt;
-&lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;span style=&quot; font-family:&apos;MS Shell Dlg 2&apos;; font-size:12pt;&quot;&gt;Eden is an experimental open-source emulator for the Nintendo Switch licensed under GPLv3.0+ which is based on the yuzu emulator which ended development back in March 2024. &lt;br /&gt;&lt;br /&gt;This software should not be used to play games you have not legally obtained.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.0//EN&quot; &quot;http://www.w3.org/TR/REC-html40/strict.dtd&quot;&gt;
-&lt;html&gt;&lt;head&gt;&lt;meta name=&quot;qrichtext&quot; content=&quot;1&quot; /&gt;&lt;meta charset=&quot;utf-8&quot; /&gt;&lt;style type=&quot;text/css&quot;&gt;
-p, li { white-space: pre-wrap; }
-hr { height: 1px; border-width: 0; }
-li.unchecked::marker { content: &quot;\2610&quot;; }
-li.checked::marker { content: &quot;\2612&quot;; }
-&lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:&apos;Noto Sans&apos;; font-size:9pt; font-weight:400; font-style:normal;&quot;&gt;
-&lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;span style=&quot; font-family:&apos;MS Shell Dlg 2&apos;; font-size:12pt;&quot;&gt;Eden es un emulador experimental de código abierto de Nintendo Switch licenciado bajo GPLv3.0+ que está basado en el emulador yuzu el cual finalizó su desarrollo en marzo de 2024. &lt;br /&gt;&lt;br /&gt;Este programa no debería ser usado para jugar a juegos que no fueron obtenidos legalmente.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/aboutdialog.ui" line="131"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href=&quot;https://eden-emulator.github.io/&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Website&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://git.eden-emu.dev&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Source Code&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://git.eden-emu.dev/eden-emu/eden/activity/contributors&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Contributors&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://discord.gg/HstXbPch7X&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Discord&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://stt.gg/qKgFEAbH&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Stoat&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://nitter.poast.org/edenemuofficial&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Twitter&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://git.eden-emu.dev/eden-emu/eden/src/branch/master/LICENSE.txt&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;License&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href=&quot;https://eden-emulator.github.io/&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Sitio web&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://git.eden-emu.dev&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Código fuente&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://git.eden-emu.dev/eden-emu/eden/activity/contributors&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Colaboradores&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://discord.gg/HstXbPch7X&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Discord&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://stt.gg/qKgFEAbH&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Stoat&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://nitter.poast.org/edenemuofficial&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Twitter&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://git.eden-emu.dev/eden-emu/eden/src/branch/master/LICENSE.txt&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Licencia&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/aboutdialog.ui" line="147"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:7pt;&quot;&gt;&amp;quot;Nintendo Switch&amp;quot; is a trademark of Nintendo. Eden is not affiliated with Nintendo in any way.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:7pt;&quot;&gt;&amp;quot;Nintendo Switch&amp;quot; es una marca registrada de Nintendo. Eden no está afiliado de ninguna forma con Nintendo.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/aboutdialog.ui" line="14"/>
         <source>About Lichii</source>
         <translation>Acerca de Lichii</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/aboutdialog.ui" line="72"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:28pt;&quot;&gt;Lichii&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:28pt;&quot;&gt;Lichii&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/aboutdialog.ui" line="98"/>
-        <source>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.0//EN&quot; &quot;http://www.w3.org/TR/REC-html40/strict.dtd&quot;&gt;
-&lt;html&gt;&lt;head&gt;&lt;meta name=&quot;qrichtext&quot; content=&quot;1&quot; /&gt;&lt;meta charset=&quot;utf-8&quot; /&gt;&lt;style type=&quot;text/css&quot;&gt;
-p, li { white-space: pre-wrap; }
-hr { height: 1px; border-width: 0; }
-li.unchecked::marker { content: &quot;\2610&quot;; }
-li.checked::marker { content: &quot;\2612&quot;; }
-&lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:&apos;Noto Sans&apos;; font-size:9pt; font-weight:400; font-style:normal;&quot;&gt;
-&lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;span style=&quot; font-family:&apos;MS Shell Dlg 2&apos;; font-size:12pt;&quot;&gt;Lichii is an experimental open-source emulator for the Nintendo Switch 2, based on Eglantine and Eden. &lt;br /&gt;&lt;br /&gt;This software should not be used to play games you have not legally obtained.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.0//EN&quot; &quot;http://www.w3.org/TR/REC-html40/strict.dtd&quot;&gt;
-&lt;html&gt;&lt;head&gt;&lt;meta name=&quot;qrichtext&quot; content=&quot;1&quot; /&gt;&lt;meta charset=&quot;utf-8&quot; /&gt;&lt;style type=&quot;text/css&quot;&gt;
-p, li { white-space: pre-wrap; }
-hr { height: 1px; border-width: 0; }
-li.unchecked::marker { content: &quot;\2610&quot;; }
-li.checked::marker { content: &quot;\2612&quot;; }
-&lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:&apos;Noto Sans&apos;; font-size:9pt; font-weight:400; font-style:normal;&quot;&gt;
-&lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;span style=&quot; font-family:&apos;MS Shell Dlg 2&apos;; font-size:12pt;&quot;&gt;Lichii es un emulador experimental de código abierto para Nintendo Switch 2, basado en Eglantine y Eden. &lt;br /&gt;&lt;br /&gt;Este software no debe usarse para jugar juegos que no haya obtenido legalmente.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/aboutdialog.ui" line="131"/>
-        <source>&lt;html&gt;&lt;body&gt;&lt;p&gt;&lt;a href=&quot;https://github.com/zortos293/Eglantine&quot;&gt;Source Code&lt;/a&gt; | &lt;a href=&quot;https://github.com/zortos293/Eglantine/issues&quot;&gt;Report an Issue&lt;/a&gt; | &lt;a href=&quot;https://github.com/zortos293/Eglantine#credits-and-license&quot;&gt;Credits and License&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;body&gt;&lt;p&gt;&lt;a href=&quot;https://github.com/zortos293/Eglantine&quot;&gt;Código fuente&lt;/a&gt; | &lt;a href=&quot;https://github.com/zortos293/Eglantine/issues&quot;&gt;Reportar un problema&lt;/a&gt; | &lt;a href=&quot;https://github.com/zortos293/Eglantine#credits-and-license&quot;&gt;Créditos y licencia&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../../src/lichii/aboutdialog.ui" line="147"/>
@@ -608,16 +540,6 @@ Las opciones inferiores a 1X pueden generar errores visuales.</translation>
         <translation>Filtro adaptable de ventana:</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="148"/>
-        <source>FSR Sharpness:</source>
-        <translation>Nitidez FSR:</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="149"/>
-        <source>Determines how sharpened the image will look using FSR&apos;s or SGSR&apos;s dynamic contrast.</source>
-        <translation>Determina el grado de nitidez que tendrá la imagen usando el contraste dinámico de FSR o SGSR.</translation>
-    </message>
-    <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="150"/>
         <source>Anti-Aliasing Method:</source>
         <translation>Método de suavizado de bordes:</translation>
@@ -770,26 +692,6 @@ El modo agresivo puede afectar al rendimiento de otras aplicaciones, como a los 
         <translation>Omite ciertas invalidaciones de caché durante las actualizaciones de memoria, reduciendo el uso de la CPU y mejorando la latencia. Esto puede causar bloqueos leves.</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="198"/>
-        <source>GPU Readback Before NCE Invalidation</source>
-        <translation type="unfinished"/>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="199"/>
-        <source>Flushes GPU buffer data back to guest memory before NCE invalidates the whole guest page, preserving it while the CPU store proceeds.</source>
-        <translation type="unfinished"/>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="202"/>
-        <source>Patch Runtime NROs for NCE</source>
-        <translation type="unfinished"/>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="203"/>
-        <source>Applies NCE code patches to runtime-loaded NRO modules.This is required for some games to run correctly.</source>
-        <translation type="unfinished"/>
-    </message>
-    <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="205"/>
         <source>VSync Mode:</source>
         <translation>Modo VSync:</translation>
@@ -896,16 +798,6 @@ Inmediato es la opción más rápida, pero puede causar algunos problemas.
 Balanceado ofrece mejor compatibilidad y puede corregir problemas en algunos juegos.
 Preciso mejora aún más la compatibilidad a costa de algo de rendimiento.
 Predeterminado sigue la configuración del modo de GPU.</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="238"/>
-        <source>Enable asynchronous shader compilation</source>
-        <translation>Activa la compilación de shaders asincrónicos</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="239"/>
-        <source>May reduce shader stutter.</source>
-        <translation>Puede reducir los tirones causados por la carga de sombreadores.</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="240"/>
@@ -2244,19 +2136,6 @@ También ajusta la nitidez de los filtros adaptables de ventana AMD FSR 1 y SGSR
         <translation>Usar NVIDIA DLSS en lugar del DLSS del juego (experimental)</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="170"/>
-        <source>Uses NVIDIA DLSS on GeForce RTX cards in place of a Switch 2 game&apos;s own DLSS, instead of AMD FSR 3.1.
-Needs NVIDIA&apos;s Streamline loader, and NVIDIA DLSS unless the NVIDIA app has downloaded it; Lichii does not ship NVIDIA&apos;s files. Use the download button below.
-Fire Emblem: Fortune&apos;s Weave also needs EDEN_NX2_DLSS_REPLACEMENT=dlss. Without that override, its spatial workaround remains active.
-In The Legend of Zelda: Ocarina of Time it replaces the game&apos;s upscaler at 1x resolution scale.
-Takes effect when a game starts.</source>
-        <translation>Usa NVIDIA DLSS en tarjetas GeForce RTX en lugar del DLSS propio de un juego de Switch 2, en vez de AMD FSR 3.1.
-Necesita el cargador Streamline de NVIDIA, y también NVIDIA DLSS salvo que la aplicación de NVIDIA ya lo haya descargado; Lichii no incluye los archivos de NVIDIA. Use el botón de descarga de abajo.
-Fire Emblem: Fortune&apos;s Weave también necesita EDEN_NX2_DLSS_REPLACEMENT=dlss. Sin esa variable, su solución alternativa espacial sigue activa.
-En The Legend of Zelda: Ocarina of Time reemplaza el reescalador del juego con escala de resolución 1x.
-Se aplica al iniciar un juego.</translation>
-    </message>
-    <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="180"/>
         <source>Ocarina of Time anti-aliasing:</source>
         <translation>Suavizado de bordes de Ocarina of Time:</translation>
@@ -2356,33 +2235,9 @@ Solo Windows y Linux. Se aplica al iniciar un juego.</translation>
         <translation>Precompilar sombreadores antes de iniciar el juego:</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="313"/>
-        <source>Builds shaders on the loading screen, on every CPU thread, so they don&apos;t stutter the first time the game uses them: the compute shaders found in the game files, and the shaders saved by earlier play sessions that the normal shader loading leaves for later. The first launch reads the game files and takes a few minutes; later launches only build what is new, until the GPU driver changes. The loading screen has a Skip button.
-Ask asks at launch while the game has never been precached.</source>
-        <translation>Compila sombreadores en la pantalla de carga, en todos los hilos de la CPU, para que no causen tirones la primera vez que el juego los usa: los sombreadores de cómputo encontrados en los archivos del juego y los sombreadores guardados en sesiones anteriores que la carga normal deja para después. El primer inicio lee los archivos del juego y tarda unos minutos; los siguientes solo compilan lo nuevo, hasta que cambie el controlador de la GPU. La pantalla de carga tiene un botón Omitir.
-Preguntar pregunta al iniciar mientras el juego nunca se haya precompilado.</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="320"/>
-        <source>Switch 2 draws with unbuilt pipelines:</source>
-        <translation>Dibujados de Switch 2 con canalizaciones sin compilar:</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="321"/>
-        <source>Only applies when asynchronous shader building is on. Decides what a Switch 2 draw does when its graphics pipeline is still building.
-Wait stalls the GPU until the pipeline is ready (no missing effects, but long stalls on new content). Skip drops the draw, which can leave an effect missing for a few frames. Bounded waits up to the time below per frame, then skips. The EDEN_NX2_ASYNC_DISCARD=1 environment variable still forces Skip.</source>
-        <translation>Solo se aplica cuando la compilación asíncrona de sombreadores está activada. Decide qué hace un dibujado de Switch 2 cuando su canalización gráfica todavía se está compilando.
-Esperar detiene la GPU hasta que la canalización esté lista (no faltan efectos, pero hay pausas largas con contenido nuevo). Omitir descarta el dibujado, lo que puede dejar un efecto ausente durante algunos fotogramas. Espera limitada espera como máximo el tiempo de abajo por fotograma y luego omite. La variable de entorno EDEN_NX2_ASYNC_DISCARD=1 sigue forzando Omitir.</translation>
-    </message>
-    <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="327"/>
         <source>Pipeline wait per frame (ms):</source>
         <translation>Espera de canalizaciones por fotograma (ms):</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="328"/>
-        <source>Used by the Bounded mode: the most time per frame that Switch 2 draws may wait in total for pipelines that are still building. Once spent, the remaining unbuilt draws of that frame are skipped.</source>
-        <translation>Lo usa el modo Espera limitada: el tiempo máximo por fotograma que los dibujados de Switch 2 pueden esperar en total a canalizaciones que todavía se están compilando. Una vez agotado, se omiten los dibujados sin compilar que queden en ese fotograma.</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="342"/>
@@ -2418,11 +2273,6 @@ Esperar detiene la GPU hasta que la canalización esté lista (no faltan efectos
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="567"/>
         <source>Lossless Scaling (LSFG)</source>
         <translation>Lossless Scaling (LSFG)</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="568"/>
-        <source>Optical Flow Interpolation (built-in)</source>
-        <translation>Interpolación por flujo óptico (integrada)</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="578"/>
@@ -3116,11 +2966,6 @@ Esperar detiene la GPU hasta que la canalización esté lista (no faltan efectos
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_debug.ui" line="787"/>
-        <source>**This will be reset automatically when Eden closes.</source>
-        <translation>**Esto se reiniciara automáticamente cuando Eden se cierre.</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/configuration/configure_debug.ui" line="787"/>
         <source>**This will be reset automatically when Lichii closes.</source>
         <translation>**Esto se restablecerá automáticamente cuando Lichii se cierre.</translation>
     </message>
@@ -3757,16 +3602,6 @@ Would you like to delete the old save data?</source>
         <translation>No válido</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/configuration/configure_hotkeys.cpp" line="343"/>
-        <source>Invalid hotkey settings</source>
-        <translation>Configuración de teclas de atajo no válida</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/configuration/configure_hotkeys.cpp" line="344"/>
-        <source>An error occurred. Please report this issue on github.</source>
-        <translation>Ha ocurrido un error. Por favor, repórtelo en Github.</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/configuration/configure_hotkeys.cpp" line="384"/>
         <source>Restore Default</source>
         <translation>Restaurar valor predeterminado</translation>
@@ -4107,13 +3942,6 @@ Would you like to delete the old save data?</source>
         <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2652"/>
         <source>Emulate Analog with Keyboard Input</source>
         <translation>Emular entradas analógicas con teclado</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2659"/>
-        <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2701"/>
-        <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2717"/>
-        <source>Requires restarting Eden</source>
-        <translation>Require reiniciar Eden</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2668"/>
@@ -5169,16 +4997,6 @@ Los valores actuales son %1% y %2% respectivamente.</translation>
         <translation>Si no se encuentra un icono local, envía el nombre del juego a GitHub, Wikipedia y Bing para buscar un icono. Desactivado por defecto.</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="544"/>
-        <source>Enter game name...</source>
-        <translation>Escriba el nombre del juego...</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="546"/>
-        <source>Edit the game name stored in the NUP metadata</source>
-        <translation>Editar el nombre del juego guardado en los metadatos del NUP</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="621"/>
         <source>Select Game Icon</source>
         <translation>Seleccionar icono del juego</translation>
@@ -5212,23 +5030,6 @@ Los valores actuales son %1% y %2% respectivamente.</translation>
         <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="666"/>
         <source>Detecting...</source>
         <translation>Detectando...</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="874"/>
-        <source>Update NUP Metadata</source>
-        <translation>Actualizar metadatos del NUP</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="875"/>
-        <source>Stop emulation before changing NUP metadata.</source>
-        <translation>Detenga la emulación antes de cambiar los metadatos del NUP.</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="897"/>
-        <source>Failed to update NUP metadata:
-%1</source>
-        <translation>No se pudieron actualizar los metadatos del NUP:
-%1</translation>
     </message>
 </context>
 <context>
@@ -5932,11 +5733,6 @@ Arrastre los puntos para cambiar de posición, o haga doble clic en las celdas d
         <translation>Configurar pantalla táctil</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/configuration/configure_touchscreen_advanced.ui" line="26"/>
-        <source>Warning: The settings in this page affect the inner workings of Eden&apos;s emulated touchscreen. Changing them may result in undesirable behavior, such as the touchscreen partially or not working. You should only use this page if you know what you are doing.</source>
-        <translation>Advertencia: Los ajustes en esta página afectan al funcionamiento interno de la pantalla táctil emulada de Eden. Cambiando estos ajustes pueden resultar en comportamientos indeseados, por ejemplo que la pantalla táctil no funcione parcial o totalmente. Solo debería usar esta página si sabe lo que está haciendo.</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/configuration/configure_touchscreen_advanced.ui" line="52"/>
         <source>Touch Parameters</source>
         <translation>Parámetros táctil</translation>
@@ -6379,21 +6175,6 @@ Arrastre los puntos para cambiar de posición, o haga doble clic en las celdas d
 <context>
     <name>DepsDialog</name>
     <message>
-        <location filename="../../src/lichii/deps_dialog.ui" line="14"/>
-        <source>Eden Dependencies</source>
-        <translation>Dependencias de Eden</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/deps_dialog.ui" line="72"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:28pt;&quot;&gt;Eden Dependencies&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:28pt;&quot;&gt;Dependencias de Eden&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/deps_dialog.ui" line="85"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The projects that make Eden possible&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Los proyectos que hicieron Eden posible &lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/deps_dialog.cpp" line="22"/>
         <source>Dependency</source>
         <translation>Dependencia</translation>
@@ -6599,11 +6380,6 @@ Por favor, vaya a Configuración -&gt; Sistema -&gt; Red y selecciona una interf
         <location filename="../../src/lichii/bootmanager.cpp" line="846"/>
         <source>OpenGL shared contexts are not supported.</source>
         <translation>Los contextos compartidos de OpenGL no son compatibles.</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/bootmanager.cpp" line="863"/>
-        <source>Eden has not been compiled with OpenGL support.</source>
-        <translation>Eden no ha sido compilado con soporte para OpenGL.</translation>
     </message>
     <message>
         <location filename="../../src/lichii/bootmanager.cpp" line="887"/>
@@ -6952,14 +6728,6 @@ Por favor, vaya a Configuración -&gt; Sistema -&gt; Red y selecciona una interf
     </message>
 </context>
 <context>
-    <name>GameListPlaceholder</name>
-    <message>
-        <location filename="../../src/lichii/game/game_list.cpp" line="785"/>
-        <source>Double-click to add a new folder to the game list</source>
-        <translation>Haz doble clic para agregar un nuevo directorio a la lista de juegos.</translation>
-    </message>
-</context>
-<context>
     <name>GameListSearchField</name>
     <message numerus="yes">
         <location filename="../../src/lichii/game/search_field.cpp" line="67"/>
@@ -7153,11 +6921,6 @@ Mensaje de depuración:</translation>
         <location filename="../../src/qt_common/config/uisettings.cpp" line="44"/>
         <source>Exit Fullscreen</source>
         <translation>Salir de pantalla completa</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/uisettings.cpp" line="45"/>
-        <source>Exit Eden</source>
-        <translation>Salir de Eden</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/config/uisettings.cpp" line="46"/>
@@ -7467,11 +7230,6 @@ Mensaje de depuración:</translation>
         <translation>&amp;Archivos recientes</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main.ui" line="62"/>
-        <source>Open &amp;Eden Folders</source>
-        <translation>Abrir carpetas de &amp;Eden</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/main.ui" line="85"/>
         <source>&amp;Emulation</source>
         <translation>&amp;Emulación</translation>
@@ -7606,11 +7364,6 @@ Mensaje de depuración:</translation>
         <location filename="../../src/lichii/main.ui" line="290"/>
         <source>&amp;Verify Installed Contents</source>
         <translation>&amp;Verificar los contenidos instalados</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/main.ui" line="295"/>
-        <source>&amp;About Eden</source>
-        <translation>&amp;Acerca de Eden</translation>
     </message>
     <message>
         <location filename="../../src/lichii/main.ui" line="303"/>
@@ -7820,11 +7573,6 @@ Mensaje de depuración:</translation>
         <translation>Desde un archivo ZIP</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main.ui" line="558"/>
-        <source>&amp;Eden Dependencies</source>
-        <translation>&amp;Dependencias de Eden</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/main.ui" line="563"/>
         <source>&amp;Data Manager</source>
         <translation>Gestor de &amp;datos</translation>
@@ -7979,16 +7727,6 @@ Mensaje de depuración:</translation>
         <location filename="../../src/lichii/main_window.cpp" line="1659"/>
         <source>&amp;Continue</source>
         <translation>&amp;Continuar</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/main_window.cpp" line="1821"/>
-        <source>Warning: Outdated Game Format</source>
-        <translation>Advertencia: formato del juego obsoleto</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/main_window.cpp" line="1822"/>
-        <source>You are using the deconstructed ROM directory format for this game, which is an outdated format that has been superseded by others such as NCA, NAX, XCI, or NSP. Deconstructed ROM directories lack icons, metadata, and update support.&lt;br&gt;For an explanation of the various Switch formats Eden supports, out our user handbook. This message will not be shown again.</source>
-        <translation>Estás usando el formato de directorio ROM deconstruido para este juego, el cual es un formato obsoleto que ha sido reemplazado por otros como NCA, NAX, XCI o NSP. Los directorios ROM deconstruidos carecen de iconos, metadatos y compatibilidad con actualizaciones.&lt;br&gt;Para obtener una explicación de los distintos formatos de Switch compatibles con Eden, consulta nuestro manual de usuario. Este mensaje no volverá a aparecer de nuevo.</translation>
     </message>
     <message>
         <location filename="../../src/lichii/main_window.cpp" line="1833"/>
@@ -8235,11 +7973,6 @@ Mensaje de depuración:</translation>
         <location filename="../../src/lichii/main_window.cpp" line="2790"/>
         <source>The directory you have selected does not contain a &apos;main&apos; file.</source>
         <translation>El directorio seleccionado no contiene un archivo &apos;main&apos;.</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/main_window.cpp" line="2800"/>
-        <source>Installable Switch File (*.nca *.nsp *.xci);;Nintendo Content Archive (*.nca);;Nintendo Submission Package (*.nsp);;NX Cartridge Image (*.xci)</source>
-        <translation>Archivo de Switch instalable (*.nca *.nsp *.xci);;Archivo de contenido de Nintendo (*.nca);;Paquete de envío de Nintendo (*.nsp);;Imagen de cartucho NX (*.xci)</translation>
     </message>
     <message>
         <location filename="../../src/lichii/main_window.cpp" line="2805"/>
@@ -8645,11 +8378,6 @@ Se recomienda usar X11 en su lugar.
         <translation>Reinicio requerido</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="4400"/>
-        <source>Restart Eden to apply the X11 backend.</source>
-        <translation>Reinicie Eden para aplicar el motor X11.</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/main_window.cpp" line="4438"/>
         <source>Slow</source>
         <translation>Lento</translation>
@@ -8675,11 +8403,6 @@ Se recomienda usar X11 en su lugar.
         <translation>Por favor seleccione que RomFS desea volcar.</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="4519"/>
-        <source>Are you sure you want to close Eden?</source>
-        <translation>¿Está seguro de que quiere cerrar Eden?</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/main_window.cpp" line="4520"/>
         <location filename="../../src/lichii/main_window.cpp" line="4608"/>
         <location filename="../../src/lichii/main_window.cpp" line="4620"/>
@@ -8690,15 +8413,6 @@ Se recomienda usar X11 en su lugar.
         <location filename="../../src/lichii/main_window.cpp" line="4609"/>
         <source>Are you sure you want to stop the emulation? Any unsaved progress will be lost.</source>
         <translation>¿Está seguro de que desea parar la emulación? Cualquier progreso sin guardar se perderá.</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/main_window.cpp" line="4617"/>
-        <source>The currently running application has requested Eden to not exit.
-
-Would you like to bypass this and exit anyway?</source>
-        <translation>La aplicación que se está ejecutando actualmente ha solicitado que Eden no se detenga.
-
-¿Desea omitir esto y salir de todos modos?</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/config/shared_translation.h" line="32"/>
@@ -8906,24 +8620,6 @@ Would you like to bypass this and exit anyway?</source>
         <translation>No se pueden iniciar juegos mientras se crea la precompilación de sombreadores. Espere a que termine o cancélela.</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="2092"/>
-        <source>Recommended Mario Kart World settings</source>
-        <translation>Configuración recomendada para Mario Kart World</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/main_window.cpp" line="2093"/>
-        <source>Use the recommended settings for Mario Kart World?
-
-Vulkan, 1x resolution, GPU Fast, asynchronous shaders, BC3, conservative VRAM, reactive flushing off, FIFO Relaxed VSync, handheld mode, ScaleForce, and FXAA.
-
-They apply to Mario Kart World until Lichii is closed. Your saved settings are not changed.</source>
-        <translation>¿Desea usar la configuración recomendada para Mario Kart World?
-
-Vulkan, resolución 1x, GPU Rápido, sombreadores asíncronos, BC3, VRAM conservadora, vaciado reactivo desactivado, VSync FIFO Relaxed, modo portátil, ScaleForce y FXAA.
-
-Se aplica a Mario Kart World hasta que cierre Lichii. Su configuración guardada no cambia.</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/main_window.cpp" line="2130"/>
         <source>Preparing game files...</source>
         <translation>Preparando los archivos del juego...</translation>
@@ -9014,19 +8710,6 @@ Se aplica a Mario Kart World hasta que cierre Lichii. Su configuración guardada
         <location filename="../../src/lichii/main_window.cpp" line="4455"/>
         <source>This game is being converted. Try again when it is done.</source>
         <translation>Este juego se está convirtiendo. Inténtelo de nuevo cuando termine.</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/main_window.cpp" line="4487"/>
-        <source>The shaders of this game are not precached yet. Precache them now?
-
-The game starts when they are done. The first time, the game files are read and their shaders are built on every CPU thread, with the shaders earlier play sessions saved, which takes a few minutes. Later launches only build what is new, until the GPU driver changes. The loading screen has a Skip button.
-
-You can change this in Configure, Graphics, Advanced.</source>
-        <translation>Los sombreadores de este juego todavía no están precompilados. ¿Desea precompilarlos ahora?
-
-El juego empieza cuando terminen. La primera vez se leen los archivos del juego y sus sombreadores se compilan en todos los hilos de la CPU, junto con los que guardaron las sesiones de juego anteriores, lo que tarda unos minutos. Los siguientes inicios solo compilan lo nuevo, hasta que cambie el controlador de la GPU. La pantalla de carga tiene un botón Omitir.
-
-Puede cambiar esto en Configurar, Gráficos, Avanzado.</translation>
     </message>
     <message>
         <location filename="../../src/lichii/main_window.cpp" line="4495"/>
@@ -9161,11 +8844,6 @@ Puede cambiar esto en Configurar, Gráficos, Avanzado.</translation>
         <translation>Esta compilación se hizo sin generación de fotogramas.</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="5189"/>
-        <source>This GPU lacks Vulkan features LSFG needs (Vulkan memory model, null descriptors and 16-bit floats). The Optical Flow type may still work.</source>
-        <translation>Esta GPU no tiene las funciones de Vulkan que necesita LSFG (modelo de memoria de Vulkan, descriptores nulos y números de coma flotante de 16 bits). El tipo Flujo óptico podría funcionar.</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/main_window.cpp" line="5193"/>
         <source>This GPU can&apos;t write to the window&apos;s swapchain format from a shader, so generated frames can&apos;t be presented.</source>
         <translation>Esta GPU no puede escribir desde un sombreador en el formato de la cadena de intercambio (swapchain) de la ventana, así que no se pueden presentar los fotogramas generados.</translation>
@@ -9251,49 +8929,6 @@ Would you like to bypass this and exit anyway?</source>
     <message>
         <source>Starting another game will close the current game. Continue?</source>
         <translation>Al iniciar otro juego, se cerrará el juego actual. ¿Continuar?</translation>
-    </message>
-</context>
-<context>
-    <name>MigrationWorker</name>
-    <message>
-        <location filename="../../src/lichii/migration_worker.cpp" line="52"/>
-        <source>Linking the old directory failed. You may need to re-run with administrative privileges on Windows.
-OS gave error: %1</source>
-        <translation>Conectando el directorio anticuado se fallo. A lo mejor necesitas iniciar con privilegios de administrador en Windows.
-SO dio error: %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/migration_worker.cpp" line="70"/>
-        <source>
-
-Note that your configuration and data will be shared with %1.
-If this is not desirable, delete the following files:
-%2
-%3
-%4</source>
-        <translation>
-
-Nota que tu configuration y datos se compartirán con  %1.
-Si esto no es deseable, borre los siguientes archivos:
-%2
-%3
-%4</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/migration_worker.cpp" line="110"/>
-        <source>
-
-If you wish to clean up the files which were left in the old data location, you can do so by deleting the following directory:
-%1</source>
-        <translation>
-
-Si quieres limpiar los archivos que se quedaron en el ubicacion de datos anticuado, Puedes hacerlo si borres el siguiente directorio:
-%1</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/migration_worker.h" line="73"/>
-        <source>Data was migrated successfully.</source>
-        <translation>Datos se migraron con exito.</translation>
     </message>
 </context>
 <context>
@@ -9556,12 +9191,6 @@ Proceed anyway?</source>
         <translation>Debe ser 32 caracteres hexadecimales (0-9, a-f)</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/configuration/system/new_user_dialog.cpp" line="349"/>
-        <source>Must be between 1 and 32 characters</source>
-        <comment>Tooltip</comment>
-        <translation>Debe ser entre 1 y 32 caracteres</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/configuration/system/new_user_dialog.ui" line="60"/>
         <source>Lichii</source>
         <translation>Lichii</translation>
@@ -9618,24 +9247,6 @@ p, li { white-space: pre-wrap; }
         <translation>0 ms</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/render/performance_overlay.ui" line="63"/>
-        <location filename="../../src/lichii/render/performance_overlay.ui" line="143"/>
-        <source>Min: 0</source>
-        <translation>Mín: 0</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/render/performance_overlay.ui" line="77"/>
-        <location filename="../../src/lichii/render/performance_overlay.ui" line="157"/>
-        <source>Max: 0</source>
-        <translation>Máx: 0</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/render/performance_overlay.ui" line="91"/>
-        <location filename="../../src/lichii/render/performance_overlay.ui" line="171"/>
-        <source>Avg: 0</source>
-        <translation>Prom: 0</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/render/performance_overlay.ui" line="112"/>
         <source>FPS</source>
         <translation>FPS</translation>
@@ -9644,29 +9255,6 @@ p, li { white-space: pre-wrap; }
         <location filename="../../src/lichii/render/performance_overlay.ui" line="125"/>
         <source>0 fps</source>
         <translation>0 fps</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="103"/>
-        <source>%1 fps</source>
-        <translation>%1 fps</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="124"/>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="174"/>
-        <source>Avg: %1</source>
-        <translation>Prom: %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="133"/>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="163"/>
-        <source>Min: %1</source>
-        <translation>Mín: %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="134"/>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="164"/>
-        <source>Max: %1</source>
-        <translation>Máx: %1</translation>
     </message>
     <message>
         <location filename="../../src/lichii/render/performance_overlay.cpp" line="151"/>
@@ -9725,11 +9313,6 @@ p, li { white-space: pre-wrap; }
         <translation>Mantener los datos antiguos</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/user_data_migration.cpp" line="67"/>
-        <source>Clear Old Data</source>
-        <translation>Limpiar los datos antiguos</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/user_data_migration.cpp" line="68"/>
         <source>Link Old Directory</source>
         <translation>Vincular directorio antiguo</translation>
@@ -9748,13 +9331,6 @@ p, li { white-space: pre-wrap; }
         <location filename="../../src/lichii/user_data_migration.cpp" line="108"/>
         <source>No</source>
         <translation>No</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/user_data_migration.cpp" line="122"/>
-        <source>You can manually re-trigger this prompt by deleting the new config directory:
-%1</source>
-        <translation>Puede volver a activar este mensaje manualmente si eliminas el nuevo directorio de configuración:
-%1</translation>
     </message>
     <message>
         <location filename="../../src/lichii/user_data_migration.cpp" line="133"/>
@@ -10626,17 +10202,6 @@ Error reportado por el sistema operativo: %1</translation>
         <translation>Fallo al enlazar datos de guardado</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="27"/>
-        <source>Could not link directory:
-	%1
-To:
-	%2</source>
-        <translation>No se pudo vincular el directorio:
-	%1
-A:
-	%2</translation>
-    </message>
-    <message>
         <location filename="../../src/qt_common/util/fs.cpp" line="40"/>
         <source>Already Linked</source>
         <translation>Ya está vinculado</translation>
@@ -10647,59 +10212,14 @@ A:
         <translation>Este título ya está vinculado a Ryujinx. ¿Desea desvincularlo?</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="68"/>
-        <source>Failed to unlink old directory</source>
-        <translation>Fallo al desvincular el directorio antiguo</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="69"/>
-        <location filename="../../src/qt_common/util/fs.cpp" line="79"/>
-        <source>OS returned error: %1</source>
-        <translation>El sistema operativo devolvió el error: %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="78"/>
-        <source>Failed to copy save data</source>
-        <translation>Fallo al copiar datos de guardado</translation>
-    </message>
-    <message>
         <location filename="../../src/qt_common/util/fs.cpp" line="83"/>
         <source>Unlink Successful</source>
         <translation>Desvinculación exitosa</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="84"/>
-        <source>Successfully unlinked Ryujinx save data. Save data has been kept intact.</source>
-        <translation>Éxito al desvincular los datos de guardado de Ryujinx. Los datos guardados se han mantenido intactos.</translation>
-    </message>
-    <message>
         <location filename="../../src/qt_common/util/fs.cpp" line="97"/>
         <source>Could not find Ryujinx installation</source>
         <translation>No se encontró la instalación de Ryujinx</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="98"/>
-        <source>Could not find a valid Ryujinx installation. This may typically occur if you are using Ryujinx in portable mode.
-
-Would you like to manually select a portable folder to use?</source>
-        <translation>No se pudo encontrar una instalación válida de Ryujinx. Esto suele ocurrir si usas Ryujinx en modo portable.
-
-¿Deseas seleccionar manualmente una carpeta portable?</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="105"/>
-        <source>Ryujinx Portable Location</source>
-        <translation>Ubicación de Ryujinx Portable</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="122"/>
-        <source>Not a valid Ryujinx directory</source>
-        <translation>Directorio de Ryujinx inválido</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="123"/>
-        <source>The specified directory does not contain valid Ryujinx data.</source>
-        <translation>El directorio indicado no contiene datos válidos de Ryujinx.</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/util/fs.cpp" line="141"/>
@@ -11088,46 +10608,11 @@ Reinicia Eden o vuelve a instalar el firmware.</translation>
         <translation>El firmware está presente pero no se pudo leer. Verifique las claves de desencriptado y vuelva a volcar el firmware si fuera necesario.</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="110"/>
-        <source>Eden has detected user data for the following emulators:</source>
-        <translation>Eden ha detectado datos de usuario de los siguientes emuladores:</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="112"/>
-        <source>Would you like to migrate your data for use in Eden?
-Select the corresponding button to migrate data from that emulator.
-This may take a while.</source>
-        <translation>¿Deseas migrar tus datos para usarlos en Eden?
-Selecciona el botón correspondiente para transferir los datos desde ese emulador.
-Este proceso puede tardar un poco.</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="115"/>
-        <source>Clearing shader cache is recommended for all users.
-Do not uncheck unless you know what you&apos;re doing.</source>
-        <translation>Se recomienda borrar la caché de sombreadores para todos los usuarios.
-No desmarques esta opción a menos que sepas exactamente lo que estás haciendo.</translation>
-    </message>
-    <message>
         <location filename="../../src/qt_common/qt_string_lookup.h" line="119"/>
         <source>Keeps the old data directory. This is recommended if you aren't
 space-constrained and want to keep separate data for the old emulator.</source>
         <translation>Conserva el directorio de datos antiguo.
 Se recomienda si no tienes limitaciones de espacio y deseas mantener los datos del emulador anterior por separado.</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="121"/>
-        <source>Deletes the old data directory.
-This is recommended on devices with space constraints.</source>
-        <translation>Elimina el directorio de datos antiguo.
-Se recomienda hacerlo en dispositivos con espacio de almacenamiento limitado.</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="124"/>
-        <source>Creates a filesystem link between the old directory and Eden directory.
-This is recommended if you want to share data between emulators.</source>
-        <translation>Crea un enlace del sistema de archivos entre el directorio antiguo y el directorio de Eden.
-Se recomienda si deseas compartir datos entre emuladores.</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/qt_string_lookup.h" line="129"/>
@@ -11153,11 +10638,6 @@ Se recomienda si deseas compartir datos entre emuladores.</translation>
         <location filename="../../src/qt_common/qt_string_lookup.h" line="133"/>
         <source>No items found in Ryujinx title database.</source>
         <translation>No se encontraron entradas en la base de datos de títulos de Ryujinx.</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="134"/>
-        <source>Title %1 not found in Ryujinx title database.</source>
-        <translation>Título %1 no encontrado en la base de datos de títulos de Ryujinx.</translation>
     </message>
 </context>
 <context>
@@ -11584,20 +11064,6 @@ p, li { white-space: pre-wrap; }
         <translation>Enlace a Ryujinx</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/ryujinx_dialog.ui" line="26"/>
-        <source>Linking save data to Ryujinx lets both Ryujinx and Eden reference the same save files for your games.
-
-By selecting &quot;From Eden&quot;, previous save data stored in Ryujinx will be deleted, and vice versa for &quot;From Ryujinx&quot;.</source>
-        <translation>Enlazar los datos de guardado con Ryujinx permite a ambos Ryujinx y Eden referenciar los mismos archivos de guardado para sus juegos.
-
-Seleccionando &quot;Desde Eden&quot;, los datos de guardado anteriores alojados en Ryujinx se borrarán, y vice versa para &quot;Desde Ryujinx&quot;.</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/ryujinx_dialog.ui" line="40"/>
-        <source>From Eden</source>
-        <translation>Desde Eden</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/ryujinx_dialog.ui" line="47"/>
         <source>From Ryujinx</source>
         <translation>Desde Ryujinx</translation>
@@ -11611,20 +11077,6 @@ Seleccionando &quot;Desde Eden&quot;, los datos de guardado anteriores alojados 
         <location filename="../../src/lichii/ryujinx_dialog.cpp" line="37"/>
         <source>Failed to link save data</source>
         <translation>Fallo al enlazar datos de guardado</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/ryujinx_dialog.cpp" line="38"/>
-        <source>OS returned error: %1</source>
-        <translation>El sistema operativo devolvió el error: %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/ryujinx_dialog.ui" line="26"/>
-        <source>Linking save data to Ryujinx lets both Ryujinx and Lichii reference the same save files for your games.
-
-By selecting &quot;From Lichii&quot;, previous save data stored in Ryujinx will be deleted, and vice versa for &quot;From Ryujinx&quot;.</source>
-        <translation>Vincular los datos de guardado con Ryujinx permite que Ryujinx y Lichii usen los mismos archivos de guardado de sus juegos.
-
-Si elige &quot;Desde Lichii&quot;, se eliminarán los datos de guardado anteriores almacenados en Ryujinx, y al revés si elige &quot;Desde Ryujinx&quot;.</translation>
     </message>
     <message>
         <location filename="../../src/lichii/ryujinx_dialog.ui" line="40"/>
@@ -11680,11 +11132,6 @@ Si elige &quot;Desde Lichii&quot;, se eliminarán los datos de guardado anterior
         <location filename="../../src/lichii/updater/update_dialog.cpp" line="31"/>
         <source>&lt;a href=&quot;%1&quot;&gt;View on Forgejo&lt;/a&gt;</source>
         <translation>&lt;a href=&quot;%1&quot;&gt;Ver en Forgejo&lt;/a&gt;</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/updater/update_dialog.ui" line="33"/>
-        <source>Would you like to install this update?</source>
-        <translation>¿Desea instalar esta actualización?</translation>
     </message>
     <message>
         <location filename="../../src/lichii/updater/update_dialog.ui" line="50"/>
@@ -12252,19 +11699,6 @@ Restart now?</source>
     </message>
 </context>
 <context>
-    <name>GameListWorker</name>
-    <message>
-        <location filename="../../src/qt_common/game_list/worker.cpp" line="486"/>
-        <source>Not scanned</source>
-        <translation>Sin escanear</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/game_list/worker.cpp" line="488"/>
-        <source>Folder size is not calculated during game discovery.</source>
-        <translation>El tamaño de la carpeta no se calcula durante la búsqueda de juegos.</translation>
-    </message>
-</context>
-<context>
     <name>IconDropZone</name>
     <message>
         <location filename="../../src/lichii/nup_dialogs.cpp" line="156"/>
@@ -12786,11 +12220,6 @@ o haga clic para buscarlo</translation>
         <translation>Los archivos del juego no tienen sombreadores de cómputo que preparar.</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/shader_warm_dialog.cpp" line="192"/>
-        <source>The shaders your earlier play sessions saved are still precached.</source>
-        <translation>Los sombreadores que guardaron sus sesiones de juego anteriores siguen precompilados.</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/shader_warm_dialog.cpp" line="194"/>
         <source>Compute programs: %L1</source>
         <translation>Programas de cómputo: %L1</translation>
@@ -12854,11 +12283,6 @@ o haga clic para buscarlo</translation>
         <translation>&lt;b&gt;Listo.&lt;/b&gt; Se encontraron %1 y %2.</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/configuration/nvidia_dlss_panel.cpp" line="378"/>
-        <source>&lt;b&gt;One file needed:&lt;/b&gt; NVIDIA&apos;s Streamline loader (sl.interposer.dll). %1 will be used. Until then, games use AMD FSR 3.1.</source>
-        <translation>&lt;b&gt;Falta un archivo:&lt;/b&gt; el cargador Streamline de NVIDIA (sl.interposer.dll). Se usará %1. Mientras tanto, los juegos usan AMD FSR 3.1.</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/configuration/nvidia_dlss_panel.cpp" line="381"/>
         <source>Download from NVIDIA (1 MB)</source>
         <translation>Descargar de NVIDIA (1 MB)</translation>
@@ -12872,11 +12296,6 @@ o haga clic para buscarlo</translation>
         <location filename="../../src/lichii/configuration/nvidia_dlss_panel.cpp" line="385"/>
         <source>Download from NVIDIA (31 MB)</source>
         <translation>Descargar de NVIDIA (31 MB)</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/configuration/nvidia_dlss_panel.cpp" line="387"/>
-        <source>&lt;b&gt;NVIDIA&apos;s files needed:&lt;/b&gt; the Streamline loader and DLSS (sl.interposer.dll and nvngx_dlss.dll). Until then, games use AMD FSR 3.1.</source>
-        <translation>&lt;b&gt;Faltan los archivos de NVIDIA:&lt;/b&gt; el cargador Streamline y DLSS (sl.interposer.dll y nvngx_dlss.dll). Mientras tanto, los juegos usan AMD FSR 3.1.</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/nvidia_dlss_panel.cpp" line="389"/>

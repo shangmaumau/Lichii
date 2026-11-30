@@ -116,6 +116,7 @@ public:
     VirtualFile OpenFile(std::size_t file_index);
 
     VirtualDir GetExeFSDir(std::size_t package_index);
+    bool PublisherMatchesBuildId(std::size_t package_index);
     VirtualDir GetRomFSDir(std::size_t package_index);
     VirtualDir GetPackageDir(std::size_t package_index);
     VirtualDir GetPackageSubdirectory(std::size_t package_index, std::string_view path);

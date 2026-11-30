@@ -27,6 +27,7 @@
 #include <QPaintEvent>
 #include <QPainter>
 #include <QPainterPath>
+#include <QPixmapCache>
 #include <QPushButton>
 #include <QScopedValueRollback>
 #include <QScrollBar>
@@ -66,10 +67,12 @@ namespace {
 constexpr int SourceIndexRole = Qt::UserRole + 1;
 constexpr int TileInset = 8;
 constexpr int ShelfLimit = 12;
+constexpr int ShowcaseShelfCoverSide = 256;
 constexpr qreal ShowcaseSelectedScale = 1.6;
 constexpr qreal ShowcaseTileGap = 0.10;
 constexpr qreal ShowcaseCornerRatio = 0.12;
 constexpr int ShowcaseFocusMargin = 6;
+constexpr int ShowcaseStatusGap = 5;
 constexpr int WrapScrollCueCount = 5;
 constexpr int AvatarSide = 42;
 constexpr int LibraryButtonIconSize = 16;
@@ -82,6 +85,11 @@ QRect TileCoverRect(const QRect& cell, const QPixmap& cover) {
     const QSize size = cover.size().scaled(tile.size(), Qt::KeepAspectRatio);
     return {tile.x() + (tile.width() - size.width()) / 2,
             tile.y() + (tile.height() - size.height()) / 2, size.width(), size.height()};
+}
+
+QFont ShowcaseStatusFont(QFont font) {
+    font.setPixelSize(12);
+    return font;
 }
 
 void DrawRunningGameStatus(QPainter& painter, const QRectF& cover, const QPixmap& avatar,
@@ -409,11 +417,13 @@ class ShelfView final : public QListView {
         QPainter painter(viewport());
         QStyleOptionViewItem option;
         initViewItemOption(&option);
+        const int status_space =
+            ShowcaseStatusGap + QFontMetrics(ShowcaseStatusFont(option.font)).height();
         for (int row = 0; row < ribbon_target.size(); ++row) {
             const auto index = model()->index(row, 0);
             option.rect = visualRect(index);
             const qreal opacity = RibbonOpacity(option.rect);
-            if (opacity > 0 && option.rect.intersects(event->rect())) {
+            if (opacity > 0 && option.rect.adjusted(0, 0, 0, status_space).intersects(event->rect())) {
                 painter.setOpacity(opacity);
                 itemDelegateForIndex(index)->paint(&painter, option, index);
             }
@@ -672,7 +682,17 @@ class TileDelegate final : public QStyledItemDelegate {
         const auto source = index.data(SourceIndexRole).value<QPersistentModelIndex>();
         if (source.data(GameListItemPath::SuspendedRole).toBool()) {
             const auto status = source.data(Qt::AccessibleDescriptionRole).toString();
-            if (static_cast<const QListView*>(parent())->isWrapping()) {
+            const auto* view = static_cast<const ShelfView*>(parent());
+            if (view->IsShowcaseRibbon()) {
+                const auto font = ShowcaseStatusFont(option.font);
+                const QFontMetrics metrics(font);
+                const auto label = metrics.elidedText(status, Qt::ElideRight, qFloor(tile.width()));
+                const QRectF bounds(tile.left(), tile.bottom() + ShowcaseStatusGap, tile.width(),
+                                    metrics.height());
+                painter->setFont(font);
+                painter->setPen(QColor(245, 247, 248));
+                painter->drawText(bounds, Qt::AlignCenter | Qt::TextSingleLine, label);
+            } else if (view->isWrapping()) {
                 Lichii::DrawSuspendedGameBadge(*painter, tile, option.palette, option.font, status);
             } else {
                 DrawRunningGameStatus(*painter, tile, profile_avatar, option.palette, option.font,
@@ -1188,13 +1208,31 @@ void GameHome::QueueRefresh() {
     }
 }
 
+QPixmap GameHome::TileArtwork(const QModelIndex& source) const {
+    const auto cover = source.data(Qt::DecorationRole).value<QPixmap>();
+    if (!showcase_details || collection ||
+        std::max(cover.width(), cover.height()) <= ShowcaseShelfCoverSide) {
+        return cover;
+    }
+
+    // Downsample once before the animated shelf draws the icon at smaller sizes.
+    const auto key = QStringLiteral("Lichii/ShowcaseShelfCover/%1").arg(cover.cacheKey());
+    QPixmap scaled;
+    if (!QPixmapCache::find(key, &scaled)) {
+        scaled = cover.scaled(ShowcaseShelfCoverSide, ShowcaseShelfCoverSide, Qt::KeepAspectRatio,
+                              Qt::SmoothTransformation);
+        QPixmapCache::insert(key, scaled);
+    }
+    return scaled;
+}
+
 void GameHome::UpdateTileArtwork(const QModelIndex& first, const QModelIndex& last) {
     for (int row = 0; row < tiles->rowCount(); ++row) {
         auto* tile = tiles->item(row);
         const auto source = SourceIndex(tile->index());
         if (source.isValid() && source.parent() == first.parent() &&
             source.row() >= first.row() && source.row() <= last.row()) {
-            tile->setData(source.data(Qt::DecorationRole), Qt::DecorationRole);
+            tile->setData(TileArtwork(source), Qt::DecorationRole);
         }
     }
     UpdateTileFocus();
@@ -1326,7 +1364,7 @@ void GameHome::Refresh(bool reset_position) {
     for (int i = 0; i < shown; ++i) {
         const auto& entry = entries[i];
         auto* tile = new QStandardItem(entry.title);
-        QPixmap art = entry.source.data(Qt::DecorationRole).value<QPixmap>();
+        QPixmap art = TileArtwork(entry.source);
         if (art.isNull() || !entry.source.data(GameListItemPath::HasIconRole).toBool()) {
             if (placeholder.isNull()) {
                 placeholder = GetDefaultIcon(HomeCoverSize, true);
@@ -1435,15 +1473,15 @@ void GameHome::ShowCollection(bool show, bool animate) {
     StopPageTransition();
     collection = show;
     store_artwork->setVisible(!show);
-    UpdateStoreArtwork();
     if (show) {
         collection_selection = {};
-    } else if (!showcase_details) {
+    } else {
         shelf_selection = {};
         shelf_all_games = false;
     }
     hover_position.reset();
     view->setCurrentIndex({});
+    UpdateStoreArtwork();
     UpdateShowcaseDetails();
     status_bar->setVisible(!show);
     collection_bar->setVisible(show);
@@ -1805,18 +1843,30 @@ void GameHome::UpdateTileSizes() {
     loading_panel->setGeometry(library_body->rect());
     const int available_height = library_body->height();
     const int available_width = library_body->width();
+    const int showcase_inset = showcase_details ? ShowcaseLeftInset() : 0;
     if (showcase_details) {
-        const int gutter = collection ? std::min(ShowcaseLeftInset(), 28) : 0;
+        const int gutter = collection ? std::min(showcase_inset, 28) : 0;
         if (library_row->contentsMargins().right() != gutter) {
             library_row->setContentsMargins(0, 0, gutter, 0);
         }
     }
-    const int shelf_cell =
-        showcase_details
-            ? std::min({std::clamp(qRound(height() * 0.10), 44, 130), available_width / 5,
-                        available_height / 4})
-            : std::min({std::clamp(available_width / 5, 82, 230), available_width,
-                        available_height});
+    int shelf_cell = std::min({std::clamp(available_width / 5, 82, 230), available_width,
+                               available_height});
+    int status_space = 0;
+    if (showcase_details && !collection) {
+        const QFontMetrics status_font(ShowcaseStatusFont(view->font()));
+        status_space = ShowcaseStatusGap + status_font.height();
+        const int label_width = std::max(
+            status_font.horizontalAdvance(QCoreApplication::translate("GameList", "Playing")),
+            status_font.horizontalAdvance(QCoreApplication::translate("LoadingScreen", "Loading...")));
+        const int preferred_min = std::clamp(label_width, 44, 130);
+        const int height_limit = std::max(
+            0, qFloor((available_height - status_space - 2 * ShowcaseFocusMargin) /
+                      ShowcaseSelectedScale));
+        shelf_cell = std::min({std::clamp(qRound(height() * 0.10), preferred_min, 130),
+                               std::max(preferred_min, available_width / 5), available_height / 4,
+                               height_limit});
+    }
     const int showcase_top = std::max(0, qRound(height() * 0.115) - library_body->y());
     const int center = showcase_details && !collection
                            ? showcase_top + shelf_cell / 2
@@ -1849,10 +1899,11 @@ void GameHome::UpdateTileSizes() {
             collection_header->setContentsMargins(0, 0, right_margin, 0);
         }
     } else if (showcase_details) {
-        const int ribbon_height = qCeil(shelf_cell * ShowcaseSelectedScale) + 2 * ShowcaseFocusMargin;
+        const int ribbon_height =
+            qCeil(shelf_cell * ShowcaseSelectedScale) + 2 * ShowcaseFocusMargin + status_space;
         const int top = std::clamp(showcase_top - ShowcaseFocusMargin, 0,
                                    std::max(0, available_height - ribbon_height));
-        static_cast<ShelfView*>(view)->SetRibbonInset(ShowcaseLeftInset());
+        static_cast<ShelfView*>(view)->SetRibbonInset(showcase_inset);
         view->setGridSize(QSize(shelf_cell, ribbon_height));
         view->setGeometry(0, top, available_width, std::min(available_height, ribbon_height));
         PositionShowcaseDetails();

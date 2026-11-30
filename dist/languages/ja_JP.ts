@@ -2,48 +2,9 @@
 <context>
     <name>AboutDialog</name>
     <message>
-        <location filename="../../src/lichii/aboutdialog.ui" line="14"/>
-        <source>About Eden</source>
-        <translation>Edenについて</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/aboutdialog.ui" line="72"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:28pt;&quot;&gt;Eden&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:28pt;&quot;&gt;Eden&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/aboutdialog.ui" line="85"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;%1 (%2)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;%1 (%2)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/aboutdialog.ui" line="98"/>
-        <source>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.0//EN&quot; &quot;http://www.w3.org/TR/REC-html40/strict.dtd&quot;&gt;
-&lt;html&gt;&lt;head&gt;&lt;meta name=&quot;qrichtext&quot; content=&quot;1&quot; /&gt;&lt;meta charset=&quot;utf-8&quot; /&gt;&lt;style type=&quot;text/css&quot;&gt;
-p, li { white-space: pre-wrap; }
-hr { height: 1px; border-width: 0; }
-li.unchecked::marker { content: &quot;\2610&quot;; }
-li.checked::marker { content: &quot;\2612&quot;; }
-&lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:'Noto Sans'; font-size:9pt; font-weight:400; font-style:normal;&quot;&gt;
-&lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;span style=&quot; font-family:&apos;MS Shell Dlg 2&apos;; font-size:12pt;&quot;&gt;Eden is an experimental open-source emulator for the Nintendo Switch licensed under GPLv3.0+ which is based on the yuzu emulator which ended development back in March 2024. &lt;br /&gt;&lt;br /&gt;This software should not be used to play games you have not legally obtained.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.0//EN&quot; &quot;http://www.w3.org/TR/REC-html40/strict.dtd&quot;&gt;
-&lt;html&gt;&lt;head&gt;&lt;meta name=&quot;qrichtext&quot; content=&quot;1&quot; /&gt;&lt;meta charset=&quot;utf-8&quot; /&gt;&lt;style type=&quot;text/css&quot;&gt;
-p, li { white-space: pre-wrap; }
-hr { height: 1px; border-width: 0; }
-li.unchecked::marker { content: &quot;\2610&quot;; }
-li.checked::marker { content: &quot;\2612&quot;; }
-&lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:'Noto Sans'; font-size:9pt; font-weight:400; font-style:normal;&quot;&gt;
-&lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;span style=&quot; font-family:'MS Shell Dlg 2'; font-size:12pt;&quot;&gt;Edenは、2024年3月に開発が終了したyuzuをベースとする、GPLv3.0+ライセンスのNintendo Switch向け実験的オープンソースエミュレーターです。&lt;br /&gt;&lt;br /&gt;正規の方法で入手していないゲームのプレイには使用しないでください。&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/aboutdialog.ui" line="131"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href=&quot;https://eden-emulator.github.io/&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Website&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://git.eden-emu.dev&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Source Code&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://git.eden-emu.dev/eden-emu/eden/activity/contributors&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Contributors&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://discord.gg/HstXbPch7X&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Discord&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://stt.gg/qKgFEAbH&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Stoat&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://nitter.poast.org/edenemuofficial&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Twitter&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://git.eden-emu.dev/eden-emu/eden/src/branch/master/LICENSE.txt&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;License&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href=&quot;https://eden-emulator.github.io/&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;ウェブサイト&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://git.eden-emu.dev&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;ソースコード&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://git.eden-emu.dev/eden-emu/eden/activity/contributors&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;コントリビューター&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://discord.gg/HstXbPch7X&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Discord&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://stt.gg/qKgFEAbH&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Stoat&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://nitter.poast.org/edenemuofficial&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Twitter&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://git.eden-emu.dev/eden-emu/eden/src/branch/master/LICENSE.txt&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;ライセンス&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/aboutdialog.ui" line="147"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:7pt;&quot;&gt;&amp;quot;Nintendo Switch&amp;quot; is a trademark of Nintendo. Eden is not affiliated with Nintendo in any way.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:7pt;&quot;&gt;&amp;quot;Nintendo Switch&amp;quot;は任天堂の商標です。Edenは任天堂とは一切関係ありません。&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
 </context>
 <context>
@@ -570,16 +531,6 @@ Options lower than 1X can cause artifacts.</source>
         <translation>ウィンドウ適応フィルター:</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="148"/>
-        <source>FSR Sharpness:</source>
-        <translation>FSRシャープネス:</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="149"/>
-        <source>Determines how sharpened the image will look using FSR&apos;s or SGSR&apos;s dynamic contrast.</source>
-        <translation>FSRまたはSGSRのダイナミックコントラストを使用して、映像をどの程度シャープにするかを設定します。</translation>
-    </message>
-    <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="150"/>
         <source>Anti-Aliasing Method:</source>
         <translation>アンチエイリアス方式:</translation>
@@ -733,26 +684,6 @@ Aggressive mode may impact performance of other applications such as recording s
         <translation>メモリ更新時の特定のキャッシュ無効化処理をスキップし、CPU使用率と遅延を軽減します。ソフトクラッシュが発生する場合があります。</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="198"/>
-        <source>GPU Readback Before NCE Invalidation</source>
-        <translation>NCE無効化前にGPUリードバックを実行</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="199"/>
-        <source>Flushes GPU buffer data back to guest memory before NCE invalidates the whole guest page, preserving it while the CPU store proceeds.</source>
-        <translation>NCEがゲストのページ全体を無効化する前に、GPUバッファのデータをゲストメモリに書き戻し、CPUのストア処理が進む間もデータを保持します。</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="202"/>
-        <source>Patch Runtime NROs for NCE</source>
-        <translation>NCE用にランタイムNROをパッチ</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="203"/>
-        <source>Applies NCE code patches to runtime-loaded NRO modules.This is required for some games to run correctly.</source>
-        <translation>実行時に読み込まれるNROモジュールにNCEコードパッチを適用します。一部のゲームを正しく動作させるために必要です。</translation>
-    </message>
-    <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="205"/>
         <source>VSync Mode:</source>
         <translation>垂直同期モード:</translation>
@@ -859,16 +790,6 @@ Default follows the GPU Mode setting.</source>
 「バランス」は互換性が高く、一部のゲームの問題を修正できる場合があります。
 「高精度」はパフォーマンスをやや犠牲にして互換性をさらに高めます。
 「デフォルト」はGPUモードの設定に従います。</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="238"/>
-        <source>Enable asynchronous shader compilation</source>
-        <translation>非同期シェーダーコンパイルを有効化</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="239"/>
-        <source>May reduce shader stutter.</source>
-        <translation>シェーダーによるカクつきを軽減できる場合があります。</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="240"/>
@@ -2809,11 +2730,6 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
         <source>Censor username in logs</source>
         <translation>ログ内のユーザー名を伏せる</translation>
     </message>
-    <message>
-        <location filename="../../src/lichii/configuration/configure_debug.ui" line="787"/>
-        <source>**This will be reset automatically when Eden closes.</source>
-        <translation>**この設定は、Edenの終了時に自動的にリセットされます。</translation>
-    </message>
 </context>
 <context>
     <name>ConfigureDebugController</name>
@@ -3431,16 +3347,6 @@ Would you like to delete the old save data?</source>
         <translation>無効</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/configuration/configure_hotkeys.cpp" line="343"/>
-        <source>Invalid hotkey settings</source>
-        <translation>無効なホットキー設定</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/configuration/configure_hotkeys.cpp" line="344"/>
-        <source>An error occurred. Please report this issue on github.</source>
-        <translation>エラーが発生しました。この問題をGitHub等で報告してください。</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/configuration/configure_hotkeys.cpp" line="384"/>
         <source>Restore Default</source>
         <translation>デフォルトに戻す</translation>
@@ -3776,13 +3682,6 @@ Would you like to delete the old save data?</source>
         <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2652"/>
         <source>Emulate Analog with Keyboard Input</source>
         <translation>キーボードでアナログ入力をエミュレート</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2659"/>
-        <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2701"/>
-        <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2717"/>
-        <source>Requires restarting Eden</source>
-        <translation>Edenの再起動が必要です</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2668"/>
@@ -5500,11 +5399,6 @@ Drag points to change position, or double-click table cells to edit values.</sou
         <translation>タッチスクリーンの設定</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/configuration/configure_touchscreen_advanced.ui" line="26"/>
-        <source>Warning: The settings in this page affect the inner workings of Eden&apos;s emulated touchscreen. Changing them may result in undesirable behavior, such as the touchscreen partially or not working. You should only use this page if you know what you are doing.</source>
-        <translation>警告: このページの設定は、Edenがエミュレートするタッチスクリーンの内部動作に影響します。変更すると、タッチスクリーンが一部または完全に反応しなくなるなど、予期しない動作を引き起こす可能性があります。内容を十分に理解している場合のみ変更してください。</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/configuration/configure_touchscreen_advanced.ui" line="52"/>
         <source>Touch Parameters</source>
         <translation>タッチパラメーター</translation>
@@ -5937,21 +5831,6 @@ Drag points to change position, or double-click table cells to edit values.</sou
 <context>
     <name>DepsDialog</name>
     <message>
-        <location filename="../../src/lichii/deps_dialog.ui" line="14"/>
-        <source>Eden Dependencies</source>
-        <translation>Edenの依存関係</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/deps_dialog.ui" line="72"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:28pt;&quot;&gt;Eden Dependencies&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:28pt;&quot;&gt;Edenの依存関係&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/deps_dialog.ui" line="85"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The projects that make Eden possible&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Edenを支えるプロジェクト&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/deps_dialog.cpp" line="22"/>
         <source>Dependency</source>
         <translation>依存関係</translation>
@@ -6142,11 +6021,6 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
         <location filename="../../src/lichii/bootmanager.cpp" line="846"/>
         <source>OpenGL shared contexts are not supported.</source>
         <translation>OpenGLの共有コンテキストはサポートされていません。</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/bootmanager.cpp" line="863"/>
-        <source>Eden has not been compiled with OpenGL support.</source>
-        <translation>EdenはOpenGLサポートを有効にしてコンパイルされていません。</translation>
     </message>
     <message>
         <location filename="../../src/lichii/bootmanager.cpp" line="887"/>
@@ -6459,14 +6333,6 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
     </message>
 </context>
 <context>
-    <name>GameListPlaceholder</name>
-    <message>
-        <location filename="../../src/lichii/game/game_list.cpp" line="785"/>
-        <source>Double-click to add a new folder to the game list</source>
-        <translation>ダブルクリックしてゲームリストに新しいフォルダーを追加します</translation>
-    </message>
-</context>
-<context>
     <name>GameListSearchField</name>
     <message numerus="yes">
         <location filename="../../src/lichii/game/search_field.cpp" line="67"/>
@@ -6660,11 +6526,6 @@ Debug Message: </source>
         <location filename="../../src/qt_common/config/uisettings.cpp" line="44"/>
         <source>Exit Fullscreen</source>
         <translation>全画面表示を終了</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/uisettings.cpp" line="45"/>
-        <source>Exit Eden</source>
-        <translation>Edenを終了</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/config/uisettings.cpp" line="46"/>
@@ -6949,11 +6810,6 @@ Debug Message: </source>
         <translation>最近のファイル(&amp;R)</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main.ui" line="62"/>
-        <source>Open &amp;Eden Folders</source>
-        <translation>Edenフォルダーを開く(&amp;E)</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/main.ui" line="85"/>
         <source>&amp;Emulation</source>
         <translation>エミュレーション(&amp;E)</translation>
@@ -7088,11 +6944,6 @@ Debug Message: </source>
         <location filename="../../src/lichii/main.ui" line="290"/>
         <source>&amp;Verify Installed Contents</source>
         <translation>インストール済みコンテンツを検証(&amp;V)</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/main.ui" line="295"/>
-        <source>&amp;About Eden</source>
-        <translation>Edenについて(&amp;A)</translation>
     </message>
     <message>
         <location filename="../../src/lichii/main.ui" line="303"/>
@@ -7302,11 +7153,6 @@ Debug Message: </source>
         <translation>ZIPから</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main.ui" line="558"/>
-        <source>&amp;Eden Dependencies</source>
-        <translation>Edenの依存関係(&amp;E)</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/main.ui" line="563"/>
         <source>&amp;Data Manager</source>
         <translation>データマネージャー(&amp;D)</translation>
@@ -7461,16 +7307,6 @@ Debug Message: </source>
         <location filename="../../src/lichii/main_window.cpp" line="1659"/>
         <source>&amp;Continue</source>
         <translation>続行(&amp;C)</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/main_window.cpp" line="1821"/>
-        <source>Warning: Outdated Game Format</source>
-        <translation>警告: 古いゲーム形式</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/main_window.cpp" line="1822"/>
-        <source>You are using the deconstructed ROM directory format for this game, which is an outdated format that has been superseded by others such as NCA, NAX, XCI, or NSP. Deconstructed ROM directories lack icons, metadata, and update support.&lt;br&gt;For an explanation of the various Switch formats Eden supports, out our user handbook. This message will not be shown again.</source>
-        <translation>このゲームには展開済みROMディレクトリ形式が使用されています。これはNCA、NAX、XCI、NSPなどに置き換えられた古い形式であり、アイコン、メタデータ、アップデートに対応していません。&lt;br&gt;Edenが対応しているSwitchの各種ファイル形式については、ユーザーハンドブックをご覧ください。このメッセージは今後表示されません。</translation>
     </message>
     <message>
         <location filename="../../src/lichii/main_window.cpp" line="1833"/>
@@ -7717,11 +7553,6 @@ Debug Message: </source>
         <location filename="../../src/lichii/main_window.cpp" line="2790"/>
         <source>The directory you have selected does not contain a &apos;main&apos; file.</source>
         <translation>選択したディレクトリに「main」ファイルが含まれていません。</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/main_window.cpp" line="2800"/>
-        <source>Installable Switch File (*.nca *.nsp *.xci);;Nintendo Content Archive (*.nca);;Nintendo Submission Package (*.nsp);;NX Cartridge Image (*.xci)</source>
-        <translation>インストール可能なSwitchファイル (*.nca *.nsp *.xci);;Nintendo Content Archive (*.nca);;Nintendo Submission Package (*.nsp);;NX Cartridge Image (*.xci)</translation>
     </message>
     <message>
         <location filename="../../src/lichii/main_window.cpp" line="2805"/>
@@ -8121,11 +7952,6 @@ Would you like to force it for future launches?</source>
         <translation>再起動が必要です</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="4400"/>
-        <source>Restart Eden to apply the X11 backend.</source>
-        <translation>X11バックエンドを適用するには、Edenを再起動してください。</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/main_window.cpp" line="4438"/>
         <source>Slow</source>
         <translation>低速</translation>
@@ -8151,11 +7977,6 @@ Would you like to force it for future launches?</source>
         <translation>ダンプするRomFSを選択してください。</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="4519"/>
-        <source>Are you sure you want to close Eden?</source>
-        <translation>Edenを終了してもよろしいですか？</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/main_window.cpp" line="4520"/>
         <location filename="../../src/lichii/main_window.cpp" line="4608"/>
         <location filename="../../src/lichii/main_window.cpp" line="4620"/>
@@ -8166,15 +7987,6 @@ Would you like to force it for future launches?</source>
         <location filename="../../src/lichii/main_window.cpp" line="4609"/>
         <source>Are you sure you want to stop the emulation? Any unsaved progress will be lost.</source>
         <translation>エミュレーションを停止してもよろしいですか？保存されていない進行状況は失われます。</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/main_window.cpp" line="4617"/>
-        <source>The currently running application has requested Eden to not exit.
-
-Would you like to bypass this and exit anyway?</source>
-        <translation>実行中のアプリケーションが、Edenを終了しないよう要求しています。
-
-これを無視して終了しますか？</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/config/shared_translation.h" line="32"/>
@@ -8325,49 +8137,6 @@ Would you like to bypass this and exit anyway?</source>
     <message>
         <source>End "%1"? Any unsaved progress will be lost.</source>
         <translation>「%1」を終了しますか？セーブしていない進行状況は失われます。</translation>
-    </message>
-</context>
-<context>
-    <name>MigrationWorker</name>
-    <message>
-        <location filename="../../src/lichii/migration_worker.cpp" line="52"/>
-        <source>Linking the old directory failed. You may need to re-run with administrative privileges on Windows.
-OS gave error: %1</source>
-        <translation>古いディレクトリのリンクに失敗しました。Windowsでは、管理者権限で再実行する必要がある場合があります。
-OSのエラー: %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/migration_worker.cpp" line="70"/>
-        <source>
-
-Note that your configuration and data will be shared with %1.
-If this is not desirable, delete the following files:
-%2
-%3
-%4</source>
-        <translation>
-
-設定とデータは%1と共有されます。
-これを望まない場合は、次のファイルを削除してください:
-%2
-%3
-%4</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/migration_worker.cpp" line="110"/>
-        <source>
-
-If you wish to clean up the files which were left in the old data location, you can do so by deleting the following directory:
-%1</source>
-        <translation>
-
-古いデータの保存場所に残っているファイルを整理するには、次のディレクトリを削除してください:
-%1</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/migration_worker.h" line="73"/>
-        <source>Data was migrated successfully.</source>
-        <translation>データの移行が完了しました。</translation>
     </message>
 </context>
 <context>
@@ -8687,24 +8456,6 @@ p, li { white-space: pre-wrap; }
         <translation>0 ms</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/render/performance_overlay.ui" line="63"/>
-        <location filename="../../src/lichii/render/performance_overlay.ui" line="143"/>
-        <source>Min: 0</source>
-        <translation>最小: 0</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/render/performance_overlay.ui" line="77"/>
-        <location filename="../../src/lichii/render/performance_overlay.ui" line="157"/>
-        <source>Max: 0</source>
-        <translation>最大: 0</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/render/performance_overlay.ui" line="91"/>
-        <location filename="../../src/lichii/render/performance_overlay.ui" line="171"/>
-        <source>Avg: 0</source>
-        <translation>平均: 0</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/render/performance_overlay.ui" line="112"/>
         <source>FPS</source>
         <translation>FPS</translation>
@@ -8713,29 +8464,6 @@ p, li { white-space: pre-wrap; }
         <location filename="../../src/lichii/render/performance_overlay.ui" line="125"/>
         <source>0 fps</source>
         <translation>0 fps</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="103"/>
-        <source>%1 fps</source>
-        <translation>%1 fps</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="124"/>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="174"/>
-        <source>Avg: %1</source>
-        <translation>平均: %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="133"/>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="163"/>
-        <source>Min: %1</source>
-        <translation>最小: %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="134"/>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="164"/>
-        <source>Max: %1</source>
-        <translation>最大: %1</translation>
     </message>
     <message>
         <location filename="../../src/lichii/render/performance_overlay.cpp" line="151"/>
@@ -8794,11 +8522,6 @@ p, li { white-space: pre-wrap; }
         <translation>古いデータを保持</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/user_data_migration.cpp" line="67"/>
-        <source>Clear Old Data</source>
-        <translation>古いデータを消去</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/user_data_migration.cpp" line="68"/>
         <source>Link Old Directory</source>
         <translation>古いディレクトリをリンク</translation>
@@ -8817,13 +8540,6 @@ p, li { white-space: pre-wrap; }
         <location filename="../../src/lichii/user_data_migration.cpp" line="108"/>
         <source>No</source>
         <translation>いいえ</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/user_data_migration.cpp" line="122"/>
-        <source>You can manually re-trigger this prompt by deleting the new config directory:
-%1</source>
-        <translation>新しい設定ディレクトリを削除すると、このメッセージを再度表示できます:
-%1</translation>
     </message>
     <message>
         <location filename="../../src/lichii/user_data_migration.cpp" line="133"/>
@@ -9688,17 +9404,6 @@ OSのエラー: %1</translation>
         <translation>セーブデータのリンクに失敗しました</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="27"/>
-        <source>Could not link directory:
-	%1
-To:
-	%2</source>
-        <translation>ディレクトリをリンクできませんでした:
-	%1
-リンク先:
-	%2</translation>
-    </message>
-    <message>
         <location filename="../../src/qt_common/util/fs.cpp" line="40"/>
         <source>Already Linked</source>
         <translation>すでにリンクされています</translation>
@@ -9709,59 +9414,14 @@ To:
         <translation>このタイトルはすでにRyujinxとリンクされています。リンクを解除しますか？</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="68"/>
-        <source>Failed to unlink old directory</source>
-        <translation>古いディレクトリのリンク解除に失敗しました</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="69"/>
-        <location filename="../../src/qt_common/util/fs.cpp" line="79"/>
-        <source>OS returned error: %1</source>
-        <translation>OSがエラーを返しました: %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="78"/>
-        <source>Failed to copy save data</source>
-        <translation>セーブデータのコピーに失敗しました</translation>
-    </message>
-    <message>
         <location filename="../../src/qt_common/util/fs.cpp" line="83"/>
         <source>Unlink Successful</source>
         <translation>リンクを解除しました</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="84"/>
-        <source>Successfully unlinked Ryujinx save data. Save data has been kept intact.</source>
-        <translation>Ryujinxのセーブデータとのリンクを解除しました。セーブデータはそのまま保持されています。</translation>
-    </message>
-    <message>
         <location filename="../../src/qt_common/util/fs.cpp" line="97"/>
         <source>Could not find Ryujinx installation</source>
         <translation>Ryujinxのインストールが見つかりません</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="98"/>
-        <source>Could not find a valid Ryujinx installation. This may typically occur if you are using Ryujinx in portable mode.
-
-Would you like to manually select a portable folder to use?</source>
-        <translation>有効なRyujinxのインストール環境が見つかりませんでした。Ryujinxをポータブルモードで使用している場合に発生することがあります。
-
-ポータブルフォルダーを手動で選択しますか？</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="105"/>
-        <source>Ryujinx Portable Location</source>
-        <translation>Ryujinxポータブルフォルダーの場所</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="122"/>
-        <source>Not a valid Ryujinx directory</source>
-        <translation>有効なRyujinxディレクトリではありません</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="123"/>
-        <source>The specified directory does not contain valid Ryujinx data.</source>
-        <translation>指定されたディレクトリに有効なRyujinxのデータが含まれていません。</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/util/fs.cpp" line="141"/>
@@ -10146,46 +9806,11 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</sourc
         <translation>ファームウェアは存在しますが、読み取れませんでした。復号キーを確認し、必要に応じてファームウェアを再ダンプしてください。</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="110"/>
-        <source>Eden has detected user data for the following emulators:</source>
-        <translation>以下のエミュレーターのユーザーデータが検出されました:</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="112"/>
-        <source>Would you like to migrate your data for use in Eden?
-Select the corresponding button to migrate data from that emulator.
-This may take a while.</source>
-        <translation>Edenで使用するためにデータを移行しますか？
-移行元のエミュレーターに対応するボタンを選択してください。
-完了までにしばらく時間がかかる場合があります。</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="115"/>
-        <source>Clearing shader cache is recommended for all users.
-Do not uncheck unless you know what you&apos;re doing.</source>
-        <translation>すべてのユーザーにシェーダーキャッシュのクリアを推奨します。
-内容を理解している場合を除き、チェックを外さないでください。</translation>
-    </message>
-    <message>
         <location filename="../../src/qt_common/qt_string_lookup.h" line="119"/>
         <source>Keeps the old data directory. This is recommended if you aren't
 space-constrained and want to keep separate data for the old emulator.</source>
         <translation>古いデータディレクトリを保持します。空き容量に余裕があり、
 旧エミュレーターのデータを別に残したい場合におすすめです。</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="121"/>
-        <source>Deletes the old data directory.
-This is recommended on devices with space constraints.</source>
-        <translation>古いデータディレクトリを削除します。
-空き容量が限られているデバイスにおすすめです。</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="124"/>
-        <source>Creates a filesystem link between the old directory and Eden directory.
-This is recommended if you want to share data between emulators.</source>
-        <translation>古いディレクトリとEdenのディレクトリの間にファイルシステムリンクを作成します。
-エミュレーター間でデータを共有したい場合におすすめです。</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/qt_string_lookup.h" line="129"/>
@@ -10211,11 +9836,6 @@ This is recommended if you want to share data between emulators.</source>
         <location filename="../../src/qt_common/qt_string_lookup.h" line="133"/>
         <source>No items found in Ryujinx title database.</source>
         <translation>Ryujinxのタイトルデータベースに項目がありません。</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="134"/>
-        <source>Title %1 not found in Ryujinx title database.</source>
-        <translation>タイトル %1 がRyujinxのタイトルデータベースに見つかりません。</translation>
     </message>
 </context>
 <context>
@@ -10642,20 +10262,6 @@ p, li { white-space: pre-wrap; }
         <translation>Ryujinxリンク</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/ryujinx_dialog.ui" line="26"/>
-        <source>Linking save data to Ryujinx lets both Ryujinx and Eden reference the same save files for your games.
-
-By selecting &quot;From Eden&quot;, previous save data stored in Ryujinx will be deleted, and vice versa for &quot;From Ryujinx&quot;.</source>
-        <translation>セーブデータをRyujinxとリンクすると、RyujinxとEdenの両方で同じセーブデータを共有できます。
-
-「Edenから」を選択するとRyujinx側の既存のセーブデータが上書き削除され、「Ryujinxから」を選択するとEden側の既存のセーブデータが上書き削除されます。</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/ryujinx_dialog.ui" line="40"/>
-        <source>From Eden</source>
-        <translation>Edenから</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/ryujinx_dialog.ui" line="47"/>
         <source>From Ryujinx</source>
         <translation>Ryujinxから</translation>
@@ -10669,11 +10275,6 @@ By selecting &quot;From Eden&quot;, previous save data stored in Ryujinx will be
         <location filename="../../src/lichii/ryujinx_dialog.cpp" line="37"/>
         <source>Failed to link save data</source>
         <translation>セーブデータのリンクに失敗しました</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/ryujinx_dialog.cpp" line="38"/>
-        <source>OS returned error: %1</source>
-        <translation>OSがエラーを返しました: %1</translation>
     </message>
 </context>
 <context>
@@ -10724,11 +10325,6 @@ By selecting &quot;From Eden&quot;, previous save data stored in Ryujinx will be
         <location filename="../../src/lichii/updater/update_dialog.cpp" line="31"/>
         <source>&lt;a href=&quot;%1&quot;&gt;View on Forgejo&lt;/a&gt;</source>
         <translation>&lt;a href=&quot;%1&quot;&gt;Forgejoで表示&lt;/a&gt;</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/updater/update_dialog.ui" line="33"/>
-        <source>Would you like to install this update?</source>
-        <translation>このアップデートをインストールしますか？</translation>
     </message>
     <message>
         <location filename="../../src/lichii/updater/update_dialog.ui" line="50"/>
@@ -10817,48 +10413,12 @@ Error code: %3</source>
         <translation>英語（米国）</translation>
     </message>
     <message>
-        <source>English (United Kingdom)</source>
-        <translation>英語（英国）</translation>
-    </message>
-    <message>
-        <source>Simplified Chinese (Pinyin)</source>
-        <translation>中国語（簡体字・ピンイン）</translation>
-    </message>
-    <message>
-        <source>Traditional Chinese (Pinyin)</source>
-        <translation>中国語（繁体字・ピンイン）</translation>
-    </message>
-    <message>
-        <source>Japanese (Romaji)</source>
-        <translation>日本語（ローマ字）</translation>
-    </message>
-    <message>
-        <source>Switch input mode (%1)</source>
-        <translation>入力モードを切り替え（%1）</translation>
-    </message>
-    <message>
-        <source>Direct English</source>
-        <translation>英字直接入力</translation>
-    </message>
-    <message>
-        <source>Wubi (86)</source>
-        <translation>五筆字型（86）</translation>
-    </message>
-    <message>
         <source>Hide</source>
         <translation>閉じる</translation>
     </message>
     <message>
         <source>Hide keyboard</source>
         <translation>キーボードを閉じる</translation>
-    </message>
-    <message>
-        <source>Previous candidates</source>
-        <translation>前の候補</translation>
-    </message>
-    <message>
-        <source>Next candidates</source>
-        <translation>次の候補</translation>
     </message>
     <message>
         <source>Backspace</source>
@@ -10871,18 +10431,6 @@ Error code: %3</source>
     <message>
         <source>Letters</source>
         <translation>文字</translation>
-    </message>
-    <message>
-        <source>Numbers and symbols</source>
-        <translation>数字と記号</translation>
-    </message>
-    <message>
-        <source>Move cursor left</source>
-        <translation>カーソルを左へ</translation>
-    </message>
-    <message>
-        <source>Move cursor right</source>
-        <translation>カーソルを右へ</translation>
     </message>
     <message>
         <source>Shift</source>

@@ -13,6 +13,7 @@
 
 #include <QApplication>
 #include <QElapsedTimer>
+#include <QEvent>
 #include <QImage>
 #include <QLayout>
 #include <QProgressDialog>
@@ -121,6 +122,43 @@ private:
 #endif
 
 } // namespace
+
+bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
+    switch (event->type()) {
+    case QEvent::Show: {
+        auto* panel = qobject_cast<QWidget*>(watched);
+        if (!panel || !panel->isWindow() || panel == this || panel == render_window ||
+            panel == boot_preparation_dialog || panel->testAttribute(Qt::WA_ShowWithoutActivating)) {
+            break;
+        }
+        const auto type = panel->windowType();
+        if (type != Qt::Dialog && type != Qt::Sheet && type != Qt::Window && type != Qt::Tool) {
+            break;
+        }
+        for (auto* owner = panel->parentWidget(); owner; owner = owner->parentWidget()) {
+            if (owner == this) {
+                if (game_list->IsHomeShelfVisible() || !home_dialogs.isEmpty()) {
+                    home_dialogs.insert(panel);
+                }
+                break;
+            }
+        }
+        break;
+    }
+    case QEvent::Hide:
+        if (!event->spontaneous() && home_dialogs.remove(watched) && home_dialogs.isEmpty() &&
+            !close_pending && !isMinimized() && game_list->IsHomeShelfVisible()) {
+            Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::HomeReturn);
+        }
+        break;
+    case QEvent::Destroy:
+        home_dialogs.remove(watched);
+        break;
+    default:
+        break;
+    }
+    return QMainWindow::eventFilter(watched, event);
+}
 
 // Keep the loaded game in memory while the library takes over the main window.
 void MainWindow::PauseToGameLibrary() {

@@ -15,6 +15,8 @@
 #include <QStackedWidget>
 #include <QStyle>
 #include <QTabBar>
+#include <QTimer>
+#include <QWindow>
 #include "common/logging.h"
 #include "common/settings.h"
 #include "common/settings_enums.h"
@@ -181,6 +183,16 @@ bool ConfigureDialog::HandleControllerNavigation(Qt::Key key) {
 }
 
 bool ConfigureDialog::eventFilter(QObject* watched, QEvent* event) {
+    if (watched == profile_tab.get() && event->type() == QEvent::Paint) {
+        profile_tab->removeEventFilter(this);
+        // The first paint can land while the native dialog is still animating into view.
+        constexpr int RevealSettleMs = 250;
+        QTimer::singleShot(RevealSettleMs, Qt::PreciseTimer, this, [this] {
+            if (profile_tab->isVisible() && windowHandle() && windowHandle()->isExposed()) {
+                Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::ProfileShown);
+            }
+        });
+    }
     if (event->type() == QEvent::KeyPress &&
         (watched == ui->selectorList || watched == ui->tabWidget->tabBar())) {
         const auto* key = static_cast<QKeyEvent*>(event);
@@ -314,6 +326,7 @@ void ConfigureDialog::SelectProfiles() {
             ui->selectorList->setCurrentRow(row);
             ui->tabWidget->setCurrentIndex(static_cast<int>(profile_index));
             ui->tabWidget->tabBar()->setFocus();
+            profile_tab->installEventFilter(this);
             return;
         }
     }

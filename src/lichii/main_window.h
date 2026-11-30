@@ -351,6 +351,7 @@ private:
     void RequestGameExit();
     void changeEvent(QEvent* event) override;
     void closeEvent(QCloseEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
     void moveEvent(QMoveEvent* event) override;
 
@@ -676,6 +677,7 @@ private:
     QProgressDialog* boot_preparation_dialog = nullptr;
     bool mod_store_open = false;
     QMetaObject::Connection startup_qlaunch_connection;
+    QSet<QObject*> home_dialogs;
     bool close_pending = false;
     // The path to the game currently running
     QString current_game_path;

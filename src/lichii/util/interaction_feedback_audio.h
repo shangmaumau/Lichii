@@ -25,7 +25,7 @@ private:
     std::array<std::vector<float>, GameScrollPitchSteps.size()> scroll_samples;
     SDL_AudioStream* stream = nullptr;
     SDL_AudioStream* transition_stream = nullptr;
-    SDL_AudioStream* profile_stream = nullptr;
+    SDL_AudioStream* arrival_stream = nullptr;
     SDL_AudioDeviceID device = 0;
     bool tried_open = false;
 };

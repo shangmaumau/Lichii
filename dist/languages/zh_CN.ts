@@ -2,48 +2,9 @@
 <context>
     <name>AboutDialog</name>
     <message>
-        <location filename="../../src/lichii/aboutdialog.ui" line="14"/>
-        <source>About Eden</source>
-        <translation>关于 Eden</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/aboutdialog.ui" line="72"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:28pt;&quot;&gt;Eden&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:28pt;&quot;&gt;Eden&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/aboutdialog.ui" line="85"/>
         <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;%1 (%2)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
         <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;%1 (%2)&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/aboutdialog.ui" line="98"/>
-        <source>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.0//EN&quot; &quot;http://www.w3.org/TR/REC-html40/strict.dtd&quot;&gt;
-&lt;html&gt;&lt;head&gt;&lt;meta name=&quot;qrichtext&quot; content=&quot;1&quot; /&gt;&lt;meta charset=&quot;utf-8&quot; /&gt;&lt;style type=&quot;text/css&quot;&gt;
-p, li { white-space: pre-wrap; }
-hr { height: 1px; border-width: 0; }
-li.unchecked::marker { content: &quot;\2610&quot;; }
-li.checked::marker { content: &quot;\2612&quot;; }
-&lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:'Noto Sans'; font-size:9pt; font-weight:400; font-style:normal;&quot;&gt;
-&lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;span style=&quot; font-family:&apos;MS Shell Dlg 2&apos;; font-size:12pt;&quot;&gt;Eden is an experimental open-source emulator for the Nintendo Switch licensed under GPLv3.0+ which is based on the yuzu emulator which ended development back in March 2024. &lt;br /&gt;&lt;br /&gt;This software should not be used to play games you have not legally obtained.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;!DOCTYPE HTML PUBLIC &quot;-//W3C//DTD HTML 4.0//EN&quot; &quot;http://www.w3.org/TR/REC-html40/strict.dtd&quot;&gt;
-&lt;html&gt;&lt;head&gt;&lt;meta name=&quot;qrichtext&quot; content=&quot;1&quot; /&gt;&lt;meta charset=&quot;utf-8&quot; /&gt;&lt;style type=&quot;text/css&quot;&gt;
-p, li { white-space: pre-wrap; }
-hr { height: 1px; border-width: 0; }
-li.unchecked::marker { content: &quot;\2610&quot;; }
-li.checked::marker { content: &quot;\2612&quot;; }
-&lt;/style&gt;&lt;/head&gt;&lt;body style=&quot; font-family:&apos;Noto Sans&apos;; font-size:9pt; font-weight:400; font-style:normal;&quot;&gt;
-&lt;p style=&quot; margin-top:0px; margin-bottom:0px; margin-left:0px; margin-right:0px; -qt-block-indent:0; text-indent:0px;&quot;&gt;&lt;span style=&quot; font-family:&apos;MS Shell Dlg 2&apos;; font-size:12pt;&quot;&gt;Eden 是一个实验性的开源任天堂 Switch 模拟器，以 GPLv3.0+ 许可证授权。本项目基于 yuzu 模拟器开发（后者已于 2024 年 3 月终止）。&lt;br /&gt;&lt;br /&gt;请勿使用此软件运行非法获得的游戏。&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/aboutdialog.ui" line="131"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href=&quot;https://eden-emulator.github.io/&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Website&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://git.eden-emu.dev&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Source Code&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://git.eden-emu.dev/eden-emu/eden/activity/contributors&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Contributors&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://discord.gg/HstXbPch7X&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Discord&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://stt.gg/qKgFEAbH&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Stoat&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://nitter.poast.org/edenemuofficial&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Twitter&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://git.eden-emu.dev/eden-emu/eden/src/branch/master/LICENSE.txt&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;License&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;a href=&quot;https://eden-emulator.github.io/&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;主页&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://git.eden-emu.dev&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;源码&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://git.eden-emu.dev/eden-emu/eden/activity/contributors&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;贡献者&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://discord.gg/HstXbPch7X&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Discord&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://stt.gg/qKgFEAbH&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Stoat&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://nitter.poast.org/edenemuofficial&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;Twitter&lt;/span&gt;&lt;/a&gt; | &lt;a href=&quot;https://git.eden-emu.dev/eden-emu/eden/src/branch/master/LICENSE.txt&quot;&gt;&lt;span style=&quot; text-decoration: underline; color:#039be5;&quot;&gt;许可证&lt;/span&gt;&lt;/a&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/aboutdialog.ui" line="147"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:7pt;&quot;&gt;&amp;quot;Nintendo Switch&amp;quot; is a trademark of Nintendo. Eden is not affiliated with Nintendo in any way.&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:7pt;&quot;&gt;&amp;quot;Nintendo Switch&amp;quot; 是任天堂的注册商标。Eden 与任天堂没有任何关系。&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
     </message>
     <message>
         <location filename="../../src/lichii/aboutdialog.ui" line="+14"/>
@@ -622,16 +583,6 @@ Options lower than 1X can cause artifacts.</source>
         <translation>窗口滤镜：</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="148"/>
-        <source>FSR Sharpness:</source>
-        <translation>FSR 锐化度：</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="149"/>
-        <source>Determines how sharpened the image will look using FSR&apos;s or SGSR&apos;s dynamic contrast.</source>
-        <translation>确定使用 FSR 或 SGSR 的动态对比度时图像看起来有多锐利。</translation>
-    </message>
-    <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="150"/>
         <source>Anti-Aliasing Method:</source>
         <translation>抗锯齿方式：</translation>
@@ -786,26 +737,6 @@ Aggressive mode may impact performance of other applications such as recording s
         <translation>在内存更新期间跳过某些缓存失效,从而降低 CPU 使用率并改善延迟。这可能导致软件崩溃。</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="198"/>
-        <source>GPU Readback Before NCE Invalidation</source>
-        <translation>NCE 失效前回读 GPU 数据</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="199"/>
-        <source>Flushes GPU buffer data back to guest memory before NCE invalidates the whole guest page, preserving it while the CPU store proceeds.</source>
-        <translation>在 NCE 使整个 guest 页失效之前把 GPU 缓冲区数据回写到 guest 内存，以便 CPU 存储进行期间这些数据仍得以保留。</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="202"/>
-        <source>Patch Runtime NROs for NCE</source>
-        <translation>为 NCE 修补运行时 NRO</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="203"/>
-        <source>Applies NCE code patches to runtime-loaded NRO modules.This is required for some games to run correctly.</source>
-        <translation>对运行时加载的 NRO 模块应用 NCE 代码补丁。部分游戏需要此项才能正常运行。</translation>
-    </message>
-    <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="205"/>
         <source>VSync Mode:</source>
         <translation>垂直同步模式：</translation>
@@ -907,16 +838,6 @@ Balanced offers better compatibility and may fix issues in some games.
 Accurate further improves compatibility at the cost of some performance.
 Default follows the GPU Mode setting.</source>
         <translation>控制 GPU 围栏同步行为。\n“即时”最快，但可能引入一些问题。\n“均衡”兼容性更好，可能修复部分游戏的问题。\n“精确”进一步提升兼容性，但会牺牲一些性能。\n“默认”跟随 GPU 模式设置。</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="238"/>
-        <source>Enable asynchronous shader compilation</source>
-        <translation>开启异步着色器编译</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="239"/>
-        <source>May reduce shader stutter.</source>
-        <translation>可能减少着色器卡顿。</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="240"/>
@@ -2287,15 +2208,6 @@ Optical Flow Interpolation is built in. LSFG requires Lossless.dll in the user d
     </message>
     <message>
         <location line="+4"/>
-        <source>Lichii Optical Flow Frame Generation is built in and runs on any GPU.
-NVIDIA DLSS Frame Generation (Windows only) needs a GeForce RTX 40 series or newer GPU (3x and 4x need an RTX 50 series), Hardware-accelerated GPU scheduling on in Windows' graphics settings, "Use NVIDIA DLSS" on and NVIDIA's files from the NVIDIA DLSS panel. It takes the game's depth and motion vectors from the DLSS evaluation, so it runs in The Legend of Zelda: Ocarina of Time only, docked, with DLSS as its upscaler. Other games, and scRGB HDR output, use Lichii Optical Flow Frame Generation instead.
-VSync is off while it runs. Choosing it takes effect when a game starts.</source>
-        <translation>Lichii 光流插帧是内置的，任何 GPU 都能运行。
-NVIDIA DLSS 插帧（仅 Windows）需要 GeForce RTX 40 系列或更新的 GPU（3 倍与 4 倍需要 RTX 50 系列）、在 Windows 显卡设置里开启硬件加速 GPU 计划、开启“使用 NVIDIA DLSS”，以及来自 NVIDIA DLSS 面板的 NVIDIA 文件。它从 DLSS 求值中取得游戏的深度与运动矢量，因此只在《塞尔达传说 时之笛》的主机模式、且以 DLSS 作为上采样器时可用。其他游戏以及 scRGB HDR 输出会改用 Lichii 光流插帧。
-它运行时 VSync 会关闭。选择后在该游戏启动时生效。</translation>
-    </message>
-    <message>
-        <location line="+4"/>
         <source>Pins the emulator's GPU threads to dedicated physical CPU cores and keeps the emulated CPU cores off them.
 Can hurt performance on CPUs with few cores. Skipped on CPUs with fewer than 6 physical performance cores.
 Windows and Linux only. Takes effect when a game starts.</source>
@@ -2789,14 +2701,6 @@ NVIDIA DLSS 帧生成（仅限 Windows）需要 GeForce RTX 40 系列或更新�
     <message>
         <source>Carousel View</source>
         <translation>轮播视图</translation>
-    </message>
-    <message>
-        <source>Home View</source>
-        <translation>游戏主页</translation>
-    </message>
-    <message>
-        <source>Game Showcase</source>
-        <translation>游戏展示主页</translation>
     </message>
     <message>
         <source>Render thread (experimental)</source>
@@ -3454,11 +3358,6 @@ Takes effect after restarting the game.</source>
         <translation>审查日志中的用户名</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/configuration/configure_debug.ui" line="787"/>
-        <source>**This will be reset automatically when Eden closes.</source>
-        <translation>**这会在 Eden 关闭时自动重置。</translation>
-    </message>
-    <message>
         <location line="+36"/>
         <source>**This will be reset automatically when Lichii closes.</source>
         <translation>**Lichii 关闭时会自动重置。</translation>
@@ -4093,16 +3992,6 @@ Would you like to delete the old save data?</source>
         <translation>无效</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/configuration/configure_hotkeys.cpp" line="343"/>
-        <source>Invalid hotkey settings</source>
-        <translation>无效的热键设置</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/configuration/configure_hotkeys.cpp" line="344"/>
-        <source>An error occurred. Please report this issue on github.</source>
-        <translation>发生错误。请在 GitHub 提交 Issue。</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/configuration/configure_hotkeys.cpp" line="384"/>
         <source>Restore Default</source>
         <translation>恢复默认</translation>
@@ -4443,13 +4332,6 @@ Would you like to delete the old save data?</source>
         <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2652"/>
         <source>Emulate Analog with Keyboard Input</source>
         <translation>使用键盘输入映射模拟摇杆</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2659"/>
-        <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2701"/>
-        <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2717"/>
-        <source>Requires restarting Eden</source>
-        <translation>需要重启 Eden</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2668"/>
@@ -6634,11 +6516,6 @@ Drag points to change position, or double-click table cells to edit values.</sou
         <translation>触摸屏设置</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/configuration/configure_touchscreen_advanced.ui" line="26"/>
-        <source>Warning: The settings in this page affect the inner workings of Eden&apos;s emulated touchscreen. Changing them may result in undesirable behavior, such as the touchscreen partially or not working. You should only use this page if you know what you are doing.</source>
-        <translation>警告: 此页面中的设置会影响 Eden 模拟触摸屏的内部运行。更改这些设置可能导致不良后果,例如触摸屏部分或完全无法使用。只有在明确知道自己在做什么的情况下才使用此页面。</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/configuration/configure_touchscreen_advanced.ui" line="52"/>
         <source>Touch Parameters</source>
         <translation>触摸参数</translation>
@@ -7158,21 +7035,6 @@ Drag points to change position, or double-click table cells to edit values.</sou
 <context>
     <name>DepsDialog</name>
     <message>
-        <location filename="../../src/lichii/deps_dialog.ui" line="14"/>
-        <source>Eden Dependencies</source>
-        <translation>Eden 依赖项</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/deps_dialog.ui" line="72"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:28pt;&quot;&gt;Eden Dependencies&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-size:28pt;&quot;&gt;Eden 依赖项&lt;/span&gt;&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/deps_dialog.ui" line="85"/>
-        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;The projects that make Eden possible&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
-        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;让 Eden 成为可能的项目&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/deps_dialog.cpp" line="22"/>
         <source>Dependency</source>
         <translation>依赖项</translation>
@@ -7377,11 +7239,6 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
         <location filename="../../src/lichii/bootmanager.cpp" line="846"/>
         <source>OpenGL shared contexts are not supported.</source>
         <translation>不支持 OpenGL 共享上下文。</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/bootmanager.cpp" line="863"/>
-        <source>Eden has not been compiled with OpenGL support.</source>
-        <translation>Eden 尚未编译为支持 OpenGL。</translation>
     </message>
     <message>
         <location filename="../../src/lichii/bootmanager.cpp" line="887"/>
@@ -7783,11 +7640,6 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
         <source>Add New Game Directory</source>
         <translation>添加游戏目录</translation>
     </message>
-    <message>
-        <location filename="../../src/lichii/game/game_list.cpp" line="785"/>
-        <source>Double-click to add a new folder to the game list</source>
-        <translation>双击添加新的游戏文件夹</translation>
-    </message>
 </context>
 <context>
     <name>GameListSearchField</name>
@@ -7982,11 +7834,6 @@ Debug Message: </source>
         <location filename="../../src/qt_common/config/uisettings.cpp" line="44"/>
         <source>Exit Fullscreen</source>
         <translation>退出全屏</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/config/uisettings.cpp" line="45"/>
-        <source>Exit Eden</source>
-        <translation>退出 Eden</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/config/uisettings.cpp" line="46"/>
@@ -8462,11 +8309,6 @@ Debug Message: </source>
         <translation>验证已安装内容的完整性 (&amp;V)</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main.ui" line="295"/>
-        <source>&amp;About Eden</source>
-        <translation>关于 Eden(&amp;A)</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/main.ui" line="303"/>
         <source>Single &amp;Window Mode</source>
         <translation>单窗口模式 (&amp;W)</translation>
@@ -8835,16 +8677,6 @@ Debug Message: </source>
         <translation>继续(&amp;C)</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="1821"/>
-        <source>Warning: Outdated Game Format</source>
-        <translation>警告: 游戏格式过时</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/main_window.cpp" line="1822"/>
-        <source>You are using the deconstructed ROM directory format for this game, which is an outdated format that has been superseded by others such as NCA, NAX, XCI, or NSP. Deconstructed ROM directories lack icons, metadata, and update support.&lt;br&gt;For an explanation of the various Switch formats Eden supports, out our user handbook. This message will not be shown again.</source>
-        <translation>您正在为此游戏使用解包 ROM 目录格式,这是一种已过时的格式,它已被 NCA、NAX、XCI 或 NSP 等其他格式取代。解包 ROM 目录缺少图标、元数据和更新支持。&lt;br&gt;有关 Eden 支持的各种 Switch 格式的说明请查阅我们的用户手册。此消息将不再显示。</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/main_window.cpp" line="1833"/>
         <location filename="../../src/lichii/main_window.cpp" line="1863"/>
         <source>Error while loading ROM!</source>
@@ -9089,11 +8921,6 @@ Debug Message: </source>
         <location filename="../../src/lichii/main_window.cpp" line="2790"/>
         <source>The directory you have selected does not contain a &apos;main&apos; file.</source>
         <translation>您选择的目录不包含 &apos;main&apos; 文件。</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/main_window.cpp" line="2800"/>
-        <source>Installable Switch File (*.nca *.nsp *.xci);;Nintendo Content Archive (*.nca);;Nintendo Submission Package (*.nsp);;NX Cartridge Image (*.xci)</source>
-        <translation>可安装的 Switch 文件 (*.nca *.nsp *.xci);;任天堂内容档案 (*.nca);;任天堂提交包 (*.nsp);;NX 卡带镜像 (*.xci)</translation>
     </message>
     <message>
         <location filename="../../src/lichii/main_window.cpp" line="2805"/>
@@ -9492,11 +9319,6 @@ Would you like to force it for future launches?</source>
         <translation>需要重新启动</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="4400"/>
-        <source>Restart Eden to apply the X11 backend.</source>
-        <translation>重新启动 Eden 以应用 X11 后端。</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/main_window.cpp" line="4438"/>
         <source>Slow</source>
         <translation>慢速</translation>
@@ -9522,11 +9344,6 @@ Would you like to force it for future launches?</source>
         <translation>请选择您想要转储的 RomFS。</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="4519"/>
-        <source>Are you sure you want to close Eden?</source>
-        <translation>您确实要关闭 Eden 吗?</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/main_window.cpp" line="4520"/>
         <location filename="../../src/lichii/main_window.cpp" line="4608"/>
         <location filename="../../src/lichii/main_window.cpp" line="4620"/>
@@ -9537,15 +9354,6 @@ Would you like to force it for future launches?</source>
         <location filename="../../src/lichii/main_window.cpp" line="4609"/>
         <source>Are you sure you want to stop the emulation? Any unsaved progress will be lost.</source>
         <translation>您确定要停止模拟吗?任何未保存的进度将会丢失。</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/main_window.cpp" line="4617"/>
-        <source>The currently running application has requested Eden to not exit.
-
-Would you like to bypass this and exit anyway?</source>
-        <translation>当前正在运行的应用程序已请求 Eden 不退出。
-
-您想要绕过并退出吗?</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/config/shared_translation.h" line="32"/>
@@ -10374,14 +10182,6 @@ Remove and sign out those sign-ins? Keep them if the profiles are in another NAN
         <comment>%1 signifies an error string.</comment>
         <translation>%1&lt;br&gt;请从自己的主机导出最新密钥，通过「工具 → 安装解密密钥」安装，然后重新启动游戏。日志会指出缺少的密钥。</translation>
     </message>
-    <message>
-        <source>&amp;Home View</source>
-        <translation>游戏主页(&amp;H)</translation>
-    </message>
-    <message>
-        <source>Game Showcase</source>
-        <translation>游戏展示主页</translation>
-    </message>
     <message numerus="yes">
         <source>Building: %n shader(s), %1 left</source>
         <translation>
@@ -10420,46 +10220,6 @@ Remove and sign out those sign-ins? Keep them if the profiles are in another NAN
 </context>
 <context>
     <name>MigrationWorker</name>
-    <message>
-        <location filename="../../src/lichii/migration_worker.cpp" line="52"/>
-        <source>Linking the old directory failed. You may need to re-run with administrative privileges on Windows.
-OS gave error: %1</source>
-        <translation>链接旧目录失败。您可能需要在 Windows 上以管理员权限重新运行。
-OS 给出的错误: %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/migration_worker.cpp" line="70"/>
-        <source>
-
-Note that your configuration and data will be shared with %1.
-If this is not desirable, delete the following files:
-%2
-%3
-%4</source>
-        <translation>
-
-请注意您的配置和数据将与 %1 共享。
-如果不希望这样，请删除以下文件:
-%2
-%3
-%4</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/migration_worker.cpp" line="110"/>
-        <source>
-
-If you wish to clean up the files which were left in the old data location, you can do so by deleting the following directory:
-%1</source>
-        <translation>
-
-如果您希望清理保存在旧数据位置的文件,可以通过删除以下目录来实现:
-%1</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/migration_worker.h" line="73"/>
-        <source>Data was migrated successfully.</source>
-        <translation>数据已成功迁移。</translation>
-    </message>
     <message>
         <source>
 
@@ -10823,24 +10583,6 @@ p, li { white-space: pre-wrap; }
         <translation>0 ms</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/render/performance_overlay.ui" line="63"/>
-        <location filename="../../src/lichii/render/performance_overlay.ui" line="143"/>
-        <source>Min: 0</source>
-        <translation>最小:0</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/render/performance_overlay.ui" line="77"/>
-        <location filename="../../src/lichii/render/performance_overlay.ui" line="157"/>
-        <source>Max: 0</source>
-        <translation>最大: 0</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/render/performance_overlay.ui" line="91"/>
-        <location filename="../../src/lichii/render/performance_overlay.ui" line="171"/>
-        <source>Avg: 0</source>
-        <translation>平均: 0</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/render/performance_overlay.ui" line="112"/>
         <source>FPS</source>
         <translation>FPS</translation>
@@ -10849,29 +10591,6 @@ p, li { white-space: pre-wrap; }
         <location filename="../../src/lichii/render/performance_overlay.ui" line="125"/>
         <source>0 fps</source>
         <translation>0 fps</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="103"/>
-        <source>%1 fps</source>
-        <translation>%1 fps</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="124"/>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="174"/>
-        <source>Avg: %1</source>
-        <translation>平均: %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="133"/>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="163"/>
-        <source>Min: %1</source>
-        <translation>最小: %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="134"/>
-        <location filename="../../src/lichii/render/performance_overlay.cpp" line="164"/>
-        <source>Max: %1</source>
-        <translation>最大: %1</translation>
     </message>
     <message>
         <location filename="../../src/lichii/render/performance_overlay.cpp" line="151"/>
@@ -10935,11 +10654,6 @@ p, li { white-space: pre-wrap; }
         <translation>保留旧数据</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/user_data_migration.cpp" line="67"/>
-        <source>Clear Old Data</source>
-        <translation>清理旧数据</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/user_data_migration.cpp" line="68"/>
         <source>Link Old Directory</source>
         <translation>链接旧目录</translation>
@@ -10958,13 +10672,6 @@ p, li { white-space: pre-wrap; }
         <location filename="../../src/lichii/user_data_migration.cpp" line="108"/>
         <source>No</source>
         <translation>否</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/user_data_migration.cpp" line="122"/>
-        <source>You can manually re-trigger this prompt by deleting the new config directory:
-%1</source>
-        <translation>您可以通过删除新建的配置目录来重新触发此提示:
-%1</translation>
     </message>
     <message>
         <location filename="../../src/lichii/user_data_migration.cpp" line="133"/>
@@ -11903,17 +11610,6 @@ OS 报告的错误: %1</translation>
         <translation>链接存档数据失败</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="27"/>
-        <source>Could not link directory:
-	%1
-To:
-	%2</source>
-        <translation>无法链接目录:
-	%1
-到:
-	%2</translation>
-    </message>
-    <message>
         <location filename="../../src/qt_common/util/fs.cpp" line="40"/>
         <source>Already Linked</source>
         <translation>已链接</translation>
@@ -11924,57 +11620,14 @@ To:
         <translation>此游戏已经被链接到 Ryujinx。您要取消链接它吗?</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="68"/>
-        <source>Failed to unlink old directory</source>
-        <translation>取消链接旧目录失败</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="69"/>
-        <location filename="../../src/qt_common/util/fs.cpp" line="79"/>
-        <source>OS returned error: %1</source>
-        <translation>OS 返回错误: %1</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="78"/>
-        <source>Failed to copy save data</source>
-        <translation>复制存档数据失败</translation>
-    </message>
-    <message>
         <location filename="../../src/qt_common/util/fs.cpp" line="83"/>
         <source>Unlink Successful</source>
         <translation>取消链接成功</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="84"/>
-        <source>Successfully unlinked Ryujinx save data. Save data has been kept intact.</source>
-        <translation>已成功取消链接 Ryujinx 存档数据。存档数据已保持完整。</translation>
-    </message>
-    <message>
         <location filename="../../src/qt_common/util/fs.cpp" line="97"/>
         <source>Could not find Ryujinx installation</source>
         <translation>无法找到 Ryujinx 安装数据</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="98"/>
-        <source>Could not find a valid Ryujinx installation. This may typically occur if you are using Ryujinx in portable mode.
-
-Would you like to manually select a portable folder to use?</source>
-        <translation>未找到有效的 Ryujinx 安装。这通常可能发生在您以便携模式使用 Ryujinx 时。您想手动选择一个便携模式文件夹来使用吗?</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="105"/>
-        <source>Ryujinx Portable Location</source>
-        <translation>便携 Ryujinx 安装位置</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="122"/>
-        <source>Not a valid Ryujinx directory</source>
-        <translation>不是有效的 Ryujinx 安装目录</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/util/fs.cpp" line="123"/>
-        <source>The specified directory does not contain valid Ryujinx data.</source>
-        <translation>指定的目录不包含有效的 Ryujinx 数据。</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/util/fs.cpp" line="141"/>
@@ -12425,46 +12078,11 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</sourc
         <translation>固件已报告存在,但无法读取。如有必要请检查解密密钥并重新转储固件。</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="110"/>
-        <source>Eden has detected user data for the following emulators:</source>
-        <translation>Eden 已检测到下列模拟器的用户数据:</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="112"/>
-        <source>Would you like to migrate your data for use in Eden?
-Select the corresponding button to migrate data from that emulator.
-This may take a while.</source>
-        <translation>您想将数据迁移到 Eden 中使用吗？
-请选择相应的按钮从该模拟器迁移数据。
-这可能需要一些时间。</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="115"/>
-        <source>Clearing shader cache is recommended for all users.
-Do not uncheck unless you know what you&apos;re doing.</source>
-        <translation>建议所有用户清除着色器缓存。
-除非您知道自己在做什么，否则不要取消勾选。</translation>
-    </message>
-    <message>
         <location filename="../../src/qt_common/qt_string_lookup.h" line="119"/>
         <source>Keeps the old data directory. This is recommended if you aren't
 space-constrained and want to keep separate data for the old emulator.</source>
         <translation>保留旧的数据目录。如果你的存储空间充足，并且想为旧
 模拟器保留独立的数据，这是推荐做法。</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="121"/>
-        <source>Deletes the old data directory.
-This is recommended on devices with space constraints.</source>
-        <translation>删除旧的数据目录。
-建议在存储空间有限的设备上执行此操作。</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="124"/>
-        <source>Creates a filesystem link between the old directory and Eden directory.
-This is recommended if you want to share data between emulators.</source>
-        <translation>在旧目录和 Eden 目录之间创建文件系统链接。
-如果您想在模拟器之间共享数据,建议这样做。</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/qt_string_lookup.h" line="129"/>
@@ -12490,11 +12108,6 @@ This is recommended if you want to share data between emulators.</source>
         <location filename="../../src/qt_common/qt_string_lookup.h" line="133"/>
         <source>No items found in Ryujinx title database.</source>
         <translation>在 Ryujinx 的标题数据库中找不到项目。</translation>
-    </message>
-    <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="134"/>
-        <source>Title %1 not found in Ryujinx title database.</source>
-        <translation>在 Ryujinx 的标题数据库中找不到标题 %1。</translation>
     </message>
     <message>
         <source>Clearing shader cache is recommended when migrating from another emulator.
@@ -12950,20 +12563,6 @@ p, li { white-space: pre-wrap; }
         <translation>链接 Ryujinx</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/ryujinx_dialog.ui" line="26"/>
-        <source>Linking save data to Ryujinx lets both Ryujinx and Eden reference the same save files for your games.
-
-By selecting &quot;From Eden&quot;, previous save data stored in Ryujinx will be deleted, and vice versa for &quot;From Ryujinx&quot;.</source>
-        <translation>将存档数据链接到 Ryujinx 可以使 Ryujinx 和 Eden 都能引用相同的游戏存档文件。
-
-选择 “来自 Eden” 时，Ryujinx 中存储的上一个保存数据将被删除,反之选择“从 Ryujinx 开始”时亦然。</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/ryujinx_dialog.ui" line="40"/>
-        <source>From Eden</source>
-        <translation>来自 Eden</translation>
-    </message>
-    <message>
         <location filename="../../src/lichii/ryujinx_dialog.ui" line="47"/>
         <source>From Ryujinx</source>
         <translation>来自 Ryujinx</translation>
@@ -12977,11 +12576,6 @@ By selecting &quot;From Eden&quot;, previous save data stored in Ryujinx will be
         <location filename="../../src/lichii/ryujinx_dialog.cpp" line="37"/>
         <source>Failed to link save data</source>
         <translation>链接存档数据失败</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/ryujinx_dialog.cpp" line="38"/>
-        <source>OS returned error: %1</source>
-        <translation>OS 返回错误: %1</translation>
     </message>
     <message>
         <location line="+12"/>
@@ -13046,11 +12640,6 @@ Choose which save both emulators should use. Replaced saves are kept as backups.
         <location filename="../../src/lichii/updater/update_dialog.cpp" line="31"/>
         <source>&lt;a href=&quot;%1&quot;&gt;View on Forgejo&lt;/a&gt;</source>
         <translation>&lt;a href=&quot;%1&quot;&gt;在 Forgejo 上查看&lt;/a&gt;</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/updater/update_dialog.ui" line="33"/>
-        <source>Would you like to install this update?</source>
-        <translation>您要安装此更新吗?</translation>
     </message>
     <message>
         <location filename="../../src/lichii/updater/update_dialog.ui" line="50"/>
@@ -13557,14 +13146,6 @@ Restart now?</source>
         <translation>正在计算...</translation>
     </message>
     <message>
-        <source>Not scanned</source>
-        <translation>未扫描</translation>
-    </message>
-    <message>
-        <source>Folder size is not calculated during game discovery.</source>
-        <translation>游戏扫描期间不计算文件夹大小。</translation>
-    </message>
-    <message>
         <source>%1
 Dump current keys from your own console and install them with Tools &gt; Install Decryption Keys.</source>
         <translation>%1
@@ -14024,10 +13605,6 @@ or click to browse</source>
         <translation>&lt;b&gt;就绪。&lt;/b&gt;找到了 %1 和 %2。</translation>
     </message>
     <message>
-        <source>&lt;b&gt;One file needed:&lt;/b&gt; NVIDIA's Streamline loader (sl.interposer.dll). %1 will be used. Until then, games use AMD FSR 3.1.</source>
-        <translation>&lt;b&gt;需要一个文件：&lt;/b&gt;NVIDIA 的 Streamline 加载器（sl.interposer.dll）。将使用 %1。在此之前，游戏使用 AMD FSR 3.1。</translation>
-    </message>
-    <message>
         <source>Download from NVIDIA (1 MB)</source>
         <translation>从 NVIDIA 下载（1 MB）</translation>
     </message>
@@ -14038,10 +13615,6 @@ or click to browse</source>
     <message>
         <source>Download from NVIDIA (31 MB)</source>
         <translation>从 NVIDIA 下载（31 MB）</translation>
-    </message>
-    <message>
-        <source>&lt;b&gt;NVIDIA's files needed:&lt;/b&gt; the Streamline loader and DLSS (sl.interposer.dll and nvngx_dlss.dll). Until then, games use AMD FSR 3.1.</source>
-        <translation>&lt;b&gt;需要 NVIDIA 的文件：&lt;/b&gt;Streamline 加载器与 DLSS（sl.interposer.dll 和 nvngx_dlss.dll）。在此之前，游戏使用 AMD FSR 3.1。</translation>
     </message>
     <message>
         <source>Download from NVIDIA (32 MB)</source>
@@ -14089,24 +13662,6 @@ or click to browse</source>
     <message>
         <source>Could not find Ryujinx installation</source>
         <translation>无法找到 Ryujinx 安装数据</translation>
-    </message>
-    <message>
-        <source>Could not find a valid Ryujinx installation. This may typically occur if you are using Ryujinx in portable mode.
-
-Would you like to manually select a portable folder to use?</source>
-        <translation>未找到有效的 Ryujinx 安装。这通常可能发生在您以便携模式使用 Ryujinx 时。您想手动选择一个便携模式文件夹来使用吗?</translation>
-    </message>
-    <message>
-        <source>Ryujinx Portable Location</source>
-        <translation>便携 Ryujinx 安装位置</translation>
-    </message>
-    <message>
-        <source>Not a valid Ryujinx directory</source>
-        <translation>不是有效的 Ryujinx 安装目录</translation>
-    </message>
-    <message>
-        <source>The specified directory does not contain valid Ryujinx data.</source>
-        <translation>指定的目录不包含有效的 Ryujinx 数据。</translation>
     </message>
     <message>
         <source>Could not find Ryujinx save data</source>
@@ -14305,11 +13860,6 @@ Would you like to manually select a portable folder to use?</source>
         <location line="+3"/>
         <source>%1 · %2</source>
         <translation>%1 · %2</translation>
-    </message>
-    <message>
-        <location line="+3"/>
-        <source>No highlights were bundled for this build.</source>
-        <translation>此版本没有附带更新要点。</translation>
     </message>
     <message>
         <location line="+13"/>
@@ -16144,48 +15694,12 @@ License: Not declared</source>
         <translation>英语（美国）</translation>
     </message>
     <message>
-        <source>English (United Kingdom)</source>
-        <translation>英语（英国）</translation>
-    </message>
-    <message>
-        <source>Simplified Chinese (Pinyin)</source>
-        <translation>简体中文（拼音）</translation>
-    </message>
-    <message>
-        <source>Traditional Chinese (Pinyin)</source>
-        <translation>繁体中文（拼音）</translation>
-    </message>
-    <message>
-        <source>Japanese (Romaji)</source>
-        <translation>日语（罗马字）</translation>
-    </message>
-    <message>
-        <source>Switch input mode (%1)</source>
-        <translation>切换输入模式（%1）</translation>
-    </message>
-    <message>
-        <source>Direct English</source>
-        <translation>纯英文</translation>
-    </message>
-    <message>
-        <source>Wubi (86)</source>
-        <translation>五笔 86</translation>
-    </message>
-    <message>
         <source>Hide</source>
         <translation>收起</translation>
     </message>
     <message>
         <source>Hide keyboard</source>
         <translation>收起键盘</translation>
-    </message>
-    <message>
-        <source>Previous candidates</source>
-        <translation>上一页候选</translation>
-    </message>
-    <message>
-        <source>Next candidates</source>
-        <translation>下一页候选</translation>
     </message>
     <message>
         <source>Backspace</source>
@@ -16198,18 +15712,6 @@ License: Not declared</source>
     <message>
         <source>Letters</source>
         <translation>字母</translation>
-    </message>
-    <message>
-        <source>Numbers and symbols</source>
-        <translation>数字和符号</translation>
-    </message>
-    <message>
-        <source>Move cursor left</source>
-        <translation>光标左移</translation>
-    </message>
-    <message>
-        <source>Move cursor right</source>
-        <translation>光标右移</translation>
     </message>
     <message>
         <source>Shift</source>
@@ -16287,16 +15789,12 @@ License: Not declared</source>
         <translation>暂无记录</translation>
     </message>
     <message>
-        <source>%1 h %2 min</source>
-        <translation>%1 小时 %2 分钟</translation>
+        <source>%1 h</source>
+        <translation>%1 小时</translation>
     </message>
     <message>
         <source>%1 min</source>
         <translation>%1 分钟</translation>
-    </message>
-    <message>
-        <source>%1 s</source>
-        <translation>%1 秒</translation>
     </message>
 </context>
 </TS>

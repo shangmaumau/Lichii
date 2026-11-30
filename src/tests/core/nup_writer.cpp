@@ -576,13 +576,14 @@ std::string LoaderLocalized(std::string_view language, std::string_view value) {
 }
 
 FileSys::VirtualFile LoaderMetadataFixture(const fs::path& path,
-                                         const std::vector<std::string>& metadata) {
+                                          const std::vector<std::string>& metadata,
+                                          std::string_view main = "update main") {
     const auto root = path / "Game";
     if (metadata.size() == 2) {
         fs::create_directories(root / "base/exefs");
         Put(root / "base/romfs/base.bin", "base");
     }
-    Put(root / "updates/65536/exefs/main", "update main");
+    Put(root / "updates/65536/exefs/main", main);
     Put(root / "updates/65536/exefs/main.npdm", Npdm(TitleId));
     Put(root / "updates/65536/romfs/update.bin", "update");
     const auto archive = path / "Game.nup";
@@ -1274,6 +1275,41 @@ TEST_CASE("NUP ignores a legacy short control TLV and keeps the title",
     std::string title;
     REQUIRE(loader.ReadTitle(title) == Loader::ResultStatus::Success);
     CHECK(title == "Legacy title");
+}
+
+TEST_CASE("NUP developer falls back to control data when the publisher is an ExeFS build ID",
+          "[nup][nup-control-identity]") {
+    TempDir tmp;
+    FileSys::NACP control;
+    auto& english = control.raw.language_entries.language_entries[0];
+    constexpr std::string_view title = "Game";
+    constexpr std::string_view developer = "Control developer";
+    std::ranges::copy(title, english.application_name.begin());
+    std::ranges::copy(developer, english.developer_name.begin());
+    const auto bytes = control.GetRawBytes();
+    const auto metadata = LoaderTlv(2, {reinterpret_cast<const char*>(bytes.data()), bytes.size()});
+
+    const std::string build_id(32, '\xA0');
+    std::string main(0x60, '\0');
+    main.replace(0, 4, "NSO0");
+    main.replace(0x40, build_id.size(), build_id);
+
+    std::string_view publisher;
+    std::string_view expected;
+    SECTION("A matching build ID is ignored") {
+        publisher = build_id;
+        expected = developer;
+    }
+    SECTION("An explicit 32-byte publisher remains an override") {
+        publisher = "Publisher name with 32 bytes!!!!";
+        REQUIRE(publisher.size() == build_id.size());
+        expected = publisher;
+    }
+    const auto file = LoaderMetadataFixture(tmp.path, {metadata + LoaderTlv(6, publisher)}, main);
+    Loader::AppLoader_NUP loader{file};
+    std::string actual;
+    REQUIRE(loader.ReadDeveloper(actual) == Loader::ResultStatus::Success);
+    CHECK(actual == expected);
 }
 
 TEST_CASE("A booted NUP update's control takes precedence over legacy base control",

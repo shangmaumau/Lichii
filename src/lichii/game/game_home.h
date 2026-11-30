@@ -84,6 +84,7 @@ class GameHome final : public QWidget {
     enum class Sort { Recent, Longest, Shortest, Name, Publisher };
 
     void QueueRefresh();
+    QPixmap TileArtwork(const QModelIndex& source) const;
     void UpdateTileArtwork(const QModelIndex& first, const QModelIndex& last);
     QModelIndex TileAt(QPoint position) const;
     bool CanHoverSelect() const;

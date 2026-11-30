@@ -681,6 +681,7 @@ MainWindow::MainWindow(bool has_broken_vulkan)
 
     // Set up game list mode checkboxes.
     SetGameListMode(UISettings::values.game_list_mode.GetValue());
+    qApp->installEventFilter(this);
 
     // make sure menubar has the arrow cursor instead of inheriting from this
     ui->menubar->setCursor(QCursor());
@@ -818,6 +819,7 @@ MainWindow::MainWindow(bool has_broken_vulkan)
 }
 
 MainWindow::~MainWindow() {
+    qApp->removeEventFilter(this);
     controller_ui_navigation->Stop();
     if (nup_cancel) {
         nup_cancel->store(true);
@@ -4614,6 +4616,7 @@ void MainWindow::ResetWindowSize1080() {
 }
 
 void MainWindow::SetGameListMode(Settings::GameListMode mode) {
+    const bool was_home = game_list->IsHomeShelfVisible();
     ui->action_Grid_View->setChecked(mode == Settings::GameListMode::GridView);
     ui->action_Tree_View->setChecked(mode == Settings::GameListMode::TreeView);
     ui->action_Carousel_View->setChecked(mode == Settings::GameListMode::CarouselView);
@@ -4630,6 +4633,10 @@ void MainWindow::SetGameListMode(Settings::GameListMode mode) {
         CheckIconSize();
     }
     game_list->ResetViewMode();
+    if (home && isVisible() && !game_list->ReturnFromCollection() && !was_home &&
+        game_list->IsHomeShelfVisible()) {
+        Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::HomeReturn);
+    }
 }
 
 void MainWindow::SetGridView() {
@@ -4684,7 +4691,6 @@ void MainWindow::OnConfigure() {
 
 void MainWindow::OpenConfiguration(bool profiles) {
     using Lichii::UiFeedback::Cue;
-    const bool returning_to_home = game_list->IsHomeShelfVisible();
     Lichii::UiFeedback::Play(profiles ? Cue::ProfileOpen : Cue::SettingsOpen);
     const auto old_theme = UISettings::values.theme;
     const bool old_discord_presence = UISettings::values.enable_discord_presence.GetValue();
@@ -4708,11 +4714,6 @@ void MainWindow::OpenConfiguration(bool profiles) {
                                      !multiplayer_state->IsHostingPublicRoom());
     if (profiles) {
         configure_dialog.SelectProfiles();
-        QTimer::singleShot(0, &configure_dialog, [&configure_dialog] {
-            if (configure_dialog.isVisible()) {
-                Lichii::UiFeedback::Play(Cue::ProfileShown);
-            }
-        });
     }
     connect(&configure_dialog, &ConfigureDialog::LanguageChanged, this,
             &MainWindow::OnLanguageChanged);
@@ -4720,9 +4721,6 @@ void MainWindow::OpenConfiguration(bool profiles) {
             &MainWindow::OnGameListRefresh);
 
     const auto result = configure_dialog.exec();
-    if (returning_to_home && !close_pending && game_list->IsHomeShelfVisible()) {
-        Lichii::UiFeedback::Play(Cue::HomeReturn);
-    }
     if (result != QDialog::Accepted && !UISettings::values.configuration_applied &&
         !UISettings::values.reset_to_defaults) {
         // Runs if the user hit Cancel or closed the window, and did not ever press the Apply button
@@ -7265,11 +7263,12 @@ void MainWindow::UpdateUITheme() {
 #endif
 
     QFile stylesheet(QStringLiteral(":/%1/style.qss").arg(stylesheet_theme));
-    if (!stylesheet.open(QFile::ReadOnly | QFile::Text) && stylesheet_theme != default_theme) {
+    bool stylesheet_open = stylesheet.open(QFile::ReadOnly | QFile::Text);
+    if (!stylesheet_open && stylesheet_theme != default_theme) {
         LOG_ERROR(Frontend, "Unable to open style \"{}\", fallback to the default theme",
                   stylesheet_theme.toStdString());
         stylesheet.setFileName(QStringLiteral(":/%1/style.qss").arg(default_theme));
-        stylesheet.open(QFile::ReadOnly | QFile::Text);
+        stylesheet_open = stylesheet.open(QFile::ReadOnly | QFile::Text);
         current_theme = default_theme;
     }
     UISettings::values.theme = current_theme.toStdString();
@@ -7298,7 +7297,7 @@ void MainWindow::UpdateUITheme() {
     }
 #endif
 
-    if (stylesheet.isOpen()) {
+    if (stylesheet_open) {
         qApp->setStyleSheet(QTextStream(&stylesheet).readAll());
     } else {
         LOG_ERROR(Frontend, "Unable to set style \"{}\", stylesheet file not found",

@@ -135,6 +135,7 @@ AppLoader_NUP::AppLoader_NUP(FileSys::VirtualFile file_)
     }
 
     const auto* raw_control = &program.nacp;
+    auto publisher_index = program_index;
     NupContainer::PackageInfo meta;
     meta.title_id = program.title_id;
     meta.title_name = program.title_name;
@@ -159,11 +160,15 @@ AppLoader_NUP::AppLoader_NUP(FileSys::VirtualFile file_)
         }
         if (!base.publisher.empty()) {
             meta.publisher = base.publisher;
+            publisher_index = *base_index;
         }
         if (!base.icon.empty() || !base.localized_icons.empty()) {
             meta.icon = base.icon;
             meta.localized_icons = base.localized_icons;
         }
+    }
+    if (nup->PublisherMatchesBuildId(publisher_index)) {
+        meta.publisher.clear();
     }
     display_title = meta.title_name;
     for (const auto& tag : FileSys::GetPreferredLanguageTags()) {

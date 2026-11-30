@@ -147,8 +147,8 @@ Audio::Audio() {
 
 Audio::~Audio() {
     SetPlayer({});
-    if (profile_stream) {
-        SDL_DestroyAudioStream(profile_stream);
+    if (arrival_stream) {
+        SDL_DestroyAudioStream(arrival_stream);
     }
     if (transition_stream) {
         SDL_DestroyAudioStream(transition_stream);
@@ -181,7 +181,7 @@ void Audio::OpenDevice() {
     stream = bind_stream();
     if (stream) {
         transition_stream = bind_stream();
-        profile_stream = bind_stream();
+        arrival_stream = bind_stream();
     }
 }
 
@@ -194,8 +194,8 @@ void Audio::PlayCue(Playback playback) {
         if (transition_stream) {
             SDL_ClearAudioStream(transition_stream);
         }
-        if (profile_stream) {
-            SDL_ClearAudioStream(profile_stream);
+        if (arrival_stream) {
+            SDL_ClearAudioStream(arrival_stream);
         }
         return;
     }
@@ -218,10 +218,11 @@ void Audio::PlayCue(Playback playback) {
     }
     const auto bytes = static_cast<int>(wave->size() * sizeof(float));
     auto* output = transition_stream && bytes > MaxQueuedBytes ? transition_stream : stream;
-    if (profile_stream && playback.cue == Cue::ProfileShown) {
-        output = profile_stream;
-    } else if (profile_stream && playback.cue == Cue::HomeReturn) {
-        SDL_ClearAudioStream(profile_stream);
+    if (playback.cue == Cue::HomeReturn && transition_stream) {
+        SDL_ClearAudioStream(transition_stream);
+    }
+    if (arrival_stream && (playback.cue == Cue::ProfileShown || playback.cue == Cue::HomeReturn)) {
+        output = arrival_stream;
     }
     if (output != stream) {
         SDL_ClearAudioStream(output);
