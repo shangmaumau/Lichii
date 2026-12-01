@@ -332,7 +332,7 @@ ConfigurePerGame::ConfigurePerGame(QWidget* parent, u64 title_id_, const std::st
                                    Core::System& system_)
     : QDialog(parent), ui(std::make_unique<Ui::ConfigurePerGame>()),
       file_path(std::filesystem::path(Common::FS::ToU8String(file_name))), title_id{title_id_},
-      system{system_},
+      cover_language{FileSys::GetConfiguredLanguageTag()}, system{system_},
       builder{std::make_unique<ConfigurationShared::Builder>(this, !system_.IsPoweredOn())},
       tab_group{std::make_shared<std::vector<ConfigurationShared::Tab*>>()} {
     const auto config_file_name = title_id == 0 ? Common::FS::PathToUTF8String(file_path.filename())
@@ -637,13 +637,7 @@ void ConfigurePerGame::LoadConfiguration() {
             file_icon.loadFromData(bytes.data(), static_cast<u32>(bytes.size()));
         }
     }
-    QPixmap custom_icon;
-    if (const auto custom = QtCommon::Game::ReadCustomArtwork(title_id); !custom.empty()) {
-        custom_icon.loadFromData(custom.data(), static_cast<u32>(custom.size()));
-    }
-    has_custom_icon = !custom_icon.isNull();
-    UpdateIconPreview(has_custom_icon ? custom_icon : file_icon);
-    UpdateRemoveIconButton();
+    RefreshArtwork(title_id);
 
     ui->display_filename->setText(QString::fromStdString(file->GetName()));
 
@@ -654,6 +648,31 @@ void ConfigurePerGame::LoadConfiguration() {
 
     const auto valueText = QtCommon::ReadableByteSize(file->GetSize());
     ui->display_size->setText(valueText);
+}
+
+void ConfigurePerGame::RefreshArtwork(u64 program_id) {
+    if (!file || program_id != title_id || !pending_custom_icon.isNull()) {
+        return;
+    }
+
+    QPixmap preview;
+    if (!remove_custom_icon) {
+        if (const auto custom = QtCommon::Game::ReadCustomArtwork(title_id); !custom.empty()) {
+            preview.loadFromData(custom.data(), static_cast<u32>(custom.size()));
+        }
+        has_custom_icon = !preview.isNull();
+    }
+    if (preview.isNull()) {
+        const auto cached = QtCommon::Game::ReadCachedCover(title_id, cover_language);
+        const QImage cover = ArtworkImage::Decode(QByteArray::fromRawData(
+            reinterpret_cast<const char*>(cached.data()), cached.size()));
+        if (cover.width() == cover.height() &&
+            cover.width() > std::min(file_icon.width(), file_icon.height())) {
+            preview = QPixmap::fromImage(cover);
+        }
+    }
+    UpdateIconPreview(preview.isNull() ? file_icon : preview);
+    UpdateRemoveIconButton();
 }
 
 void ConfigurePerGame::UpdateIconPreview(const QPixmap& map) {
@@ -725,8 +744,7 @@ void ConfigurePerGame::OnRemoveCustomIcon() {
     // Drops a picked image that is not saved yet, and the saved artwork on Apply or OK.
     pending_custom_icon = {};
     remove_custom_icon = has_custom_icon;
-    UpdateIconPreview(file_icon);
-    UpdateRemoveIconButton();
+    RefreshArtwork(title_id);
 }
 
 void ConfigurePerGame::UpdateRemoveIconButton() {

@@ -74,6 +74,7 @@ public:
 
     void LoadFromFile(FileSys::VirtualFile file_);
     void ReloadAddonsAfterModStore(const QSet<QString>& store_toggled);
+    void RefreshArtwork(u64 program_id);
 
     /// The name the library should show when the user renamed the game in this dialog: the custom
     /// name, or the game's own name after the field was cleared.
@@ -120,13 +121,14 @@ private:
     FileSys::VirtualFile file;
     std::filesystem::path file_path;
     const u64 title_id;
+    const std::string cover_language;
     bool is_nup_file{false};
     std::string original_title;
     std::string initial_title;
     std::optional<QString> renamed_title;
     bool title_changed{false};
     QImage pending_custom_icon;
-    /// The game's own icon, shown again when the custom artwork is removed.
+    /// The game's own icon, used when there is no higher-resolution cached cover.
     QPixmap file_icon;
     bool has_custom_icon{false};
     /// The saved custom artwork is deleted on Apply or OK.

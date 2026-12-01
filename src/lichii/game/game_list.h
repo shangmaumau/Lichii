@@ -129,6 +129,7 @@ public slots:
 
 signals:
     void ProfileRequested();
+    void ArtworkUpdated(u64 program_id);
     void ResumeGameRequested();
     void StopGameRequested();
     void ReportCompatibilityRequested(u64 program_id);

@@ -140,6 +140,7 @@ GameList::GameList(FileSys::VirtualFilesystem vfs_, FileSys::ManualContentProvid
         if (language == static_cast<int>(Settings::values.language_index.GetValue())) {
             ShowArtwork(id);
         }
+        emit ArtworkUpdated(id);
     });
     connect(library_artwork, &LibraryArtwork::CoverUnavailable, this, [this](u64 id, int language) {
         if (language == static_cast<int>(Settings::values.language_index.GetValue())) {
@@ -894,6 +895,7 @@ void GameList::StartArtworkLookups() {
                     LOG_INFO(Frontend, "Artwork saved for {:016X}", lookup.program_id);
                     artwork_saved.insert(lookup.program_id);
                     ShowArtwork(lookup.program_id);
+                    emit ArtworkUpdated(lookup.program_id);
                 }
             } else if (newest && result.status != ArtworkLookupStatus::Found &&
                        result.status != ArtworkLookupStatus::Cancelled &&
