@@ -9712,13 +9712,13 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</sourc
         <translation>게임 모드, 패치, 치트가 포함되어 있습니다.</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="79"/>
-        <source>Decryption Keys were successfully installed</source>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="78"/>
+        <source>Decryption Keys were successfully installed.</source>
         <translation>복호화 키가 성공적으로 설치됨</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="80"/>
-        <source>Unable to read key directory, aborting</source>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="79"/>
+        <source>Unable to read the key directory.</source>
         <translation>키 디렉터리를 읽을 수 없음, 중단 중</translation>
     </message>
     <message>
@@ -9727,13 +9727,13 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</sourc
         <translation>하나 이상의 키 복사에 실패했습니다.</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="83"/>
-        <source>Verify your keys file has a .keys extension and try again.</source>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="82"/>
+        <source>Verify your key file has a .keys extension and try again.</source>
         <translation>키 파일에 .keys 확장자가 있는지 확인하고 다시 시도하세요.</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="85"/>
-        <source>Decryption Keys failed to initialize. Check that your dumping tools are up to date and re-dump keys.</source>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="84"/>
+        <source>Decryption Keys failed to initialize. Update your dumping tools and dump the keys again.</source>
         <translation>복호화 키 초기화에 실패했습니다. 덤프 도구가 최신 상태인지 확인하고 키를 다시 덤프하세요.</translation>
     </message>
     <message>

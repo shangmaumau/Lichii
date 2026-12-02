@@ -1,20 +1,20 @@
 {
-  "summary": "Kirby boots on AMD, older GeForce cards render correctly again, and some games run faster.",
-  "summary_zh_CN": "修复了《星之卡比 探索发现》在部分 AMD 显卡上的启动问题和旧款 GeForce 显卡的画面异常，并提升了部分游戏的运行性能。",
+  "summary": "PS Exp is the default library view. The upstream update improves Nextendo online play, graphics, and emulation stability.",
+  "summary_zh_CN": "PS Exp 现为默认游戏库视图。上游更新改进了 Nextendo 联机、游戏画面和模拟稳定性。",
   "changes": [
+    {
+      "icon": "apps",
+      "title": "Choose a library view",
+      "title_zh_CN": "选择游戏库视图",
+      "body": "Open View → Game List Mode to switch between Tree View, Switch Exp, and PS Exp. New profiles and profiles using the default now open PS Exp.",
+      "body_zh_CN": "在「视图 → 游戏列表模式」中切换树景视图、Switch Exp 和 PS Exp。新配置和使用默认视图的配置现在会打开 PS Exp。"
+    },
     {
       "icon": "gamepad",
       "title": "Controller navigation in dialogs",
       "title_zh_CN": "弹窗手柄导航",
       "body": "Directional input follows the active dialog and moves between its controls. Use the controller to edit a username, pick a profile image or firmware avatar, and return from nested dialogs.",
       "body_zh_CN": "方向键在当前弹窗内按控件位置移动焦点。可用手柄编辑用户名、选择账户图片或固件头像，并从子弹窗返回。"
-    },
-    {
-      "icon": "gamepad",
-      "title": "Controller menus and game folders",
-      "title_zh_CN": "手柄菜单与游戏文件夹",
-      "body": "Use the controller menu button to open the selected user account's actions. In the tree game list, Left and the left shoulder buttons collapse a folder. Right and the right shoulder buttons expand it. A expands and B collapses a selected folder. Reopening a folder restores the previous row and scroll position until you move elsewhere.",
-      "body_zh_CN": "在用户账户列表选中一行后，可用手柄菜单键打开编辑和删除菜单。传统游戏列表中，左方向键和左肩键收起文件夹，右方向键和右肩键展开文件夹。选中文件夹时，A 展开，B 收起。原地重新展开可恢复上次选中的行和滚动位置。"
     },
     {
       "icon": "apps",
@@ -24,53 +24,88 @@
       "body_zh_CN": "主页一次刷新搜索结果，键盘打开时搜索栏保持在原位。键盘显示期间暂停封面的悬停效果。"
     },
     {
+      "icon": "globe",
+      "title": "Switch 2 online play through Nextendo",
+      "title_zh_CN": "通过 Nextendo 联机游玩 Switch 2 游戏",
+      "body": "Mario Kart World 1.8.0 now connects instead of hanging. The Legend of Zelda: Ocarina of Time 1.1.1 requires NextRupees permission. Reconnect your Nextendo account if Lichii asks. Nextendo is a community service, separate from Nintendo's online services. Online play uses normal game speed.",
+      "body_zh_CN": "《马力欧卡丁车 世界》1.8.0 现可连接 Nextendo。《塞尔达传说 时之笛》1.1.1 需要 NextRupees 权限。如有提示，请重新连接 Nextendo 账户。联机期间使用正常游戏速度。"
+    },
+    {
+      "icon": "download",
+      "title": "More Switch 2 mods in the Mod Store",
+      "title_zh_CN": "模组商店支持更多 Switch 2 游戏",
+      "body": "The GameBanana importer can recover missing Ocarina of Time and Pokémon Pokopia listings and recognizes mods marked for Kirby and the Forgotten Land's Switch 2 Edition. The live catalogue updates separately.",
+      "body_zh_CN": "GameBanana 导入器可恢复《时之笛》和《Pokémon Pokopia》缺失的条目，并识别标记为《星之卡比 探索发现》Switch 2 版的模组。在线目录独立更新。"
+    },
+    {
       "icon": "gamepad",
-      "title": "Kirby and the Forgotten Land",
-      "title_zh_CN": "《星之卡比 探索发现》启动修复",
-      "body": "The Nintendo Switch 2 Edition no longer crashes at launch on affected AMD GPUs. Garbled loading text is also fixed.",
-      "body_zh_CN": "修复 Nintendo Switch 2 版在部分 AMD 显卡上启动时崩溃的问题，以及加载文字显示错乱的问题。"
+      "title": "Splatoon 2, Splatoon 3, and Splatoon Raiders",
+      "title_zh_CN": "《斯普拉遁 2》《斯普拉遁 3》和 Splatoon Raiders",
+      "body": "Splatoon 2 and 3 run at 1x so scaling no longer inflates turf points or charges specials too fast. Saved resolution settings stay unchanged. Splatoon Raiders avoids a hang in automatic mode and reuses depth images on RADV.",
+      "body_zh_CN": "《斯普拉遁 2》和《斯普拉遁 3》运行时固定使用 1 倍分辨率，确保涂地得分和特殊武器计量正确，保存的分辨率设置继续保留。Splatoon Raiders 修复了自动模式下的卡死，并在 RADV 上复用深度图像。"
     },
     {
       "icon": "bug",
-      "title": "Graphics on older GeForce cards",
-      "title_zh_CN": "旧款 GeForce 显卡的画面修复",
-      "body": "Fixes corruption on NVIDIA GeForce GTX 10-series and older cards. Your shader cache rebuilds once after updating.",
-      "body_zh_CN": "修复 NVIDIA GeForce GTX 10 系列及更早型号显卡上的画面异常。更新后，着色器缓存会重建一次。"
-    },
-    {
-      "icon": "cpu",
-      "title": "Faster gameplay",
-      "title_zh_CN": "改善部分游戏的运行性能",
-      "body": "Ocarina of Time and Donkey Kong Bananza run faster in some scenes, and crowded scenes in Fire Emblem: Fortune's Weave can run more smoothly. Gains vary with your hardware and settings.",
-      "body_zh_CN": "《时之笛》和《咚奇刚 蕉力全开》在部分场景中运行更快，Fire Emblem: Fortune’s Weave 在单位密集的场景中也可能更流畅。实际改善幅度取决于硬件和设置。"
-    },
-    {
-      "icon": "clock",
-      "title": "Faster first-time shader compiles",
-      "title_zh_CN": "加快着色器首次编译",
-      "body": "Some large shaders compile faster when you first encounter them, reducing stalls in games such as Ocarina of Time.",
-      "body_zh_CN": "部分大型着色器的首次编译耗时缩短，减少了《时之笛》等游戏运行中的卡顿。"
+      "title": "Mario Kart World on macOS",
+      "title_zh_CN": "macOS 上的《马力欧卡丁车 世界》",
+      "body": "Fix a Metal crash when blending into integer targets. Large textures share one memory allowance and keep lower-detail levels when they cannot fit, addressing the nearly black terrain seen on Apple Silicon.",
+      "body_zh_CN": "修复向整数目标执行混合时的 Metal 崩溃。大型纹理共用内存限额，空间不足时优先保留低细节层级，以缓解 Apple Silicon 上地形接近全黑的问题。"
     },
     {
       "icon": "layers",
-      "title": "Safer NUP metadata edits",
-      "title_zh_CN": "编辑 NUP 元数据时保留构建 ID",
-      "body": "Changing an NUP's name, version, or icon no longer strips the Build IDs used to match patches and cheats.",
-      "body_zh_CN": "修改 NUP 的名称、版本或图标时，会保留用于匹配补丁和金手指的构建 ID。"
+      "title": "Ocarina of Time and Fast Fusion upscaling",
+      "title_zh_CN": "《时之笛》和 Fast Fusion 的超分辨率",
+      "body": "Ocarina of Time keeps its upscaling history during normal camera movement, handles smaller tonemaps in No Sharpening, and fixes DLSS banding in skies and haze. Fast Fusion uses the corrected race upscaler.",
+      "body_zh_CN": "《时之笛》在正常移动镜头时保留超分辨率历史，支持关闭锐化时使用较小的色调映射，并修复 DLSS 下天空和雾气的色带。Fast Fusion 的竞速画面使用修正后的超分辨率处理。"
     },
     {
       "icon": "gamepad",
-      "title": "More game graphics fixes",
-      "title_zh_CN": "游戏画面修复",
-      "body": "Restores correct colors in Xenoblade Chronicles 2's Switch 2 Edition. Mario Kart World avoids a crash from an oversized lightmap on some low-VRAM GPUs.",
-      "body_zh_CN": "恢复《异度神剑 2》Switch 2 版的正确色彩，并修复《马力欧卡丁车 世界》因超大光照贴图而在部分低显存显卡上崩溃的问题。"
+      "title": "Star Fox and Pokémon Pokopia",
+      "title_zh_CN": "Star Fox 和 Pokémon Pokopia",
+      "body": "Star Fox boots in HDR and the opening cutscenes no longer show a corrupted band. Pokémon Pokopia fixes flickering outdoor shadows with Extended Dynamic State disabled, and fixes a memory-write issue on macOS.",
+      "body_zh_CN": "Star Fox 支持在 HDR 下启动，修复了开场过场中的一条异常画面。Pokémon Pokopia 修复了关闭扩展动态状态时室外阴影闪烁，以及 macOS 上的内存写入问题。"
+    },
+    {
+      "icon": "gamepad",
+      "title": "Xenoblade Chronicles Switch 2 Editions",
+      "title_zh_CN": "《异度神剑》系列 Switch 2 版",
+      "body": "Correct the texture layout for affected title-screen art in Xenoblade Chronicles 2 and the colour-grading texture linked to cyan and magenta tiles in Definitive Edition.",
+      "body_zh_CN": "修正《异度神剑 2》标题画面的纹理布局，以及《异度神剑 终极版》中导致青色、品红色方块的色彩校正纹理。"
+    },
+    {
+      "icon": "gamepad",
+      "title": "Fire Emblem and Kirby Air Riders",
+      "title_zh_CN": "Fire Emblem: Fortune's Weave 和 Kirby Air Riders",
+      "body": "Keep scene textures intact when opening menus in Fire Emblem: Fortune's Weave and improve shader translation. Fix an NVIDIA GPU hang in Kirby Air Riders City Trial and two problems translating its compute shaders.",
+      "body_zh_CN": "修复 Fire Emblem: Fortune's Weave 打开菜单时的场景纹理损坏，并改进着色器翻译。修复 Kirby Air Riders 城市竞速模式在 NVIDIA GPU 上的卡死，以及两项计算着色器翻译问题。"
+    },
+    {
+      "icon": "gamepad",
+      "title": "More game fixes",
+      "title_zh_CN": "更多游戏修复",
+      "body": "Mario Tennis Fever can fall back to the built-in font instead of stalling at launch. Fix misplaced auroras in Orbitals, missing prompts in Shine Post: Be Your Idol!, and shader capture and temporary buffer cleanup in Yoshi and the Mysterious Book.",
+      "body_zh_CN": "《马力欧网球 热力全开》可回退到内置字体，避免启动卡住。修复 Orbitals 的极光错位、Shine Post: Be Your Idol! 缺失的提示，以及《耀西与不可思议的图鉴》的着色器捕获和临时缓冲区清理。"
+    },
+    {
+      "icon": "cpu",
+      "title": "Vulkan graphics and performance",
+      "title_zh_CN": "Vulkan 画面和性能",
+      "body": "Recover from more presentation failures and keep GPU buffers from wrapping onto data still in use. Fix 24-bit depth backing on AMD's proprietary driver. Apple Silicon avoids a slow MoltenVK driver cache, and supported four-core Linux systems give the GPU back thread a core of its own.",
+      "body_zh_CN": "可从更多呈现故障中恢复，防止 GPU 缓冲区覆盖仍在使用的数据，并修复 AMD 专有驱动上的 24 位深度缓冲问题。Apple Silicon 跳过较慢的 MoltenVK 驱动缓存。符合条件的四核 Linux 系统可为 GPU 后端线程单独分配核心。"
+    },
+    {
+      "icon": "clock",
+      "title": "Shader and boot fixes",
+      "title_zh_CN": "着色器和启动修复",
+      "body": "Shader warm-up no longer opens every loose RomFS file. Incomplete shader records can rebuild, some shader builds recover from low memory, and a failed guest memory allocation stops boot cleanly.",
+      "body_zh_CN": "预热着色器时不再逐个打开散装 RomFS 文件。可重新构建不完整的着色器记录，部分着色器编译遇到低内存时可以恢复。客户机内存分配失败时会安全中止启动。"
     },
     {
       "icon": "bug",
-      "title": "Album, HDR, and multiplayer fixes",
-      "title_zh_CN": "相册、HDR 和多人游戏修复",
-      "body": "Album screenshots show thumbnails again. Games get notified when HDR turns on, and multiplayer rooms can connect over Tailscale and WireGuard.",
-      "body_zh_CN": "相册截图恢复显示缩略图。启用 HDR 时，游戏会收到通知。多人房间支持通过 Tailscale 和 WireGuard 连接。"
+      "title": "Save errors and emulation stability",
+      "title_zh_CN": "存档错误和模拟稳定性",
+      "body": "Games see errors when buffered save writes fail at commit or a requested flush fails. This release also fixes GPU synchronization and shutdown races, audio resampling, ARM emulation, and launches handed off from the emulated HOME Menu.",
+      "body_zh_CN": "缓冲写入在提交时失败，或显式刷新失败时，游戏现在能收到错误。也修复了 GPU 同步与退出竞态、音频重采样、ARM 模拟，以及从模拟 HOME 菜单启动游戏的问题。"
     }
   ]
 }

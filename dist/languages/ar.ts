@@ -9714,13 +9714,13 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</sourc
         <translation>يحتوي على تعديلات اللعبة والتصحيحات والغش.</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="79"/>
-        <source>Decryption Keys were successfully installed</source>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="78"/>
+        <source>Decryption Keys were successfully installed.</source>
         <translation>تم تثبيت مفاتيح فك التشفير بنجاح</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="80"/>
-        <source>Unable to read key directory, aborting</source>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="79"/>
+        <source>Unable to read the key directory.</source>
         <translation>تعذر قراءة مجلد المفاتيح، جارٍ الإلغاء</translation>
     </message>
     <message>
@@ -9729,13 +9729,13 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</sourc
         <translation>فشل نسخ مفتاح واحد أو أكثر.</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="83"/>
-        <source>Verify your keys file has a .keys extension and try again.</source>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="82"/>
+        <source>Verify your key file has a .keys extension and try again.</source>
         <translation>وحاول مرة أخرى keys تأكد من أن ملف المفاتيح لديك يحتوي على امتداد</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="85"/>
-        <source>Decryption Keys failed to initialize. Check that your dumping tools are up to date and re-dump keys.</source>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="84"/>
+        <source>Decryption Keys failed to initialize. Update your dumping tools and dump the keys again.</source>
         <translation>تعذّر تهيئة مفاتيح فك التشفير. تأكد من تحديث أدوات التفريغ لديك، ثم أعد تفريغ المفاتيح.</translation>
     </message>
     <message>

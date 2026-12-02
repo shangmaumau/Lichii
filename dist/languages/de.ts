@@ -9712,13 +9712,13 @@ Die meisten Mods sind RomFS-Mods, während Patches (.pchtxt) in der Regel ExeFS-
         <translation>Enthält Spiel-Mods, Patches und Cheats.</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="79"/>
-        <source>Decryption Keys were successfully installed</source>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="78"/>
+        <source>Decryption Keys were successfully installed.</source>
         <translation>Entschlüsselungsschlüssel wurden erfolgreich installiert</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="80"/>
-        <source>Unable to read key directory, aborting</source>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="79"/>
+        <source>Unable to read the key directory.</source>
         <translation>Schlüsselverzeichnis kann nicht gelesen werden – Abbruch.</translation>
     </message>
     <message>
@@ -9727,13 +9727,13 @@ Die meisten Mods sind RomFS-Mods, während Patches (.pchtxt) in der Regel ExeFS-
         <translation>Ein oder mehrere Schlüssel konnten nicht kopiert werden.</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="83"/>
-        <source>Verify your keys file has a .keys extension and try again.</source>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="82"/>
+        <source>Verify your key file has a .keys extension and try again.</source>
         <translation>Überprüfe, ob deine Schlüsseldatei die Erweiterung .keys hat, und versuche es erneut.</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="85"/>
-        <source>Decryption Keys failed to initialize. Check that your dumping tools are up to date and re-dump keys.</source>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="84"/>
+        <source>Decryption Keys failed to initialize. Update your dumping tools and dump the keys again.</source>
         <translation>Die Entschlüsselungsschlüssel konnten nicht initialisiert werden. Überprüfe, ob deine Auslesewerkzeuge auf dem neuesten Stand sind, und lies die Schlüssel erneut aus.</translation>
     </message>
     <message>

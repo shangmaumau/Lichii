@@ -9717,13 +9717,13 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</sourc
         <translation>Содержит моды, патчи и читы для игр.</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="79"/>
-        <source>Decryption Keys were successfully installed</source>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="78"/>
+        <source>Decryption Keys were successfully installed.</source>
         <translation>Установка ключей дешифрования прошла успешно</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="80"/>
-        <source>Unable to read key directory, aborting</source>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="79"/>
+        <source>Unable to read the key directory.</source>
         <translation>Не удалось прочитать каталог ключей, операция прервана</translation>
     </message>
     <message>
@@ -9732,13 +9732,13 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</sourc
         <translation>Не удалось скопировать один или несколько ключей.</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="83"/>
-        <source>Verify your keys file has a .keys extension and try again.</source>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="82"/>
+        <source>Verify your key file has a .keys extension and try again.</source>
         <translation>Убедитесь, что файл ключей имеет расширение .keys, и попробуйте снова.</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="85"/>
-        <source>Decryption Keys failed to initialize. Check that your dumping tools are up to date and re-dump keys.</source>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="84"/>
+        <source>Decryption Keys failed to initialize. Update your dumping tools and dump the keys again.</source>
         <translation>Не удалось инициализировать ключи дешифровки. Проверьте, что ваши инструменты для дампа обновлены, и выполните дамп ключей заново.</translation>
     </message>
     <message>

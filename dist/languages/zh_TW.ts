@@ -2050,6 +2050,17 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
         <source>Carousel View</source>
         <translation>輪播檢視</translation>
     </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="397"/>
+        <source>Pins the emulator's GPU threads to dedicated physical CPU cores and keeps the emulated CPU cores off them.
+Can hurt performance on CPUs with few cores. On Linux, a CPU of 4 cores with 8 threads, such as the Steam Deck's, gives only the back GPU thread a core of its own. Skipped on other CPUs with fewer than 6 physical performance cores.
+On Linux, when GameMode 1.8 or later is in use it undoes this within seconds: turn off GameMode in the emulator's settings, or set both pin_cores=no and park_cores=no under [cpu] in gamemode.ini.
+Windows and Linux only. Takes effect when a game starts.</source>
+        <translation>將模擬器的 GPU 執行緒繫結至專用的實體 CPU 核心，模擬 CPU 核心不會使用這些實體核心。
+核心較少的 CPU 可能會因此變慢。在 Linux 上，配備 4 核心 8 執行緒 CPU 的系統（如 Steam Deck）只會為 GPU 後端執行緒分配獨立核心。其他不足 6 個實體效能核心的 CPU 會略過此設定。
+Linux 上的 GameMode 1.8 或更新版本會在數秒內撤銷繫結。請在模擬器設定中關閉 GameMode，或在 gamemode.ini 的 [cpu] 區段中同時設定 pin_cores=no 和 park_cores=no。
+僅適用於 Windows 和 Linux，於遊戲啟動時生效。</translation>
+    </message>
 </context>
 <context>
     <name>ConfigureApplets</name>
@@ -3174,6 +3185,11 @@ Would you like to delete the old save data?</source>
         <location filename="../../src/lichii/configuration/configure_graphics.cpp" line="397"/>
         <source>VSync On</source>
         <translation>垂直同步開</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_graphics.cpp" line="239"/>
+        <source>Resolution: Locked to 1x so turf points and the special gauge count correctly.</source>
+        <translation>解析度鎖定為 1 倍，確保塗地得分和特殊武器計量正確。</translation>
     </message>
 </context>
 <context>
@@ -4539,6 +4555,11 @@ Current values are %1% and %2% respectively.</source>
         <location filename="../../src/lichii/configuration/configure_network.ui" line="41"/>
         <source>Enable Airplane Mode</source>
         <translation type="unfinished"/>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_network.cpp" line="214"/>
+        <source>Uses normal game speed. Stop the game to change this setting.</source>
+        <translation>連線遊玩時使用正常遊戲速度。停止遊戲後即可變更此設定。</translation>
     </message>
 </context>
 <context>
@@ -9758,14 +9779,14 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</sourc
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="79"/>
-        <source>Decryption Keys were successfully installed</source>
-        <translation type="unfinished"/>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="78"/>
+        <source>Decryption Keys were successfully installed.</source>
+        <translation>解密金鑰已安裝。</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="80"/>
-        <source>Unable to read key directory, aborting</source>
-        <translation type="unfinished"/>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="79"/>
+        <source>Unable to read the key directory.</source>
+        <translation>無法讀取金鑰資料夾。</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/qt_string_lookup.h" line="81"/>
@@ -9773,14 +9794,14 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</sourc
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="83"/>
-        <source>Verify your keys file has a .keys extension and try again.</source>
-        <translation type="unfinished"/>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="82"/>
+        <source>Verify your key file has a .keys extension and try again.</source>
+        <translation>請確認金鑰檔案的副檔名為 .keys，然後再試一次。</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="85"/>
-        <source>Decryption Keys failed to initialize. Check that your dumping tools are up to date and re-dump keys.</source>
-        <translation type="unfinished"/>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="84"/>
+        <source>Decryption Keys failed to initialize. Update your dumping tools and dump the keys again.</source>
+        <translation>無法初始化解密金鑰。請更新擷取工具，然後重新擷取金鑰。</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/qt_string_lookup.h" line="91"/>
@@ -10139,6 +10160,11 @@ Please try again or contact the developer of the software.</source>
 %1
 
 %2</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/applets/qt_error.cpp" line="36"/>
+        <source>Error Code: %1-%2</source>
+        <translation>錯誤代碼：%1-%2</translation>
     </message>
 </context>
 <context>

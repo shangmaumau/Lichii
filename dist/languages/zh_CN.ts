@@ -2207,13 +2207,15 @@ Optical Flow Interpolation is built in. LSFG requires Lossless.dll in the user d
 光流插帧是内置的。LSFG 需要在用户目录的 lossless 文件夹里放 Lossless.dll。</translation>
     </message>
     <message>
-        <location line="+4"/>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="397"/>
         <source>Pins the emulator's GPU threads to dedicated physical CPU cores and keeps the emulated CPU cores off them.
-Can hurt performance on CPUs with few cores. Skipped on CPUs with fewer than 6 physical performance cores.
+Can hurt performance on CPUs with few cores. On Linux, a CPU of 4 cores with 8 threads, such as the Steam Deck's, gives only the back GPU thread a core of its own. Skipped on other CPUs with fewer than 6 physical performance cores.
+On Linux, when GameMode 1.8 or later is in use it undoes this within seconds: turn off GameMode in the emulator's settings, or set both pin_cores=no and park_cores=no under [cpu] in gamemode.ini.
 Windows and Linux only. Takes effect when a game starts.</source>
-        <translation>把模拟器的 GPU 线程固定到专用的物理 CPU 核心，并让模拟的 CPU 核心避开这些核心。
-在核心较少的 CPU 上可能反而降低性能。物理性能核少于 6 个的 CPU 会跳过。
-仅限 Windows 与 Linux。游戏启动时生效。</translation>
+        <translation>将模拟器的 GPU 线程绑定到专用物理 CPU 核心，模拟 CPU 核心不会使用这些物理核心。
+核心较少的 CPU 可能会因此变慢。在 Linux 上，配有 4 核 8 线程 CPU 的系统（如 Steam Deck）只为 GPU 后端线程分配独立核心。其他不足 6 个物理性能核心的 CPU 会跳过此设置。
+Linux 上的 GameMode 1.8 或更新版本会在几秒内撤销绑定。请在模拟器设置中关闭 GameMode，或在 gamemode.ini 的 [cpu] 段中同时设置 pin_cores=no 和 park_cores=no。
+仅适用于 Windows 和 Linux，在游戏启动时生效。</translation>
     </message>
     <message>
         <location line="+4"/>
@@ -3867,6 +3869,11 @@ Would you like to delete the old save data?</source>
         <source> Hz</source>
         <comment>Frame rate limit (e.g. 120 Hz)</comment>
         <translation> Hz</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_graphics.cpp" line="239"/>
+        <source>Resolution: Locked to 1x so turf points and the special gauge count correctly.</source>
+        <translation>分辨率固定为 1 倍，确保涂地得分和特殊武器计量正确。</translation>
     </message>
 </context>
 <context>
@@ -5576,6 +5583,11 @@ Current values are %1% and %2% respectively.</source>
         <location line="+4"/>
         <source>nextendo.network refused the request (HTTP %1).</source>
         <translation>nextendo.network 拒绝了该请求（HTTP %1）。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_network.cpp" line="214"/>
+        <source>Uses normal game speed. Stop the game to change this setting.</source>
+        <translation>联机时使用正常游戏速度。停止游戏后可更改此设置。</translation>
     </message>
 </context>
 <context>
@@ -12012,14 +12024,14 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</sourc
         <translation>包含游戏 mod、补丁以及作弊。</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="79"/>
-        <source>Decryption Keys were successfully installed</source>
-        <translation>已成功安装解密密钥</translation>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="78"/>
+        <source>Decryption Keys were successfully installed.</source>
+        <translation>解密密钥已安装。</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="80"/>
-        <source>Unable to read key directory, aborting</source>
-        <translation>无法读取密钥目录,正在放弃</translation>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="79"/>
+        <source>Unable to read the key directory.</source>
+        <translation>无法读取密钥目录。</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/qt_string_lookup.h" line="81"/>
@@ -12027,14 +12039,14 @@ Most mods are RomFS mods, but patches (.pchtxt) are typically ExeFS mods.</sourc
         <translation>一个或多个密钥复制失败。</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="83"/>
-        <source>Verify your keys file has a .keys extension and try again.</source>
-        <translation>请确保密钥文件具有 .keys 的扩展名后重试。</translation>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="82"/>
+        <source>Verify your key file has a .keys extension and try again.</source>
+        <translation>请确认密钥文件的扩展名为 .keys，然后重试。</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="85"/>
-        <source>Decryption Keys failed to initialize. Check that your dumping tools are up to date and re-dump keys.</source>
-        <translation>密钥初始化失败。请检查您的转储工具是否为最新版本并重新转储密钥。</translation>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="84"/>
+        <source>Decryption Keys failed to initialize. Update your dumping tools and dump the keys again.</source>
+        <translation>无法初始化解密密钥。请更新导出工具，然后重新导出密钥。</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/qt_string_lookup.h" line="91"/>
@@ -12423,6 +12435,11 @@ Please try again or contact the developer of the software.</source>
 %1
 
 %2</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/applets/qt_error.cpp" line="36"/>
+        <source>Error Code: %1-%2</source>
+        <translation>错误代码：%1-%2</translation>
     </message>
 </context>
 <context>

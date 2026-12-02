@@ -107,6 +107,7 @@
 #include <QInputDialog>
 #include <QMimeData>
 #include <QPalette>
+#include <QPointer>
 #include <QProgressDialog>
 #include <QScreen>
 #include <QSet>
@@ -368,6 +369,7 @@ __declspec(dllexport) int AmdPowerXpressRequestHighPerformance = 1;
 
 constexpr int default_mouse_hide_timeout = 2500;
 constexpr int default_input_update_timeout = 1;
+constexpr int idle_input_update_timeout = 16;
 constexpr int EmuThreadStopTimeoutMs = 10'000;
 // A teardown that keeps making progress (Common::ShutdownProgress) is waited for this long at
 // most before Lichii gives up on it and exits.
@@ -665,7 +667,7 @@ MainWindow::MainWindow(bool has_broken_vulkan)
     connect(&mouse_hide_timer, &QTimer::timeout, this, &MainWindow::HideMouseCursor);
     connect(ui->menubar, &QMenuBar::hovered, this, &MainWindow::ShowMouseCursor);
 
-    update_input_timer.setInterval(default_input_update_timeout);
+    update_input_timer.setInterval(idle_input_update_timeout);
     connect(&update_input_timer, &QTimer::timeout, this, &MainWindow::UpdateInputDrivers);
     update_input_timer.start();
 
@@ -1691,7 +1693,7 @@ void MainWindow::InitializeHotkeys() {
     connect_shortcut(QStringLiteral("Audio Volume Up"), &MainWindow::OnIncreaseVolume);
 
     connect_shortcut(QStringLiteral("Toggle Framerate Limit"), [this] {
-        if (!emulation_running) {
+        if (!emulation_running || Settings::OnlineSpeedLocked()) {
             return;
         }
         RememberSpeedLimitBeforeHotkey();
@@ -1700,7 +1702,7 @@ void MainWindow::InitializeHotkeys() {
     });
 
     connect_shortcut(QStringLiteral("Toggle Turbo Speed"), [this] {
-        if (!emulation_running) {
+        if (!emulation_running || Settings::OnlineSpeedLocked()) {
             return;
         }
         RememberSpeedLimitBeforeHotkey();
@@ -1709,7 +1711,7 @@ void MainWindow::InitializeHotkeys() {
     });
 
     connect_shortcut(QStringLiteral("Toggle Slow Speed"), [this] {
-        if (!emulation_running) {
+        if (!emulation_running || Settings::OnlineSpeedLocked()) {
             return;
         }
         RememberSpeedLimitBeforeHotkey();
@@ -2558,7 +2560,18 @@ void MainWindow::CompleteBootGame(const QString& filename,
     speed_limit_before_hotkeys.reset();
     Settings::LogSettings();
 
-    if (UISettings::values.select_user_on_boot && !user_flag_cmd_line) {
+    if (!params.preselected_user_parameters.empty()) {
+        const auto uid = Service::AM::ReadPreselectedUser(params.preselected_user_parameters.back());
+        const auto index = uid ? Service::Account::ProfileManager{}.GetUserIndex(*uid)
+                               : std::nullopt;
+        if (index) {
+            Settings::values.current_user = static_cast<s32>(*index);
+        } else {
+            params.preselected_user_parameters.clear();
+        }
+    }
+    if (UISettings::values.select_user_on_boot && !user_flag_cmd_line &&
+        params.preselected_user_parameters.empty()) {
         const Core::Frontend::ProfileSelectParameters parameters{
             .mode = Service::AM::Frontend::UiMode::UserSelector,
             .invalid_uid_list = {},
@@ -2737,11 +2750,21 @@ void MainWindow::CompleteBootGame(const QString& filename,
     QtCommon::system->RegisterExecuteProgramCallback(
         [this](std::size_t program_index_) { render_window->ExecuteProgram(program_index_); });
 
-    QtCommon::system->RegisterLaunchInNewSessionCallback([this](u64 program_id) {
-        QMetaObject::invokeMethod(
-            this, [this, program_id] { OnLaunchInNewSession(program_id); },
-            Qt::QueuedConnection);
-    });
+    QtCommon::system->RegisterLaunchInNewSessionCallback(
+        [this, source = QPointer{QtCommon::emu_thread.get()}](Core::System::NewSessionLaunch launch) {
+            QMetaObject::invokeMethod(
+                this,
+                [this, source, launch = std::move(launch)]() mutable {
+                    if (source && source.data() == QtCommon::emu_thread.get()) {
+                        if (!OnLaunchInNewSession(launch.program_id,
+                                                  std::move(launch.preselected_user_parameters)) &&
+                            launch.on_rejected) {
+                            launch.on_rejected();
+                        }
+                    }
+                },
+                Qt::QueuedConnection);
+        });
 
     QtCommon::system->RegisterExitCallback([this] {
         QtCommon::emu_thread->ForceStop();
@@ -2847,6 +2870,7 @@ void MainWindow::CompleteBootGame(const QString& filename,
     loading_screen->Prepare(QtCommon::system->GetAppLoader(), match_loading_transition);
     const bool single_window = ui->action_Single_Window_Mode->isChecked();
     emulation_running = true;
+    update_input_timer.setInterval(default_input_update_timeout);
     if (!return_to_library_during_boot && !close_pending) {
         if (single_window) {
             game_list->hide();
@@ -3101,6 +3125,7 @@ void MainWindow::OnEmulationStopped() {
     }
 
     emulation_running = false;
+    update_input_timer.setInterval(idle_input_update_timeout);
     awaiting_first_game_frame = false;
     const bool returning_from_game = !game_suspended_to_library &&
                                      (render_window->isVisible() || loading_screen->isVisible());
@@ -4231,20 +4256,20 @@ void MainWindow::OnExecuteProgram(std::size_t program_index) {
     BootGame(filename, params);
 }
 
-void MainWindow::OnLaunchInNewSession(u64 program_id) {
+bool MainWindow::OnLaunchInNewSession(u64 program_id, std::vector<std::vector<u8>> parameters) {
     // A request queued while its session stops would run inside ShutdownGame's event loop and boot
     // under the outer shutdown, which then takes the new session's thread for a stuck one.
     if (!emulation_running || QtCommon::system->IsShuttingDown()) {
         LOG_WARNING(Frontend, "Dropping HOME Menu launch of {:016X}: its session is stopping",
                     program_id);
-        return;
+        return false;
     }
     QString filename;
     if (const auto path = Service::NS::GetGameListApplicationPath(*QtCommon::system, program_id)) {
         if (!Service::NS::OpenGameListApplication(*QtCommon::system, *path, program_id)) {
             LOG_WARNING(Frontend, "No matching program for HOME Menu application {:016X} in {}",
                         program_id, *path);
-            return;
+            return false;
         }
         filename = QString::fromStdString(*path);
     } else {
@@ -4267,7 +4292,7 @@ void MainWindow::OnLaunchInNewSession(u64 program_id) {
 
     if (filename.isEmpty()) {
         LOG_WARNING(Frontend, "No launch path for HOME Menu application {:016X}", program_id);
-        return;
+        return false;
     }
     LOG_INFO(Frontend, "HOME Menu launch of {:016X} in a new session from {}", program_id,
              filename.toStdString());
@@ -4275,7 +4300,9 @@ void MainWindow::OnLaunchInNewSession(u64 program_id) {
 
     auto params = ApplicationAppletParameters();
     params.program_id = program_id;
-    BootGame(filename, params);
+    params.preselected_user_parameters = std::move(parameters);
+    BootGame(filename, std::move(params));
+    return true;
 }
 
 void MainWindow::OnExit() {
@@ -6379,7 +6406,7 @@ void MainWindow::UpdateStatusBar() {
     res_scale_label->setText(
         tr("Scale: %1x", "%1 is the resolution scaling factor").arg(res_scale));
 
-    if (Settings::values.use_speed_limit.GetValue()) {
+    if (Settings::SpeedLimitEnabled()) {
         emu_speed_label->setText(tr("Speed: %1% / %2%")
                                      .arg(results.emulation_speed * 100.0, 0, 'f', 0)
                                      .arg(Settings::SpeedLimit()));
@@ -6754,7 +6781,9 @@ void MainWindow::SetFirmwareVersion() {
 }
 
 void MainWindow::SetFPSSuffix() {
-    switch (Settings::values.current_speed_mode.GetValue()) {
+    const auto mode = Settings::OnlineSpeedLocked() ? Settings::SpeedMode::Standard
+                                                    : Settings::values.current_speed_mode.GetValue();
+    switch (mode) {
     case Settings::SpeedMode::Slow:
         m_fpsSuffix = tr("Slow");
         break;
@@ -6762,8 +6791,7 @@ void MainWindow::SetFPSSuffix() {
         m_fpsSuffix = tr("Turbo");
         break;
     case Settings::SpeedMode::Standard:
-        const bool limited = Settings::values.use_speed_limit.GetValue();
-        m_fpsSuffix = limited ? QString{} : tr("Unlocked");
+        m_fpsSuffix = Settings::SpeedLimitEnabled() ? QString{} : tr("Unlocked");
         break;
     }
 }

@@ -2221,15 +2221,6 @@ Completo marca todo el enlace (hasta 8 MiB), el comportamiento original: puede r
         <translation>Fijar los hilos de la GPU a sus propios núcleos</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="302"/>
-        <source>Pins the emulator&apos;s GPU threads to dedicated physical CPU cores and keeps the emulated CPU cores off them.
-Can hurt performance on CPUs with few cores. Skipped on CPUs with fewer than 6 physical performance cores.
-Windows and Linux only. Takes effect when a game starts.</source>
-        <translation>Fija los hilos de GPU del emulador a núcleos físicos de CPU dedicados y mantiene fuera de ellos a los núcleos de la CPU emulada.
-Puede empeorar el rendimiento en CPUs con pocos núcleos. Se omite en CPUs con menos de 6 núcleos físicos de rendimiento.
-Solo Windows y Linux. Se aplica al iniciar un juego.</translation>
-    </message>
-    <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="312"/>
         <source>Precache shaders before game start:</source>
         <translation>Precompilar sombreadores antes de iniciar el juego:</translation>
@@ -10539,13 +10530,13 @@ Asegúrate de que el directorio de datos de la aplicación tenga permisos de esc
         <translation>Contiene mods del juego, parches y trucos.</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="79"/>
-        <source>Decryption Keys were successfully installed</source>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="78"/>
+        <source>Decryption Keys were successfully installed.</source>
         <translation>Las llaves de cifrado se instalaron exitosamente.</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="80"/>
-        <source>Unable to read key directory, aborting</source>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="79"/>
+        <source>Unable to read the key directory.</source>
         <translation>No se pudo leer el directorio de claves. Operación cancelada.</translation>
     </message>
     <message>
@@ -10554,13 +10545,13 @@ Asegúrate de que el directorio de datos de la aplicación tenga permisos de esc
         <translation>No se pudieron copiar una o más llaves.</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="83"/>
-        <source>Verify your keys file has a .keys extension and try again.</source>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="82"/>
+        <source>Verify your key file has a .keys extension and try again.</source>
         <translation>Verifica que tu archivo de llaves tenga la extensión .keys e inténtalo nuevamente.</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/qt_string_lookup.h" line="85"/>
-        <source>Decryption Keys failed to initialize. Check that your dumping tools are up to date and re-dump keys.</source>
+        <location filename="../../src/qt_common/qt_string_lookup.h" line="84"/>
+        <source>Decryption Keys failed to initialize. Update your dumping tools and dump the keys again.</source>
         <translation>No se pudieron inicializar las claves de descifrado.
 Verifica que tus herramientas de extracción estén actualizadas y vuelve a extraer las claves.</translation>
     </message>
