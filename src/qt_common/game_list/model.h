@@ -91,6 +91,7 @@ private:
     void RestoreSnapshot(QVector<UISettings::GameDir>& game_dirs);
     void SaveSnapshot();
     void ShowDirectories(std::vector<std::unique_ptr<GameListDir>> directories);
+    void NameSharedLibraryFolders();
 
     bool m_flat = false;
     bool scan_enabled = true;

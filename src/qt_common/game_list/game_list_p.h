@@ -53,7 +53,7 @@ inline constexpr qreal GameIconCornerRatio = 0.055;
 inline constexpr u32 HomeCoverSize = 160;
 
 static bool IsLichiiTheme() {
-    return UISettings::values.theme == "lichii";
+    return UISettings::IsLichiiTheme();
 }
 
 static QPixmap GetDefaultIcon(u32 size, bool show_glyph = IsLichiiTheme()) {
@@ -167,6 +167,10 @@ public:
     static constexpr int SuspendedRole = SortRole + 8;
     static constexpr int PackagedCoverSizeRole = SortRole + 9;
     static constexpr int CustomCoverRole = SortRole + 10;
+    static constexpr int LastPlayedRole = SortRole + 11;
+    static constexpr int LibraryFolderRole = SortRole + 12;
+    static constexpr int LibraryFolderNameRole = SortRole + 13;
+    static constexpr int Switch2Role = SortRole + 14;
 
     static bool CanUseStoreArtwork(u64 program_id, const QString& file_type) {
         const auto generation = program_id >> 56;
@@ -276,6 +280,7 @@ public:
             case Settings::GameListMode::CarouselView:
             case Settings::GameListMode::HomeView:
             case Settings::GameListMode::ShowcaseView:
+            case Settings::GameListMode::SpotlightView:
                 return row1;
             default:
                 break;

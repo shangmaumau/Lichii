@@ -2,6 +2,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
+#include <map>
+#include <set>
 #include <utility>
 #include <QDataStream>
 #include <QDir>
@@ -349,9 +351,12 @@ void GameListModel::ShowDirectories(std::vector<std::unique_ptr<GameListDir>> di
             while (folder->hasChildren()) {
                 auto row = folder->takeRow(0);
                 row.front()->setData(i, GameListItemPath::DirectoryRole);
+                row.front()->setData(folder->data(Qt::DisplayRole),
+                                     GameListItemPath::LibraryFolderRole);
                 invisibleRootItem()->appendRow(row);
             }
         }
+        NameSharedLibraryFolders();
         return;
     }
     invisibleRootItem()->appendRow(new GameListFavorites());
@@ -361,6 +366,72 @@ void GameListModel::ShowDirectories(std::vector<std::unique_ptr<GameListDir>> di
     invisibleRootItem()->appendRow(new GameListAddDir());
     for (const auto id : std::as_const(UISettings::values.favorited_ids)) {
         AddFavorite(id);
+    }
+}
+
+void GameListModel::NameSharedLibraryFolders() {
+    std::map<QString, QString> names;
+    for (const auto& dir : flat_directories) {
+        const QString folder = dir->data(Qt::DisplayRole).toString();
+        QString name;
+        switch (static_cast<GameListItemType>(dir->type())) {
+        case GameListItemType::SdmcDir:
+            name = tr("SD card");
+            break;
+        case GameListItemType::UserNandDir:
+            name = tr("NAND");
+            break;
+        case GameListItemType::SysNandDir:
+            name = tr("System");
+            break;
+        default:
+            name = QDir(folder).dirName();
+            break;
+        }
+        names.emplace(folder, name.isEmpty() ? QDir::toNativeSeparators(folder) : name);
+    }
+
+    // The same program in two folders, or the same title for homebrew without a program id.
+    const auto game_key = [](const QStandardItem* game) {
+        const u64 program_id = game->data(GameListItemPath::ProgramIdRole).toULongLong();
+        return program_id != 0
+                   ? QString::number(program_id, 16)
+                   : QStringLiteral("title:") +
+                         game->data(GameListItemPath::TitleRole).toString().toCaseFolded();
+    };
+    std::map<QString, std::set<QString>> folders_by_game;
+    for (int row = 0; row < rowCount(); ++row) {
+        const QStandardItem* game = item(row, COLUMN_NAME);
+        folders_by_game[game_key(game)].insert(
+            game->data(GameListItemPath::LibraryFolderRole).toString());
+    }
+
+    // Two folders with the same name, such as two "Games" folders, also show their parent.
+    std::map<QString, std::set<QString>> folders_by_name;
+    for (const auto& [game, folders] : folders_by_game) {
+        if (folders.size() > 1) {
+            for (const QString& folder : folders) {
+                folders_by_name[names[folder]].insert(folder);
+            }
+        }
+    }
+    for (const auto& [name, folders] : folders_by_name) {
+        if (folders.size() > 1) {
+            for (const QString& folder : folders) {
+                const QString parent = QFileInfo(QDir::cleanPath(folder)).dir().dirName();
+                if (!parent.isEmpty() && parent != QStringLiteral(".")) {
+                    names[folder] = parent + QDir::separator() + name;
+                }
+            }
+        }
+    }
+
+    for (int row = 0; row < rowCount(); ++row) {
+        QStandardItem* game = item(row, COLUMN_NAME);
+        const QString label = folders_by_game[game_key(game)].size() > 1
+                                  ? names[game->data(GameListItemPath::LibraryFolderRole).toString()]
+                                  : QString{};
+        game->setData(label, GameListItemPath::LibraryFolderNameRole);
     }
 }
 

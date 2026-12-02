@@ -563,6 +563,10 @@ std::unique_ptr<TranslationMap> InitializeTranslations(QObject* parent) {
     INSERT(UISettings, check_for_updates, tr("Check for updates"),
            tr("Whether or not to check for updates upon startup."));
 
+    INSERT(UISettings, system_title_bar, tr("Use system title bar"),
+           tr("Lets the window manager draw the title bar and window controls. Applies after a "
+              "restart."));
+
     // Linux
     INSERT(UISettings, enable_gamemode, tr("Enable Gamemode"), QString());
 #ifdef __unix__
@@ -976,6 +980,7 @@ std::unique_ptr<ComboboxTranslationMap> ComboboxEnumeration(QObject* parent) {
                               PAIR(GameListMode, CarouselView, tr("Carousel View")),
                               PAIR(GameListMode, HomeView, QStringLiteral("Switch Exp")),
                               PAIR(GameListMode, ShowcaseView, QStringLiteral("PS Exp")),
+                              PAIR(GameListMode, SpotlightView, tr("New Design")),
                           }});
 
 #undef PAIR

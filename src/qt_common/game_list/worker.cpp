@@ -344,6 +344,7 @@ QList<QStandardItem*> MakeGameListEntry(const std::string& path, const std::stri
         program_id, play_time, patch_versions);
     game->setData(packaged_side, GameListItemPath::PackagedCoverSizeRole);
     game->setData(!custom_artwork.empty(), GameListItemPath::CustomCoverRole);
+    game->setData(loader.ReadSwitch2ProgramId(program_id).has_value(), GameListItemPath::Switch2Role);
     if (loader.ReadDeveloper(publisher) == Loader::ResultStatus::Success) {
         game->setData(QString::fromStdString(publisher).trimmed(), GameListItemPath::PublisherRole);
     }

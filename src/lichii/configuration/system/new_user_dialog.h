@@ -66,6 +66,7 @@ public slots:
     void dispatchUser();
 
 signals:
+    void deleteRequested();
     void isDefaultAvatarChanged(bool isDefaultAvatar);
     void userAdded(User user);
 };

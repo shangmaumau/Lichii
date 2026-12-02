@@ -34,7 +34,6 @@ add_executable(lichii
     Info.plist
     about_dialog.cpp
     about_dialog.h
-    aboutdialog.ui
     compatibility_report.cpp
     compatibility_report.h
     applets/qt_amiibo_settings.cpp
@@ -189,8 +188,12 @@ add_executable(lichii
     game/iidb_client.cpp game/iidb_client.h
     game/game_list.cpp game/game_list.h
     game/game_list_suspended_game.cpp
+    game/game_list_spotlight.cpp
+    game/spotlight_card.h game/spotlight_card.cpp
+    game/folder_badge.h game/folder_badge.cpp
     game/game_grid.cpp game/game_grid.h
     game/game_home.cpp game/game_home.h
+    game/library_pages.cpp game/library_pages.h
     game/game_showcase_details.cpp game/game_showcase_details.h
     game/home_store_artwork.cpp game/home_store_artwork.h
     game/library_artwork.cpp game/library_artwork.h
@@ -205,7 +208,6 @@ add_executable(lichii
     install_dialog.h
     loading_screen.cpp
     loading_screen.h
-    loading_screen.ui
 
     main.cpp
     nx2_switches.h
@@ -291,17 +293,41 @@ add_executable(lichii
     migration_worker.h migration_worker.cpp
     libqt_common.h libqt_common.cpp
 
-    deps_dialog.cpp deps_dialog.h deps_dialog.ui
+    deps_dialog.cpp deps_dialog.h
 
-    data_dialog.h data_dialog.cpp data_dialog.ui
-    data_widget.ui
-    ryujinx_dialog.h ryujinx_dialog.cpp ryujinx_dialog.ui
+    spotlight/confirm.cpp spotlight/confirm.h
+    spotlight/dialog.cpp spotlight/dialog.h
+    spotlight/fullscreen_hint.cpp spotlight/fullscreen_hint.h
+    spotlight/hero.cpp spotlight/hero.h
+    spotlight/hero_art.cpp spotlight/hero_art.h
+    spotlight/ingame_bar.cpp spotlight/ingame_bar.h
+    spotlight/ingame_menu.cpp spotlight/ingame_menu.h
+    spotlight/launcher.cpp spotlight/launcher.h
+    spotlight/library_header.cpp spotlight/library_header.h
+    spotlight/menu.cpp spotlight/menu.h
+    spotlight/nextendo_live.cpp spotlight/nextendo_live.h
+    spotlight/notice.cpp spotlight/notice.h
+    spotlight/search_field.cpp spotlight/search_field.h
+    spotlight/settings_get_started.cpp spotlight/settings_get_started.h
+    spotlight/settings_page.cpp spotlight/settings_page.h
+    spotlight/shader_chip.cpp spotlight/shader_chip.h
+    spotlight/startup_prompt.cpp spotlight/startup_prompt.h
+    spotlight/stopping_overlay.cpp spotlight/stopping_overlay.h
+    spotlight/style.cpp spotlight/style.h
+    spotlight/theme.cpp spotlight/theme.h
+    spotlight/top_bar.cpp spotlight/top_bar.h
+    spotlight/widgets.cpp spotlight/widgets.h
+
+    data_dialog.h data_dialog.cpp
+    ryujinx_dialog.h ryujinx_dialog.cpp
     main_window.h main_window.cpp main.ui
+    main_window_chrome.cpp
     main_window_game_library.cpp
+    main_window_game_runtime.cpp
 
     configuration/system/new_user_dialog.h configuration/system/new_user_dialog.cpp configuration/system/new_user_dialog.ui
     configuration/system/profile_avatar_dialog.h configuration/system/profile_avatar_dialog.cpp
-    configuration/addon/mod_select_dialog.h configuration/addon/mod_select_dialog.cpp configuration/addon/mod_select_dialog.ui
+    configuration/addon/mod_select_dialog.h configuration/addon/mod_select_dialog.cpp
 
     render/performance_overlay.h render/performance_overlay.cpp
     updater/update_dialog.h updater/update_dialog.cpp updater/update_dialog.ui

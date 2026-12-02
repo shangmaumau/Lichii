@@ -85,7 +85,7 @@ bool MenuUsesDarkIcons() {
 
 QIcon MenuIcon(const char* name) {
 #ifndef Q_OS_MACOS
-    if (UISettings::values.theme != "lichii") {
+    if (!UISettings::IsLichiiTheme()) {
         return {};
     }
 #endif
@@ -94,7 +94,7 @@ QIcon MenuIcon(const char* name) {
 }
 
 QIcon WidgetIcon(const char* name) {
-    if (UISettings::values.theme != "lichii") {
+    if (!UISettings::IsLichiiTheme()) {
         return {};
     }
 
@@ -102,12 +102,17 @@ QIcon WidgetIcon(const char* name) {
 }
 
 QPixmap ThemePixmap(const char* name, const QSize& logical_size, qreal dpr) {
-    if (UISettings::values.theme != "lichii") {
+    if (!UISettings::IsLichiiTheme()) {
         return {};
     }
 
     QPixmap source = QtCommon::LoadPixmapForDpr(
         QStringLiteral(":/lichii/icons/%1@2x.png").arg(QLatin1String(name)), dpr);
+    if (!UISettings::IsDarkTheme()) {
+        const auto light = QtCommon::LoadPixmapForDpr(
+            QStringLiteral(":/lichii/icons/%1_light@2x.png").arg(QLatin1String(name)), dpr);
+        source = light.isNull() ? TintedPixmap(source, QColor(0x1d, 0x1d, 0x1f)) : light;
+    }
     if (source.isNull() || logical_size.isEmpty()) {
         return source;
     }

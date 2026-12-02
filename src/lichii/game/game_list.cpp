@@ -9,6 +9,7 @@
 #include <functional>
 #include <utility>
 
+#include <QLineEdit>
 #include <QAbstractItemView>
 #include <QApplication>
 #include <QDir>
@@ -217,7 +218,10 @@ GameList::GameList(FileSys::VirtualFilesystem vfs_, FileSys::ManualContentProvid
 
     // The grid and the carousel report theirs from OnTextChanged.
     connect(tree_view, &GameTree::FilterResultReady, search_field,
-            [this](int visible, int total) { search_field->setFilterResult(visible, total); });
+            [this](int visible, int total) {
+                spotlight_count = visible;
+                search_field->setFilterResult(visible, total);
+            });
     for (auto* home : {classic_home, showcase_home}) {
         connect(home, &GameHome::FilterResultReady, search_field,
                 [this, home](int visible, int total) {
@@ -263,6 +267,7 @@ void GameList::resizeEvent(QResizeEvent* event) {
 void GameList::SetupViews() {
     tree_view = new GameTree(this);
     grid_view = new GameGrid(this);
+    connect(grid_view, &GameGrid::PlayRequested, this, &GameList::ValidateEntry);
     carousel_view = new GameCarousel(this);
     classic_home = new GameHome(item_model, system, play_time_manager, *library_artwork, this);
     showcase_home = new GameHome(item_model, system, play_time_manager, *library_artwork, this,
@@ -273,6 +278,10 @@ void GameList::SetupViews() {
     tree_view->SetModel(item_model);
     grid_view->SetModel(item_model);
     carousel_view->SetModel(item_model);
+    for (auto* view : std::array<QAbstractItemView*, 2>{tree_view, grid_view}) {
+        connect(view->selectionModel(), &QItemSelectionModel::currentChanged, this,
+                &GameList::UpdateSpotlightSelection);
+    }
     for (auto* page :
          std::array<QWidget*, 5>{tree_view, grid_view, carousel_view, classic_home, showcase_home}) {
         page->hide();
@@ -315,10 +324,18 @@ bool GameList::IsEntryHidden(const QModelIndex& index) const {
 }
 
 void GameList::ClearFilter() {
-    search_field->clear();
+    if (spotlight_active && spotlight_search) {
+        spotlight_search->clear();
+    } else {
+        search_field->clear();
+    }
 }
 
 void GameList::SetFilterFocus() {
+    if (spotlight_active && spotlight_search && spotlight_search->isVisible()) {
+        spotlight_search->setFocus(Qt::ShortcutFocusReason);
+        return;
+    }
     if (item_model->rowCount() > 0) {
         search_field->setFocus();
     }
@@ -333,7 +350,7 @@ void GameList::FocusFilterFromController() {
 }
 
 void GameList::SetFilterVisible(bool visibility) {
-    search_field->setVisible(visibility);
+    search_field->setVisible(visibility && !spotlight_active);
 }
 
 void GameList::RestoreFocus() {
@@ -359,11 +376,15 @@ bool GameList::IsPopulating() const {
 
 void GameList::OnPopulate() {
     m_populating = true;
+    emit LibraryEnabledChanged(false);
     library_loading = !item_model->HasGames();
     current_page->setEnabled(!library_loading);
     home_view->SetLoading(library_loading);
 
     switch (game_list_mode) {
+    case Settings::GameListMode::SpotlightView:
+        emit ShowList(true);
+        break;
     case Settings::GameListMode::TreeView:
         tree_view->UpdateColumnVisibility(item_model);
         break;
@@ -388,6 +409,7 @@ void GameList::SetScanEnabled(bool enabled, bool stop_worker) {
     item_model->SetScanEnabled(enabled, stop_worker);
     if (!enabled && stop_worker && m_populating) {
         m_populating = false;
+        emit LibraryEnabledChanged(true);
         library_loading = false;
         current_page->setEnabled(true);
         home_view->SetLoading(false);
@@ -434,6 +456,11 @@ GameList::ControllerNavigation GameList::HandleControllerNavigation(const QWidge
                 return ControllerNavigation::Handled;
             }
         }
+    }
+    if (spotlight_active && &focus == spotlight_search && key == Qt::Key_Down && !repeated &&
+        m_currentView->isEnabled()) {
+        RestoreFocus();
+        return ControllerNavigation::Handled;
     }
     if (search_field->isAncestorOf(&focus)) {
         if (key == Qt::Key_Up) {
@@ -496,6 +523,10 @@ GameList::ControllerNavigation GameList::HandleControllerNavigation(const QWidge
         m_currentView->scrollTo(next);
     } else if (!repeated) {
         if (!forward) {
+            if (spotlight_active && spotlight_search && spotlight_search->isVisible()) {
+                spotlight_search->setFocus(Qt::BacktabFocusReason);
+                return ControllerNavigation::Handled;
+            }
             return ControllerNavigation::FocusMenu;
         }
         FocusFilterFromController();
@@ -512,12 +543,23 @@ bool GameList::IsHomeShelfVisible() const {
 }
 
 bool GameList::OpenSelectedGameMenu() {
+    if (spotlight_active && isVisible() && isEnabled() && m_currentView &&
+        m_currentView->currentIndex().isValid()) {
+        const auto bounds = m_currentView->visualRect(m_currentView->currentIndex());
+        ShowSelectedGameMenu(m_currentView->viewport()->mapToGlobal(bounds.center()));
+        return true;
+    }
     return isVisible() && isEnabled() && current_page == home_view &&
            home_view->OpenSelectedGameMenu();
 }
 
 void GameList::ResetViewMode() {
-    const auto mode = UISettings::values.game_list_mode.GetValue();
+    auto mode = UISettings::values.game_list_mode.GetValue();
+    spotlight_active = mode == Settings::GameListMode::SpotlightView;
+    grid_view->SetHeaderOverlap(spotlight_active);
+    if (spotlight_active) {
+        mode = spotlight_layout;
+    }
     const bool is_home = mode == Settings::GameListMode::HomeView ||
                          mode == Settings::GameListMode::ShowcaseView;
     game_list_mode = mode;
@@ -545,7 +587,7 @@ void GameList::ResetViewMode() {
         home_view = mode == Settings::GameListMode::ShowcaseView ? showcase_home : classic_home;
         m_currentView = home_view->View();
         home_view->SetLoading(library_loading);
-        home_view->SetFilter(search_field->filterText().toLower());
+        home_view->SetFilter(FilterText().toLower());
         break;
     default:
         UNREACHABLE();
@@ -577,7 +619,9 @@ void GameList::ResetViewMode() {
     m_isTreeMode = is_tree;
     item_model->SetFlat(!is_tree);
     current_page->show();
+    search_field->setVisible(!spotlight_active && UISettings::values.show_filter_bar.GetValue());
     RefreshLibraryView();
+    UpdateSpotlightSelection();
     if (!suspended_game_path.isEmpty()) {
         FocusSuspendedGame();
         return;
@@ -593,17 +637,20 @@ void GameList::ResetViewMode() {
 
 void GameList::OnTextChanged(const QString& new_text) {
     const QString edit_filter_text = new_text.toLower();
+    const auto platform = spotlight_active ? spotlight_platform : Lichii::LibraryPlatform::All;
 
     if (current_page == home_view) {
         home_view->SetFilter(edit_filter_text);
     } else if (m_isTreeMode) {
-        tree_view->ApplyFilter(edit_filter_text, item_model);
+        tree_view->ApplyFilter(edit_filter_text, item_model, platform);
     } else {
         const int shown = current_page == carousel_view
                               ? carousel_view->ApplyFilter(edit_filter_text, item_model)
-                              : grid_view->ApplyFilter(edit_filter_text, item_model);
+                              : grid_view->ApplyFilter(edit_filter_text, item_model, platform);
+        spotlight_count = shown;
         search_field->setFilterResult(shown, item_model->rowCount());
     }
+    UpdateSpotlightSelection();
 }
 
 void GameList::OnFilterCloseClicked() {
@@ -636,10 +683,14 @@ void GameList::RefreshLibraryView() {
             }
         }
     }
-    item_model->sort(tree_view->header()->sortIndicatorSection(),
-                     tree_view->header()->sortIndicatorOrder());
     search_field->setFilterResult(count, count);
-    OnTextChanged(search_field->filterText());
+    if (spotlight_active && spotlight_sort) {
+        SetLibrarySort(*spotlight_sort);
+    } else {
+        item_model->sort(tree_view->header()->sortIndicatorSection(),
+                         tree_view->header()->sortIndicatorOrder());
+        OnTextChanged(FilterText());
+    }
     if (current_page == home_view) {
         home_view->Refresh();
     }
@@ -685,6 +736,7 @@ void GameList::OnPopulatingCompleted(const QStringList& watch_list) {
 
     const bool was_loading = std::exchange(library_loading, false);
     m_populating = false;
+    emit LibraryEnabledChanged(true);
     current_page->setEnabled(true);
     home_view->SetLoading(false);
     const bool new_games = RecordLibraryChanges();
@@ -713,7 +765,7 @@ void GameList::OnPopulatingCompleted(const QStringList& watch_list) {
         m_currentView->verticalScrollBar()->setValue(refreshing_scroll.y());
     }
     if (was_loading && m_currentView->window()->isActiveWindow()) {
-        if (!search_field->filterText().isEmpty()) {
+        if (!FilterText().isEmpty()) {
             search_field->setFocus();
         } else {
             RestoreFocus();
@@ -1018,8 +1070,8 @@ void GameList::SetGameTitle(u64 program_id, const QString& title) {
                          tree_view->header()->sortIndicatorOrder());
     }
     // A new name can match the search text, or stop matching it.
-    if (!search_field->filterText().isEmpty()) {
-        OnTextChanged(search_field->filterText());
+    if (!FilterText().isEmpty()) {
+        OnTextChanged(FilterText());
     }
     // A waiting artwork lookup searches the new name. A running one searched the old name, so
     // its result is dropped and the new name is looked up instead.
@@ -1074,7 +1126,7 @@ void GameList::RefreshExternalContent() {
 }
 
 void GameList::UpdateIconSizes() {
-    switch (game_list_mode) {
+    switch (spotlight_active ? spotlight_layout : game_list_mode) {
     case Settings::GameListMode::GridView:
         grid_view->UpdateIconSize();
         break;
@@ -1083,6 +1135,7 @@ void GameList::UpdateIconSizes() {
         break;
     case Settings::GameListMode::HomeView:
     case Settings::GameListMode::ShowcaseView:
+    case Settings::GameListMode::SpotlightView:
         break;
     case Settings::GameListMode::TreeView: {
         const int size = static_cast<int>(UISettings::values.game_icon_size.GetValue());
@@ -1149,7 +1202,7 @@ void GameList::ToggleFavorite(u64 program_id) {
     Lichii::UiFeedback::Play(favorite ? Cue::FavoriteOn : Cue::FavoriteOff);
     if (favorite) {
         tree_view->setRowHidden(0, item_model->invisibleRootItem()->index(),
-                                !search_field->filterText().isEmpty());
+                                !FilterText().isEmpty());
         item_model->sort(tree_view->header()->sortIndicatorSection(),
                          tree_view->header()->sortIndicatorOrder());
     } else {

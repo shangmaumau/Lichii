@@ -17,6 +17,8 @@ public:
 
     void ReloadAllValues() override;
     void SaveAllValues() override;
+    bool IsAutoGraphicsPreset();
+    void SetAutoGraphicsPreset(bool enabled);
     void SaveLastSeenRelease(u32 build);
     bool SetAddonEnabled(u64 title_id, const std::string& name, bool enabled);
 

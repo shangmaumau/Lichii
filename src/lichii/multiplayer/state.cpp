@@ -7,14 +7,11 @@
 #include <QApplication>
 #include <QIcon>
 #include <QMessageBox>
-#include <QPixmap>
-#include <QSize>
 #include <QStandardItemModel>
 #include "common/announce_multiplayer_room.h"
 #include "common/logging.h"
 #include "core/core.h"
 #include "qt_common/config/uisettings.h"
-#include "lichii/util/interaction_feedback.h"
 #include "lichii/game/game_list.h"
 #include "lichii/multiplayer/client_room.h"
 #include "lichii/multiplayer/direct_connect.h"
@@ -22,14 +19,8 @@
 #include "lichii/multiplayer/lobby.h"
 #include "lichii/multiplayer/message.h"
 #include "lichii/multiplayer/state.h"
+#include "lichii/spotlight/theme.h"
 #include "lichii/util/clickable_label.h"
-
-namespace {
-QPixmap ConnectionPixmap(const QWidget* widget, const char* theme_name) {
-    return QIcon::fromTheme(QLatin1String(theme_name))
-        .pixmap(QSize(16, 16), widget->devicePixelRatioF());
-}
-} // namespace
 
 MultiplayerState::MultiplayerState(QWidget* parent, QStandardItemModel* game_list_model_,
                                    QAction* leave_room_, QAction* show_room_, Core::System& system_)
@@ -125,26 +116,29 @@ void MultiplayerState::SetNotificationStatus(NotificationStatus status) {
 void MultiplayerState::UpdateNotificationStatus() {
     switch (notification_status) {
     case NotificationStatus::Uninitialized:
-        status_icon->setPixmap(ConnectionPixmap(status_icon, "disconnected"));
+        status_icon->setPixmap(Spotlight::IconPixmap(
+            u"users", 16, Spotlight::Color::TextSecondary(), status_icon->devicePixelRatioF()));
         status_text->setText(tr("Not Connected. Click here to find a room!"));
         leave_room->setEnabled(false);
         show_room->setEnabled(false);
         break;
     case NotificationStatus::Disconnected:
-        status_icon->setPixmap(ConnectionPixmap(status_icon, "disconnected"));
+        status_icon->setPixmap(Spotlight::IconPixmap(
+            u"users", 16, Spotlight::Color::TextSecondary(), status_icon->devicePixelRatioF()));
         status_text->setText(tr("Not Connected"));
         leave_room->setEnabled(false);
         show_room->setEnabled(false);
         break;
     case NotificationStatus::Connected:
-        status_icon->setPixmap(ConnectionPixmap(status_icon, "connected"));
+        status_icon->setPixmap(Spotlight::IconPixmap(u"users", 16, Spotlight::Color::Success(),
+                                                     status_icon->devicePixelRatioF()));
         status_text->setText(tr("Connected"));
         leave_room->setEnabled(true);
         show_room->setEnabled(true);
         break;
     case NotificationStatus::Notification:
-        status_icon->setPixmap(
-            ConnectionPixmap(status_icon, "connected_notification"));
+        status_icon->setPixmap(Spotlight::IconPixmap(u"chat-circle", 16, Spotlight::Color::Accent(),
+                                                     status_icon->devicePixelRatioF()));
         status_text->setText(tr("New Messages Received"));
         leave_room->setEnabled(true);
         show_room->setEnabled(true);
@@ -162,10 +156,6 @@ void MultiplayerState::OnNetworkStateChanged(const Network::RoomMember::State& s
     if (state == Network::RoomMember::State::Joined ||
         state == Network::RoomMember::State::Moderator) {
 
-        if (current_state != Network::RoomMember::State::Joined &&
-            current_state != Network::RoomMember::State::Moderator) {
-            Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::NetworkJoined);
-        }
         OnOpenNetworkRoom();
         SetNotificationStatus(NotificationStatus::Connected);
     } else {
@@ -177,7 +167,6 @@ void MultiplayerState::OnNetworkStateChanged(const Network::RoomMember::State& s
 
 void MultiplayerState::OnNetworkError(const Network::RoomMember::Error& error) {
     LOG_DEBUG(Frontend, "Network Error: {}", Network::GetErrorStr(error));
-    Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::NetworkError);
     switch (error) {
     case Network::RoomMember::Error::LostConnection:
         NetworkMessage::ErrorManager::ShowError(NetworkMessage::ErrorManager::LOST_CONNECTION);
@@ -234,14 +223,16 @@ void MultiplayerState::OnSaveConfig() {
 
 void MultiplayerState::UpdateThemedIcons() {
     if (show_notification) {
-        status_icon->setPixmap(
-            ConnectionPixmap(status_icon, "connected_notification"));
+        status_icon->setPixmap(Spotlight::IconPixmap(u"chat-circle", 16, Spotlight::Color::Accent(),
+                                                     status_icon->devicePixelRatioF()));
     } else if (current_state == Network::RoomMember::State::Joined ||
                current_state == Network::RoomMember::State::Moderator) {
 
-        status_icon->setPixmap(ConnectionPixmap(status_icon, "connected"));
+        status_icon->setPixmap(Spotlight::IconPixmap(u"users", 16, Spotlight::Color::Success(),
+                                                     status_icon->devicePixelRatioF()));
     } else {
-        status_icon->setPixmap(ConnectionPixmap(status_icon, "disconnected"));
+        status_icon->setPixmap(Spotlight::IconPixmap(
+            u"users", 16, Spotlight::Color::TextSecondary(), status_icon->devicePixelRatioF()));
     }
     if (client_room)
         client_room->UpdateIconDisplay();

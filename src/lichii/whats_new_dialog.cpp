@@ -31,7 +31,7 @@
 
 namespace {
 
-constexpr auto app_icon = ":/icons/default/256x256/lichii.png";
+constexpr auto app_icon = ":/img/lichii.png";
 
 QLabel* Label(const QString& text, int size, bool bold = false) {
     auto* const label = new QLabel(text);

@@ -24,6 +24,7 @@
 #include "qt_common/game_list/model.h"
 #include "lichii/util/interaction_feedback.h"
 #include "lichii/game/common.h"
+#include "lichii/spotlight/theme.h"
 #include "lichii/game/game_tree.h"
 #include "lichii/util/util.h"
 
@@ -85,7 +86,6 @@ public:
         const QRect rect(text_left, item.rect.top(), item.rect.right() - text_left - badge_width - 4,
                          item.rect.height());
 
-        const bool selected = item.state & QStyle::State_Selected;
         QFont title_font = item.font;
         if (lichii_theme) {
             title_font.setWeight(QFont::DemiBold);
@@ -95,9 +95,7 @@ public:
         painter->setClipRect(item.rect);
         painter->setFont(title_font);
         const QFontMetrics title_metrics = painter->fontMetrics();
-        painter->setPen(lichii_theme ? (selected ? QColor(Qt::white) : QColor(0xec, 0xec, 0xef))
-                                     : item.palette.color(selected ? QPalette::HighlightedText
-                                                                   : QPalette::Text));
+        painter->setPen(Spotlight::Color::Text());
 
         if (type != GameListItemType::Game) {
             const QString title =
@@ -106,7 +104,7 @@ public:
             const int games = index.model()->rowCount(index);
             const int x = rect.left() + title_metrics.horizontalAdvance(title) + 10;
             painter->setFont(item.font);
-            painter->setPen(QColor(0x6f, 0x71, 0x78));
+            painter->setPen(Spotlight::Color::TextSecondary());
             painter->drawText(QRect(x, rect.top(), std::max(0, rect.right() - x), rect.height()),
                               Qt::AlignVCenter | Qt::AlignLeft,
                               games == 1
@@ -152,10 +150,7 @@ public:
 
         if (!subtitle.isEmpty()) {
             painter->setFont(id_font);
-            painter->setPen(lichii_theme ? (selected ? QColor(0xc4, 0xc5, 0xca)
-                                                    : QColor(0x6f, 0x71, 0x78))
-                                         : item.palette.color(selected ? QPalette::HighlightedText
-                                                                       : QPalette::Text));
+            painter->setPen(Spotlight::Color::TextSecondary());
             painter->drawText(rect.left(), y + 3 + id_metrics.ascent(),
                               id_metrics.elidedText(subtitle, Qt::ElideRight, rect.width()));
         }
@@ -168,9 +163,9 @@ public:
         if (type == GameListItemType::Game) {
             const int icon = static_cast<int>(UISettings::values.game_icon_size.GetValue());
             const int text_height = QFontMetrics(option.font).lineSpacing() * 3 + 12;
-            size.setHeight(std::max({size.height(), icon + 16, text_height}));
+            size.setHeight(std::max({size.height(), icon + 18, text_height}));
         } else if (IsLichiiTheme()) {
-            size.setHeight(std::max(size.height(), 34));
+            size.setHeight(std::max(size.height(), 42));
         }
         return size;
     }
@@ -234,44 +229,12 @@ private:
     }
 };
 
-QPixmap LoadTreeChevron() {
-    QPixmap full(QStringLiteral(":/lichii/icons/tree_chevron@2x.png"));
-    if (full.isNull()) {
-        return {};
-    }
-    full.setDevicePixelRatio(2.0);
-    const QImage image = full.toImage().convertToFormat(QImage::Format_ARGB32_Premultiplied);
-    int min_x = image.width();
-    int min_y = image.height();
-    int max_x = -1;
-    int max_y = -1;
-    for (int y = 0; y < image.height(); ++y) {
-        const auto* line = reinterpret_cast<const QRgb*>(image.constScanLine(y));
-        for (int x = 0; x < image.width(); ++x) {
-            if (qAlpha(line[x]) == 0) {
-                continue;
-            }
-            min_x = std::min(min_x, x);
-            min_y = std::min(min_y, y);
-            max_x = std::max(max_x, x);
-            max_y = std::max(max_y, y);
-        }
-    }
-    if (max_x < min_x || max_y < min_y) {
-        return {};
-    }
-    QPixmap cropped = QPixmap::fromImage(
-        image.copy(QRect(min_x, min_y, max_x - min_x + 1, max_y - min_y + 1)));
-    cropped.setDevicePixelRatio(2.0);
-    return cropped;
-}
-
 } // namespace
 
 GameTree::GameTree(QWidget* parent) : QTreeView{parent} {
-    arrow_pixmap = LoadTreeChevron();
     setItemDelegateForColumn(GameListModel::COLUMN_NAME, new LichiiNameDelegate(this));
-    setAlternatingRowColors(true);
+    setObjectName(QStringLiteral("spotlightTree"));
+    setIndentation(28);
     setSelectionMode(QHeaderView::SingleSelection);
     setSelectionBehavior(QHeaderView::SelectRows);
     setProperty("controllerHighlightItem", true);
@@ -281,7 +244,6 @@ GameTree::GameTree(QWidget* parent) : QTreeView{parent} {
     setEditTriggers(QHeaderView::NoEditTriggers);
     setContextMenuPolicy(Qt::CustomContextMenu);
     setAttribute(Qt::WA_AcceptTouchEvents, true);
-    setStyleSheet(QStringLiteral("QTreeView{ border: none; }"));
 
     connect(this, &QTreeView::expanded, this, &GameTree::OnItemExpanded);
     connect(this, &QTreeView::collapsed, this, &GameTree::OnItemExpanded);
@@ -323,8 +285,8 @@ QModelIndex GameTree::ControllerRow(bool forward, bool from_edge) {
 bool GameTree::HandleControllerFolder(Qt::Key key, bool repeated) {
     const bool left = key == Qt::Key_Left || key == Qt::Key_Backtab || key == Qt::Key_PageUp;
     const bool right = key == Qt::Key_Right || key == Qt::Key_Tab || key == Qt::Key_PageDown;
-    const bool expand = right || key == Qt::Key_Enter;
-    if (!left && !expand && key != Qt::Key_Escape) {
+    const bool confirm = key == Qt::Key_Enter;
+    if (!left && !right && !confirm && key != Qt::Key_Escape) {
         return false;
     }
     const auto current = currentIndex().siblingAtColumn(0);
@@ -333,6 +295,10 @@ bool GameTree::HandleControllerFolder(Qt::Key key, bool repeated) {
     if (!IsFolder(folder)) {
         return false;
     }
+    if (confirm && repeated) {
+        return true;
+    }
+    const bool expand = right || (confirm && !isExpanded(folder));
     if (isExpanded(folder) == expand) {
         if (!repeated && (left || right) && key != Qt::Key_Left && key != Qt::Key_Right) {
             Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::CursorError);
@@ -401,18 +367,35 @@ QRect GameTree::CoverRect(const QModelIndex& index) const {
     return delegate->CoverRect(option, name);
 }
 
+void GameTree::drawRow(QPainter* painter, const QStyleOptionViewItem& option,
+                       const QModelIndex& index) const {
+    const auto type = index.data(GameListItem::TypeRole).value<GameListItemType>();
+    const bool selected = option.state.testFlag(QStyle::State_Selected);
+    const bool hovered = option.state.testFlag(QStyle::State_MouseOver);
+    if (selected || hovered || type != GameListItemType::Game) {
+        const auto fill = selected ? Spotlight::Color::AccentSoft()
+                                   : hovered ? Spotlight::Color::RowHover()
+                                             : Spotlight::Color::FillFaint();
+        painter->save();
+        painter->setRenderHint(QPainter::Antialiasing);
+        painter->setPen(Qt::NoPen);
+        painter->setBrush(fill);
+        painter->drawRoundedRect(option.rect.adjusted(2, 2, -2, -2), 10, 10);
+        painter->restore();
+    }
+    QTreeView::drawRow(painter, option, index);
+}
+
 void GameTree::drawBranches(QPainter* painter, const QRect& rect,
                             const QModelIndex& index) const {
-    // Keep the style's row background, then draw the rotated @2x chevron.
-    QTreeView::drawBranches(painter, rect, index);
     if (!IsLichiiTheme() || !index.isValid() || model() == nullptr ||
         !model()->hasChildren(index)) {
         return;
     }
 
-    if (arrow_pixmap.isNull()) {
-        return;
-    }
+    const auto arrow = Spotlight::IconPixmap(u"caret-right", 16,
+                                             Spotlight::Color::TextSecondary(),
+                                             devicePixelRatioF());
 
     const bool expanded = isExpanded(index);
     int depth = 0;
@@ -430,9 +413,7 @@ void GameTree::drawBranches(QPainter* painter, const QRect& rect,
         }
     }
 
-    // Center the visible (alpha-cropped) chevron, not its padded canvas, and rotate around
-    // that exact center.
-    const QSizeF arrow_size = arrow_pixmap.deviceIndependentSize();
+    const QSizeF arrow_size = arrow.deviceIndependentSize();
     const QPointF center = QRectF(branch).center();
     const QRectF target(center.x() - arrow_size.width() / 2.0,
                         center.y() - arrow_size.height() / 2.0,
@@ -444,7 +425,7 @@ void GameTree::drawBranches(QPainter* painter, const QRect& rect,
     painter->translate(pivot);
     painter->rotate(angle);
     painter->translate(-pivot.x(), -pivot.y());
-    painter->drawPixmap(target.topLeft(), arrow_pixmap);
+    painter->drawPixmap(target.topLeft(), arrow);
     painter->restore();
 }
 
@@ -602,11 +583,12 @@ int GameTree::FilterClosedResultCount(GameListModel* model) {
     return children_total;
 }
 
-void GameTree::ApplyFilter(const QString& edit_filter_text, GameListModel* model) {
+void GameTree::ApplyFilter(const QString& edit_filter_text, GameListModel* model,
+                           Lichii::LibraryPlatform platform) {
     int children_total = 0;
     int result_count = 0;
 
-    if (edit_filter_text.isEmpty()) {
+    if (edit_filter_text.isEmpty() && platform == Lichii::LibraryPlatform::All) {
         children_total = FilterClosedResultCount(model);
         emit FilterResultReady(children_total, children_total);
         return;
@@ -624,7 +606,7 @@ void GameTree::ApplyFilter(const QString& edit_filter_text, GameListModel* model
 
             const QStandardItem* child = folder->child(j, 0);
 
-            if (Lichii::FilterMatches(edit_filter_text, child)) {
+            if (Lichii::FilterMatches(edit_filter_text, child, platform)) {
                 setRowHidden(j, folder_index, false);
                 ++result_count;
             } else {

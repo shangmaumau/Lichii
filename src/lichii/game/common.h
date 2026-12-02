@@ -9,12 +9,42 @@
 #include <QPainter>
 #include <QPalette>
 #include <QStandardItem>
+#include <QStandardItemModel>
 #include <QStringList>
 #include <QTextLayout>
 
 #include "qt_common/game_list/game_list_p.h"
 
 namespace Lichii {
+
+enum class LibraryPlatform { All, Switch2, Switch1 };
+enum class LibrarySort { Recent, Name, PlayTime, Size };
+
+inline LibraryPlatform PlatformOf(const QModelIndex& game) {
+    const auto program_id = game.data(GameListItemPath::ProgramIdRole).toULongLong();
+    if (!program_id) {
+        return LibraryPlatform::All;
+    }
+    const auto detected = game.data(GameListItemPath::Switch2Role);
+    const bool switch2 = detected.isValid() ? detected.toBool() : (program_id >> 56) == 4;
+    return switch2 ? LibraryPlatform::Switch2 : LibraryPlatform::Switch1;
+}
+
+inline void CopyLibraryGames(QStandardItemModel& destination, const QStandardItemModel& library) {
+    destination.clear();
+    const auto copy = [&](const auto& visit, const QStandardItem* parent) -> void {
+        for (int row = 0; row < parent->rowCount(); ++row) {
+            const auto* item = parent->child(row);
+            const auto type = item->data(GameListItem::TypeRole).value<GameListItemType>();
+            if (type == GameListItemType::Game) {
+                destination.appendRow(item->clone());
+            } else if (type != GameListItemType::Favorites) {
+                visit(visit, item);
+            }
+        }
+    };
+    copy(copy, library.invisibleRootItem());
+}
 
 // Place the status on the cover, or use a small play symbol when the artwork is too small.
 inline qreal DrawSuspendedGameBadge(QPainter& painter, const QRectF& bounds, const QPalette& palette,
@@ -88,7 +118,11 @@ inline bool ContainsAllWords(const QString& haystack, const QString& userinput) 
     });
 }
 
-inline bool FilterMatches(const QString& filter, const QStandardItem* item) {
+inline bool FilterMatches(const QString& filter, const QStandardItem* item,
+                          LibraryPlatform platform = LibraryPlatform::All) {
+    if (platform != LibraryPlatform::All && PlatformOf(item->index()) != platform) {
+        return false;
+    }
     if (filter.isEmpty()) {
         return true;
     }

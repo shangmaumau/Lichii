@@ -62,6 +62,7 @@ public:
 
     void Fallback(Cue cue);
     void FlushFallback();
+    bool Played() const;
 
 private:
     friend void Play(Cue cue, int semitones);

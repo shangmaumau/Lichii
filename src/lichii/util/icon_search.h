@@ -47,6 +47,8 @@ struct ArtworkLookupResult {
     bool from_official_store{};
 };
 
+enum class SteamGridDbArt { Square, Hero };
+
 // Finds square artwork for a game title on SteamGridDB with the user's API key: the best title
 // match, then a 512x512 or 1024x1024 grid or a square icon. A year at the end of the
 // title, like "(2026)", picks the entry released that year. prefer_newest picks the newest entry
@@ -54,7 +56,8 @@ struct ArtworkLookupResult {
 // UI thread; it stops within 30 seconds or as soon as cancel is set.
 ArtworkLookupResult LookUpSteamGridDbArtwork(const std::string& title, const std::string& api_key,
                                              const std::atomic_bool& cancel,
-                                             bool prefer_newest = false);
+                                             bool prefer_newest = false,
+                                             SteamGridDbArt art = SteamGridDbArt::Square);
 
 // Finds square artwork on Nintendo's store by title ID. Switch 2 Edition IDs can use the Switch 1
 // store page. `language_index` pins the preferred store region to the language the lookup was

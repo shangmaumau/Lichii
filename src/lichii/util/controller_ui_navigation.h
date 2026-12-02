@@ -36,7 +36,8 @@ public:
     ControllerUiNavigation(Core::System& system, QMainWindow* window,
                            std::function<QWidget*()> default_focus,
                            std::function<bool()> navigate_back,
-                           std::function<bool()> open_game_menu);
+                           std::function<bool()> open_game_menu,
+                           std::function<void()> reveal_menu_bar);
     ~ControllerUiNavigation() override;
 
     void Stop();
@@ -63,6 +64,7 @@ private:
     std::function<QWidget*()> default_focus;
     std::function<bool()> navigate_back;
     std::function<bool()> open_game_menu;
+    std::function<void()> reveal_menu_bar;
     std::unique_ptr<Lichii::UiFeedback::Audio> feedback_audio;
     ControllerNavigation* controller;
     Lichii::KeyboardController* keyboard;

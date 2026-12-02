@@ -7,12 +7,12 @@
 #pragma once
 
 #include <utility>
+#include <QIcon>
 #include <QPixmap>
 #include <QStandardItem>
 #include <QStandardItemModel>
 #include "common/common_types.h"
-#include "qt_common/qt_common.h"
-#include "lichii/util/util.h"
+#include "lichii/spotlight/theme.h"
 
 namespace Column {
 enum List {
@@ -44,16 +44,9 @@ public:
 
     QVariant data(int role) const override {
         if (role == Qt::DecorationRole) {
-            const bool has_password = data(PasswordRole).toBool();
-            if (!has_password) {
-                return QIcon();
-            }
-            QPixmap lock = ThemePixmap("menu_key", QSize(16, 16));
-            if (lock.isNull()) {
-                lock = QIcon::fromTheme(QStringLiteral("lock"))
-                           .pixmap(QSize(16, 16), 2.0);
-            }
-            return lock;
+            static const QIcon lock =
+                Spotlight::Icon(u"lock-simple", Spotlight::Color::Warning(), 15);
+            return data(PasswordRole).toBool() ? lock : QIcon();
         }
         if (role != Qt::DisplayRole) {
             return LobbyItem::data(role);
@@ -98,29 +91,16 @@ public:
     static const int GameIconRole = Qt::UserRole + 3;
 
     LobbyItemGame() = default;
-    explicit LobbyItemGame(u64 title_id, QString game_name, QPixmap smdh_icon) {
+    explicit LobbyItemGame(u64 title_id, QString game_name, const QIcon& game_icon) {
         setData(static_cast<unsigned long long>(title_id), TitleIDRole);
         setData(game_name, GameNameRole);
-        if (!smdh_icon.isNull()) {
-            setData(smdh_icon, GameIconRole);
-        } else {
-            setData(QIcon::fromTheme(QStringLiteral("chip")).pixmap(QSize(32, 32), 2.0),
-                    GameIconRole);
-        }
+        setData(game_icon.isNull() ? QIcon::fromTheme(QStringLiteral("chip")) : game_icon,
+                GameIconRole);
     }
 
     QVariant data(int role) const override {
         if (role == Qt::DecorationRole) {
-            auto val = data(GameIconRole);
-            if (val.isValid()) {
-                val = QtCommon::ScalePixmapForDpr(val.value<QPixmap>(), QSize(32, 32), 2.0);
-            } else {
-                auto blank_image = QPixmap(64, 64);
-                blank_image.fill(Qt::black);
-                blank_image.setDevicePixelRatio(2.0);
-                val = blank_image;
-            }
-            return val;
+            return data(GameIconRole);
         } else if (role != Qt::DisplayRole) {
             return LobbyItem::data(role);
         }

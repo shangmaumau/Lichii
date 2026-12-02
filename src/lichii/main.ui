@@ -144,6 +144,7 @@
     </action>
     <addaction name="action_Fullscreen"/>
     <addaction name="action_Single_Window_Mode"/>
+    <addaction name="action_Preserve_Window_Size"/>
     <addaction name="action_Enable_Overlay_Applet"/>
     <addaction name="action_Show_Filter_Bar"/>
     <addaction name="action_Show_Status_Bar"/>
@@ -329,6 +330,14 @@
    </property>
    <property name="menuRole">
     <enum>QAction::MenuRole::PreferencesRole</enum>
+   </property>
+  </action>
+  <action name="action_Preserve_Window_Size">
+   <property name="checkable">
+    <bool>true</bool>
+   </property>
+   <property name="text">
+    <string>Preserve Window Size</string>
    </property>
   </action>
   <action name="action_Enable_Overlay_Applet">

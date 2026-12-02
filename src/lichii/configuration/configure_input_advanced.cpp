@@ -12,16 +12,6 @@
 #include "ui_configure_input_advanced.h"
 #include "lichii/configuration/configure_input_advanced.h"
 
-namespace {
-
-void SetColorSwatch(QPushButton& button, const QColor& color) {
-    button.setStyleSheet(
-        QStringLiteral("background-color: %1; min-width: 36px; padding-left: 0; padding-right: 0;")
-            .arg(color.name()));
-}
-
-} // namespace
-
 ConfigureInputAdvanced::ConfigureInputAdvanced(Core::HID::HIDCore& hid_core_, QWidget* parent)
     : QWidget(parent), ui(std::make_unique<Ui::ConfigureInputAdvanced>()), hid_core{hid_core_} {
     ui->setupUi(this);
@@ -118,13 +108,14 @@ ConfigureInputAdvanced::~ConfigureInputAdvanced() = default;
 
 void ConfigureInputAdvanced::OnControllerButtonClick(std::size_t player_idx,
                                                      std::size_t button_idx) {
-    const QColor new_bg_color =
-        QColorDialog::getColor(controllers_colors[player_idx][button_idx], this);
+    const QColor new_bg_color = QColorDialog::getColor(controllers_colors[player_idx][button_idx]);
     if (!new_bg_color.isValid()) {
         return;
     }
     controllers_colors[player_idx][button_idx] = new_bg_color;
-    SetColorSwatch(*controllers_color_buttons[player_idx][button_idx], new_bg_color);
+    controllers_color_buttons[player_idx][button_idx]->setStyleSheet(
+        QStringLiteral("background-color: %1; min-width: 60px;")
+            .arg(controllers_colors[player_idx][button_idx].name()));
 }
 
 void ConfigureInputAdvanced::ApplyConfiguration() {
@@ -132,7 +123,7 @@ void ConfigureInputAdvanced::ApplyConfiguration() {
         auto& player = Settings::values.players.GetValue()[player_idx];
         std::array<u32, 4> colors{};
         std::transform(controllers_colors[player_idx].begin(), controllers_colors[player_idx].end(),
-                       colors.begin(), [](QColor color) { return color.rgb(); });
+                       colors.begin(), [](QColor color) { return color.rgb() & 0xFFFFFF; });
 
         player.body_color_left = colors[0];
         player.button_color_left = colors[1];
@@ -172,8 +163,9 @@ void ConfigureInputAdvanced::LoadConfiguration() {
                        [](u32 rgb) { return QColor::fromRgb(rgb); });
 
         for (std::size_t button_idx = 0; button_idx < colors.size(); ++button_idx) {
-            SetColorSwatch(*controllers_color_buttons[player_idx][button_idx],
-                           controllers_colors[player_idx][button_idx]);
+            controllers_color_buttons[player_idx][button_idx]->setStyleSheet(
+                QStringLiteral("background-color: %1; min-width: 60px;")
+                    .arg(controllers_colors[player_idx][button_idx].name()));
         }
     }
 

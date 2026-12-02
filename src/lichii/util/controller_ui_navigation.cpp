@@ -34,6 +34,9 @@
 #include "lichii/util/controller_focus.h"
 #include "lichii/util/controller_navigation.h"
 #include "lichii/util/controller_ui_navigation.h"
+#include "lichii/spotlight/launcher.h"
+#include "lichii/spotlight/settings_page.h"
+#include "lichii/spotlight/widgets.h"
 #include "lichii/util/focus_halo.h"
 #include "lichii/util/keyboard_controller.h"
 #include "lichii/util/tab_bar_underline.h"
@@ -154,9 +157,11 @@ void SelectFirstAction(QMenu* menu) {
 ControllerUiNavigation::ControllerUiNavigation(Core::System& system_, QMainWindow* window,
                                                std::function<QWidget*()> default_focus_,
                                                std::function<bool()> navigate_back_,
-                                               std::function<bool()> open_game_menu_)
+                                               std::function<bool()> open_game_menu_,
+                                               std::function<void()> reveal_menu_bar_)
     : QObject(window), system(system_), main_window(window), default_focus(std::move(default_focus_)),
       navigate_back(std::move(navigate_back_)), open_game_menu(std::move(open_game_menu_)),
+      reveal_menu_bar(std::move(reveal_menu_bar_)),
       feedback_audio(std::make_unique<Feedback::Audio>()),
       controller(new ControllerNavigation(system.HIDCore(), this)),
       keyboard(new Lichii::KeyboardController(this, [] {
@@ -333,6 +338,7 @@ bool ControllerUiNavigation::IsTopMenuPopup(const QWidget* popup) const {
 }
 
 void ControllerUiNavigation::FocusMenuBar(int step, bool repeated) {
+    reveal_menu_bar();
     auto* bar = main_window->menuBar();
     QList<QAction*> entries;
     for (auto* action : bar->actions()) {
@@ -667,6 +673,14 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
                 }
             }
         } else if (!popup) {
+            if (key == Qt::Key_Tab || key == Qt::Key_Backtab) {
+                if (auto* page = window->findChild<Spotlight::SettingsPage*>();
+                    page && page->StepCategory(IsPreviousShoulder(key) ? -1 : 1)) {
+                    activate_controller();
+                    Feedback::Play(Cue::Tab);
+                    return;
+                }
+            }
             auto* tabs = Focus::ShoulderTabBar(*window, key == Qt::Key_PageUp ||
                                                            key == Qt::Key_PageDown);
             if (tabs && Focus::StepTab(*tabs, IsPreviousShoulder(key) ? -1 : 1)) {
@@ -737,15 +751,6 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
         feedback.Fallback(Cue::Back);
         return;
     }
-    auto* settings = qobject_cast<ConfigureDialog*>(window);
-    auto* per_game = qobject_cast<ConfigurePerGame*>(window);
-    if ((settings && settings->HandleControllerNavigation(key)) ||
-        (per_game && per_game->HandleControllerNavigation(key, repeated))) {
-        if (key == Qt::Key_Enter || key == Qt::Key_Escape) {
-            feedback.Fallback(key == Qt::Key_Enter ? Cue::Confirm : Cue::Back);
-        }
-        return;
-    }
     if (key == Qt::Key_Escape && window == main_window && navigate_back && navigate_back()) {
         feedback.Fallback(Cue::Back);
         return;
@@ -789,6 +794,12 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
         }
     }
 
+    if (window == main_window) {
+        if (auto* launcher = main_window->findChild<Spotlight::Launcher*>();
+            launcher && launcher->HandleControllerNavigation(*target, key, repeated)) {
+            return;
+        }
+    }
     if (window == main_window &&
         (navigation_key || key == Qt::Key_Enter || key == Qt::Key_Menu || key == Qt::Key_Escape)) {
         for (auto* parent = target; parent; parent = parent->parentWidget()) {

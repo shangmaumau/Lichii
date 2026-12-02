@@ -80,6 +80,14 @@
 
 #include "util/clickable_label.h"
 #include "lichii/util/controller_ui_navigation.h"
+#include "lichii/game/library_pages.h"
+#include "lichii/spotlight/ingame_bar.h"
+#include "lichii/spotlight/ingame_menu.h"
+#include "lichii/spotlight/menu.h"
+#include "lichii/spotlight/style.h"
+#include "lichii/spotlight/theme.h"
+#include "lichii/spotlight/top_bar.h"
+#include <QSlider>
 #include "lichii/util/game_scene_transition.h"
 #include "util/overlay_dialog.h"
 
@@ -477,13 +485,6 @@ MainWindow::MainWindow(bool has_broken_vulkan)
     ui->setupUi(this);
     statusBar()->hide();
 
-    startup_icon_theme = QIcon::themeName();
-    // fallback can only be set once, colorful theme icons are okay on both light/dark
-    QIcon::setFallbackThemeName(QStringLiteral("colorful"));
-    QIcon::setFallbackSearchPaths(QStringList(QStringLiteral(":/icons")));
-
-    default_theme_paths = QIcon::themeSearchPaths();
-
     UpdateUITheme();
 
 #if defined(Q_OS_MACOS) || defined(Q_OS_MAC)
@@ -506,6 +507,7 @@ MainWindow::MainWindow(bool has_broken_vulkan)
     RestoreUIState();
 
     ConnectMenuEvents();
+    InitializeGameRuntimeUi();
     ConnectWidgetEvents();
 
     QtCommon::SetupHID();
@@ -1175,9 +1177,20 @@ void MainWindow::InitializeWidgets() {
     render_window = new GRenderWindow(this, input_subsystem);
     render_window->hide();
 
+    auto* content = new QWidget(ui->centralwidget);
+    delete ui->horizontalLayout;
+    ui->horizontalLayout = new QHBoxLayout(content);
+    ui->horizontalLayout->setContentsMargins(0, 0, 0, 0);
+    ui->horizontalLayout->setSpacing(0);
+    auto* frame = new QVBoxLayout(ui->centralwidget);
+    frame->setContentsMargins(0, 0, 0, 0);
+    frame->setSpacing(0);
+    frame->addWidget(content, 1);
     InitializeGameLibrary();
+    InitializeWindowChrome();
 
     loading_screen = new LoadingScreen(this);
+    loading_screen->SetCancelAction(ui->action_Stop);
     loading_screen->hide();
     ui->horizontalLayout->addWidget(loading_screen);
     game_scene_transition = new GameSceneTransition(centralWidget());
@@ -1194,6 +1207,7 @@ void MainWindow::InitializeWidgets() {
             render_window->show();
         }
         render_window->setFocus();
+        UpdateGameRuntimeUi();
     });
 
     multiplayer_state = new MultiplayerState(this, game_list->GetModel(), ui->action_Leave_Room,
@@ -1745,8 +1759,18 @@ void MainWindow::SetDefaultUIGeometry() {
     setGeometry(x, y, w, h);
 }
 
+#ifdef Q_OS_WIN
+bool MainWindow::nativeEvent(const QByteArray& event_type, void* message, qintptr* result) {
+    if (event_type == QByteArrayLiteral("windows_generic_MSG") && Spotlight::ClientFrame() &&
+        window_frame.HandleMessage(*this, message, result)) {
+        return true;
+    }
+    return QMainWindow::nativeEvent(event_type, message, result);
+}
+#endif
+
 void MainWindow::RestoreUIState() {
-    setWindowFlags(windowFlags() & ~Qt::FramelessWindowHint);
+    setWindowFlag(Qt::FramelessWindowHint, Spotlight::QtFramelessMainWindow());
     restoreGeometry(UISettings::values.geometry);
     // Work-around because the games list isn't supposed to be full screen
     if (isFullScreen()) {
@@ -1759,6 +1783,8 @@ void MainWindow::RestoreUIState() {
     game_list->LoadInterfaceLayout();
 
     ui->action_Single_Window_Mode->setChecked(UISettings::values.single_window_mode.GetValue());
+    ui->action_Preserve_Window_Size->setChecked(UISettings::values.preserve_window_size.GetValue());
+    ui->action_Preserve_Window_Size->setEnabled(!ui->action_Single_Window_Mode->isChecked());
     ToggleWindowMode();
 
     ui->action_Fullscreen->setChecked(UISettings::values.fullscreen.GetValue());
@@ -1919,6 +1945,8 @@ void MainWindow::ConnectMenuEvents() {
     // View
     connect_menu(ui->action_Fullscreen, &MainWindow::ToggleFullscreen);
     connect_menu(ui->action_Single_Window_Mode, &MainWindow::ToggleWindowMode);
+    connect(ui->action_Preserve_Window_Size, &QAction::toggled, this,
+            [](bool enabled) { UISettings::values.preserve_window_size = enabled; });
     connect_menu(ui->action_Show_Filter_Bar, &MainWindow::OnToggleFilterBar);
     connect_menu(ui->action_Show_Status_Bar, &MainWindow::OnToggleStatusBar);
     connect_menu(ui->action_Show_Performance_Overlay, &MainWindow::OnTogglePerfOverlay);
@@ -2867,14 +2895,14 @@ void MainWindow::CompleteBootGame(const QString& filename,
     const auto gpu_vendor = QtCommon::system->GPU().Renderer().GetDeviceVendor();
     UpdateWindowTitle(title_name, title_version, gpu_vendor);
 
-    loading_screen->Prepare(QtCommon::system->GetAppLoader(), match_loading_transition);
+    loading_screen->Prepare(QtCommon::system->GetAppLoader(), current_game_title,
+                            QString::fromStdString(title_version), match_loading_transition);
     const bool single_window = ui->action_Single_Window_Mode->isChecked();
     emulation_running = true;
     update_input_timer.setInterval(default_input_update_timeout);
     if (!return_to_library_during_boot && !close_pending) {
         if (single_window) {
-            game_list->hide();
-            game_list_placeholder->hide();
+            SetGameLibraryVisible(false);
         }
         loading_screen->show();
 
@@ -2882,7 +2910,8 @@ void MainWindow::CompleteBootGame(const QString& filename,
             if (single_window) {
                 ShowFullscreen();
             }
-        } else if (!single_window && !render_window->isMaximized()) {
+        } else if (!single_window && !render_window->isMaximized() &&
+                   !UISettings::values.preserve_window_size.GetValue()) {
             if (Settings::IsDockedMode()) {
                 ResetWindowSize1080();
             } else {
@@ -3168,11 +3197,7 @@ void MainWindow::OnEmulationStopped() {
     render_window->hide();
     loading_screen->hide();
     loading_screen->Clear();
-    if (game_list->IsEmpty()) {
-        game_list_placeholder->show();
-    } else {
-        game_list->show();
-    }
+    SetGameLibraryVisible(true);
     game_list->RestoreFocus();
     if (returning_from_game && !close_pending && !boot_in_progress && game_list->IsHomeShelfVisible()) {
         Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::HomeReturn);
@@ -3546,7 +3571,13 @@ void MainWindow::OnGameListRemoveFile(u64 program_id, QtCommon::Game::GameListRe
 void MainWindow::OnGameListSetPlayTime(u64 program_id) {
     const u64 current_play_time = play_time_manager->GetPlayTime(program_id);
 
-    SetPlayTimeDialog dialog(this, current_play_time);
+    const auto* library = game_list->GetModel();
+    const auto games = library->match(library->index(0, 0), GameListItemPath::ProgramIdRole,
+                                      QVariant::fromValue(program_id), 1,
+                                      Qt::MatchExactly | Qt::MatchRecursive);
+    const QString title =
+        games.isEmpty() ? QString{} : games.first().data(GameListItemPath::TitleRole).toString();
+    SetPlayTimeDialog dialog(this, title, current_play_time);
 
     if (dialog.exec() == QDialog::Accepted) {
         const u64 total_seconds = dialog.GetTotalSeconds();
@@ -3767,8 +3798,7 @@ void MainWindow::OnGameListAddDirectory() {
 void MainWindow::OnGameListShowList(bool show) {
     if (emulation_running && !game_suspended_to_library && ui->action_Single_Window_Mode->isChecked())
         return;
-    game_list->setVisible(show);
-    game_list_placeholder->setVisible(!show);
+    library_pages->SetLibraryAvailable(show);
 };
 
 void MainWindow::OnGameListOpenPerGameProperties(u64 title_id, const std::string& file) {
@@ -3826,8 +3856,15 @@ void MainWindow::OnLinkToRyujinx(const u64& program_id) {
         }
         UISettings::values.ryujinx_link_paths.remove(program_id);
     } else {
+        const auto* library = game_list->GetModel();
+        const auto games = library->match(library->index(0, 0), GameListItemPath::ProgramIdRole,
+                                          QVariant::fromValue(program_id), 1,
+                                          Qt::MatchExactly | Qt::MatchRecursive);
+        const auto game = games.value(0);
         RyujinxDialog dialog(lichii_dir, save->path,
-                             QString::fromStdString(fmt::format("{:016x}", save->save_id)), this);
+                             QString::fromStdString(fmt::format("{:016x}", save->save_id)),
+                             game.data(GameListItemPath::TitleRole).toString(),
+                             game.data(Qt::DecorationRole).value<QPixmap>(), this);
         if (dialog.exec() != QDialog::Accepted) {
             return;
         }
@@ -4214,7 +4251,7 @@ void MainWindow::OnLoadComplete() {
         loading_screen->OnLoadComplete();
     }
 
-    perf_overlay = new PerformanceOverlay(this);
+    perf_overlay = new PerformanceOverlay(this, render_window);
     perf_overlay->setVisible(!game_suspended_to_library &&
                              ui->action_Show_Performance_Overlay->isChecked());
 
@@ -4443,6 +4480,8 @@ void MainWindow::ShowFullscreen() {
     if (ui->action_Single_Window_Mode->isChecked()) {
         UISettings::values.geometry = saveGeometry();
 
+        inline_fullscreen = true;
+        temporary_menu = false;
         ui->menubar->hide();
         statusBar()->hide();
 
@@ -4451,6 +4490,7 @@ void MainWindow::ShowFullscreen() {
         UISettings::values.renderwindow_geometry = render_window->saveGeometry();
         show_fullscreen(render_window);
     }
+    UpdateGameRuntimeUi();
 }
 
 void MainWindow::HideFullscreen(bool keep_render_hidden) {
@@ -4460,14 +4500,14 @@ void MainWindow::HideFullscreen(bool keep_render_hidden) {
             restoreGeometry(UISettings::values.geometry);
         } else {
             hide();
-            setWindowFlags(windowFlags() & ~Qt::FramelessWindowHint);
+            setWindowFlag(Qt::FramelessWindowHint, Spotlight::QtFramelessMainWindow());
             restoreGeometry(UISettings::values.geometry);
             raise();
             show();
         }
 
-        statusBar()->setVisible(ui->action_Show_Status_Bar->isChecked());
-        ui->menubar->show();
+        inline_fullscreen = false;
+        temporary_menu = false;
     } else if (keep_render_hidden) {
         if (UsingExclusiveFullscreen()) {
             render_window->setWindowState(render_window->windowState() & ~Qt::WindowFullScreen);
@@ -4481,15 +4521,17 @@ void MainWindow::HideFullscreen(bool keep_render_hidden) {
             render_window->restoreGeometry(UISettings::values.renderwindow_geometry);
         } else {
             render_window->hide();
-            render_window->setWindowFlags(windowFlags() & ~Qt::FramelessWindowHint);
+            render_window->setWindowFlag(Qt::FramelessWindowHint, false);
             render_window->restoreGeometry(UISettings::values.renderwindow_geometry);
             render_window->raise();
             render_window->show();
         }
     }
+    UpdateGameRuntimeUi();
 }
 
 void MainWindow::ToggleWindowMode() {
+    ui->action_Preserve_Window_Size->setEnabled(!ui->action_Single_Window_Mode->isChecked());
     if (ui->action_Single_Window_Mode->isChecked()) {
         // Render in the main window...
         render_window->BackupGeometry();
@@ -4500,7 +4542,7 @@ void MainWindow::ToggleWindowMode() {
             !loading_screen->isVisible()) {
             render_window->setVisible(true);
             render_window->setFocus();
-            game_list->hide();
+            SetGameLibraryVisible(false);
         }
 
     } else {
@@ -4512,7 +4554,7 @@ void MainWindow::ToggleWindowMode() {
             !loading_screen->isVisible()) {
             render_window->setVisible(true);
             render_window->RestoreGeometry();
-            game_list->show();
+            SetGameLibraryVisible(true);
         }
     }
 }
@@ -4601,7 +4643,7 @@ void MainWindow::OpenConfiguration(bool profiles) {
 
     Settings::SetConfiguringGlobal(true);
     ConfigureDialog configure_dialog(this, hotkey_registry, input_subsystem.get(),
-                                     vk_device_records, *QtCommon::system,
+                                     vk_device_records, *QtCommon::system, *config,
                                      !multiplayer_state->IsHostingPublicRoom());
     if (profiles) {
         configure_dialog.SelectProfiles();
@@ -4610,8 +4652,19 @@ void MainWindow::OpenConfiguration(bool profiles) {
             &MainWindow::OnLanguageChanged);
     connect(&configure_dialog, &ConfigureDialog::ExternalContentDirsChanged, this,
             &MainWindow::OnGameListRefresh);
+    connect(&configure_dialog, &ConfigureDialog::OpenGameFolderRequested, this,
+            &MainWindow::OnGameListOpenDirectory);
+    connect(&configure_dialog, &ConfigureDialog::FullscreenOnStartChanged,
+            ui->action_Fullscreen, &QAction::setChecked);
+    connect(&configure_dialog, &ConfigureDialog::ContentInstalled, this, [this] {
+        game_list->PopulateAsync(UISettings::values.game_dirs);
+        OnCheckFirmwareDecryption(false);
+    });
 
     const auto result = configure_dialog.exec();
+    if (configure_dialog.ReopenRequested()) {
+        QTimer::singleShot(0, this, [this, profiles] { OpenConfiguration(profiles); });
+    }
     if (result != QDialog::Accepted && !UISettings::values.configuration_applied &&
         !UISettings::values.reset_to_defaults) {
         // Runs if the user hit Cancel or closed the window, and did not ever press the Apply button
@@ -5063,6 +5116,9 @@ void MainWindow::OpenPerGameConfiguration(u64 title_id, const std::string& file_
     // Artwork saved here wins over a SteamGridDB lookup still running for the game.
     connect(&dialog, &ConfigurePerGame::CustomArtworkChanged, game_list,
             &GameList::OnCustomArtworkChanged);
+    connect(&dialog, &ConfigurePerGame::OpenSaveDataRequested, this, [this, title_id, file_name] {
+        OnGameListOpenFolder(title_id, GameListOpenTarget::SaveData, file_name);
+    });
     connect(&dialog, &ConfigurePerGame::BrowseModsRequested, this, [&] {
         QSet<QString> store_toggled;
         const bool changed = OpenModStore(&dialog, title_id, file_name, store_toggled);
@@ -5333,6 +5389,11 @@ void MainWindow::OnDataDialog() {
 }
 
 void MainWindow::OnToggleFilterBar() {
+    if (UISettings::values.game_list_mode.GetValue() == Settings::GameListMode::SpotlightView) {
+        ui->action_Show_Filter_Bar->setChecked(UISettings::values.show_filter_bar.GetValue());
+        game_list->SetFilterFocus();
+        return;
+    }
     game_list->SetFilterVisible(ui->action_Show_Filter_Bar->isChecked());
     if (ui->action_Show_Filter_Bar->isChecked())
         game_list->SetFilterFocus();
@@ -5341,7 +5402,7 @@ void MainWindow::OnToggleFilterBar() {
 }
 
 void MainWindow::OnToggleStatusBar() {
-    statusBar()->setVisible(ui->action_Show_Status_Bar->isChecked());
+    UpdateGameRuntimeUi();
 }
 
 void MainWindow::OnTogglePerfOverlay() {
@@ -5426,7 +5487,7 @@ void MainWindow::OnGameListConvertToNup(const std::string& game_path) {
     if (!root)
         return;
     const QString convert_title = tr("Convert to NUP");
-    const auto archive = FileSys::Nup::DefaultArchivePath(*root);
+    auto archive = FileSys::Nup::DefaultArchivePath(*root);
     if (std::filesystem::exists(archive)) {
         QMessageBox::information(this, convert_title,
                                  tr("The target archive already exists:\n%1")
@@ -5454,11 +5515,16 @@ void MainWindow::OnGameListConvertToNup(const std::string& game_path) {
                     needed += it->file_size(ec);
             }
         }
-        std::error_code space_error;
-        const auto space = std::filesystem::space(archive.parent_path(), space_error);
-        NupMetadataDialog dialog(*root, archive, needed, space_error ? 0 : space.available, this);
+        NupConvertSummary summary;
+        summary.source_name = QString::fromStdString(Common::FS::PathToUTF8String(*root));
+        summary.archive = archive;
+        summary.detected = FileSys::Nup::ProbeMetadata(*root);
+        summary.offer_low_storage = true;
+        summary.packages.push_back({summary.source_name, {}, needed, false});
+        NupConvertDialog dialog(std::move(summary), this);
         if (dialog.exec() != QDialog::Accepted)
             return;
+        archive = dialog.Archive();
         delete_sources = dialog.DeleteSources();
         metadata = dialog.Metadata();
         progress_title = dialog.DisplayName();
@@ -5700,24 +5766,19 @@ void MainWindow::OnGameListExtractNup(const std::string& game_path) {
     if (nup_running) {
         return;
     }
-    const auto to_path = [](const std::string& utf8) {
-        return std::filesystem::path{std::u8string{utf8.begin(), utf8.end()}};
-    };
-    const auto archive = to_path(game_path);
-    const auto out_dir = QFileDialog::getSaveFileName(
-        this, tr("Extract NUP"),
-        QString::fromStdString(Common::FS::PathToUTF8String(
-            FileSys::Nup::DefaultExtractPath(archive))));
-    if (out_dir.isEmpty()) {
+    const auto archive = std::filesystem::path{Common::FS::ToU8String(game_path)};
+    const auto probed = FileSys::Nup::ProbeNupMetadata(archive);
+    NupExtractDialog dialog(archive, probed, this);
+    if (dialog.exec() != QDialog::Accepted) {
         return;
     }
-    const auto out_path = to_path(out_dir.toStdString());
+    const auto out_path = dialog.Target();
     if (std::filesystem::exists(out_path)) {
         QMessageBox::information(this, tr("Extract NUP"),
-                                 tr("The target directory already exists:\n%1").arg(out_dir));
+                                 tr("The target directory already exists:\n%1").arg(
+                                     QString::fromStdString(Common::FS::PathToUTF8String(out_path))));
         return;
     }
-    const auto probed = FileSys::Nup::ProbeNupMetadata(archive);
     const QString progress_title =
         QString::fromStdString(probed.title_name).trimmed().isEmpty()
             ? tr("Extracting NUP")
@@ -5809,7 +5870,8 @@ void MainWindow::OnGameListEditNupMetadata(const std::string& game_path) {
         return std::filesystem::path{std::u8string{utf8.begin(), utf8.end()}};
     };
     const auto archive = to_path(game_path);
-    NupEditDialog dialog(archive, this);
+    ArchiveEditDialog dialog(ArchiveEditDialog::Format::Nup, archive,
+                             FileSys::Nup::ProbeNupMetadata(archive), {}, this);
     if (dialog.exec() != QDialog::Accepted) {
         return;
     }
@@ -6433,6 +6495,14 @@ void MainWindow::UpdateStatusBar() {
         fpsText = fpsText % QStringLiteral(" (%1)").arg(fpsSuffix);
 
     game_fps_label->setText(fpsText);
+    if (ingame_bar) {
+        ingame_bar->SetConfiguration(renderer_status_button->text(),
+                                     Settings::IsDockedMode() ? tr("Docked") : tr("Handheld"));
+        ingame_bar->SetSpeedStatus(emu_speed_label->text());
+        ingame_bar->SetStats(results.average_game_fps, frame_gen_fps, results.frametime * 1000.0,
+                            results.emulation_speed >= 0.99, fpsText);
+    }
+    UpdateGameRuntimeUi();
 
     emu_frametime_label->setText(tr("Frame: %1 ms").arg(results.frametime * 1000.0, 0, 'f', 2));
 
@@ -7008,52 +7078,34 @@ void MainWindow::filterBarSetChecked(bool state) {
     emit(OnToggleFilterBar());
 }
 
-static void AdjustLinkColor() {
-    QPalette new_pal(qApp->palette());
-
-    if (UISettings::values.theme == "lichii")
-        new_pal.setColor(QPalette::Link, QColor(0xf4, 0x5a, 0x85));
-    else if (UISettings::IsDarkTheme())
-        new_pal.setColor(QPalette::Link, QColor(0, 190, 255, 255));
-    else
-        new_pal.setColor(QPalette::Link, QColor(0, 140, 200, 255));
-
-    if (qApp->palette().color(QPalette::Link) != new_pal.color(QPalette::Link))
-        qApp->setPalette(new_pal);
-}
-
-// Lichii Dark styles most widgets through its stylesheet; the palette covers what Qt draws
+// The stylesheet styles most widgets; the palette covers what Qt draws
 // without one: item view text, disabled text, links and the native parts of dialogs.
 static QPalette LichiiPalette() {
+    using namespace Spotlight::Color;
     QPalette palette;
-    const QColor window(0x17, 0x18, 0x1b);
-    const QColor surface(0x20, 0x21, 0x25);
-    const QColor text(0xec, 0xec, 0xef);
-    const QColor disabled(0x55, 0x57, 0x5d);
-    const QColor accent(0xf0, 0x38, 0x6b);
-    palette.setColor(QPalette::Window, window);
-    palette.setColor(QPalette::WindowText, text);
-    palette.setColor(QPalette::Base, window);
-    palette.setColor(QPalette::AlternateBase, QColor(0x1b, 0x1c, 0x20));
-    palette.setColor(QPalette::ToolTipBase, QColor(0x23, 0x24, 0x29));
-    palette.setColor(QPalette::ToolTipText, text);
-    palette.setColor(QPalette::PlaceholderText, QColor(0x6f, 0x71, 0x78));
-    palette.setColor(QPalette::Text, text);
-    palette.setColor(QPalette::Button, surface);
-    palette.setColor(QPalette::ButtonText, text);
-    palette.setColor(QPalette::BrightText, Qt::white);
-    palette.setColor(QPalette::Light, QColor(0x34, 0x36, 0x3c));
-    palette.setColor(QPalette::Midlight, QColor(0x2a, 0x2c, 0x31));
-    palette.setColor(QPalette::Mid, QColor(0x23, 0x24, 0x29));
-    palette.setColor(QPalette::Dark, QColor(0x14, 0x15, 0x18));
-    palette.setColor(QPalette::Shadow, Qt::black);
-    palette.setColor(QPalette::Highlight, accent);
-    palette.setColor(QPalette::HighlightedText, Qt::white);
-    palette.setColor(QPalette::Link, QColor(0xf4, 0x5a, 0x85));
-    palette.setColor(QPalette::LinkVisited, QColor(0xd4, 0x2c, 0x5a));
-    palette.setColor(QPalette::Disabled, QPalette::WindowText, disabled);
-    palette.setColor(QPalette::Disabled, QPalette::Text, disabled);
-    palette.setColor(QPalette::Disabled, QPalette::ButtonText, disabled);
+    palette.setColor(QPalette::Window, Window());
+    palette.setColor(QPalette::WindowText, Text());
+    palette.setColor(QPalette::Base, PanelDeep());
+    palette.setColor(QPalette::AlternateBase, Panel());
+    palette.setColor(QPalette::ToolTipBase, Panel());
+    palette.setColor(QPalette::ToolTipText, Text());
+    palette.setColor(QPalette::PlaceholderText, TextMuted());
+    palette.setColor(QPalette::Text, Text());
+    palette.setColor(QPalette::Button, PanelDeep());
+    palette.setColor(QPalette::ButtonText, Text());
+    palette.setColor(QPalette::BrightText, Text());
+    palette.setColor(QPalette::Light, Stroke());
+    palette.setColor(QPalette::Midlight, Fill());
+    palette.setColor(QPalette::Mid, Panel());
+    palette.setColor(QPalette::Dark, PanelDeep());
+    palette.setColor(QPalette::Shadow, WithAlpha(Shadow(), 0xff));
+    palette.setColor(QPalette::Highlight, Accent());
+    palette.setColor(QPalette::HighlightedText, OnAccent());
+    palette.setColor(QPalette::Link, AccentLight());
+    palette.setColor(QPalette::LinkVisited, Accent());
+    palette.setColor(QPalette::Disabled, QPalette::WindowText, TextDisabled());
+    palette.setColor(QPalette::Disabled, QPalette::Text, TextDisabled());
+    palette.setColor(QPalette::Disabled, QPalette::ButtonText, TextDisabled());
     return palette;
 }
 
@@ -7138,71 +7190,25 @@ void MainWindow::UpdateRefreshButtonIcon() {
 }
 
 void MainWindow::UpdateUITheme() {
-    const QString default_theme =
-        QString::fromUtf8(UISettings::themes[size_t(UISettings::default_theme)].second);
-    QString current_theme = QString::fromStdString(UISettings::values.theme);
+    const bool light = UISettings::values.theme == Spotlight::LightTheme;
+    UISettings::values.theme = light ? Spotlight::LightTheme : Spotlight::DarkTheme;
+    Spotlight::SetLight(light);
+    Spotlight::ApplyAppStyle(true);
+    qApp->setPalette(LichiiPalette());
+    qApp->setFont(Spotlight::Font(13));
 
-    if (current_theme.isEmpty()) {
-        current_theme = default_theme;
+    QIcon::setThemeName(QStringLiteral("lichii"));
+    QIcon::setThemeSearchPaths({QStringLiteral(":/icons")});
+
+    QFile style(QStringLiteral(":/lichii/style.qss"));
+    if (style.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        qApp->setStyleSheet(Spotlight::ResolveStyleSheet(QTextStream(&style).readAll()));
     }
-
-    QString stylesheet_theme = current_theme;
-#ifndef _WIN32
-    if ((current_theme == QStringLiteral("default") || current_theme == QStringLiteral("colorful")) &&
-        isDarkMode()) {
-        stylesheet_theme = QStringLiteral("default_dark");
-    }
-#endif
-
-    QFile stylesheet(QStringLiteral(":/%1/style.qss").arg(stylesheet_theme));
-    bool stylesheet_open = stylesheet.open(QFile::ReadOnly | QFile::Text);
-    if (!stylesheet_open && stylesheet_theme != default_theme) {
-        LOG_ERROR(Frontend, "Unable to open style \"{}\", fallback to the default theme",
-                  stylesheet_theme.toStdString());
-        stylesheet.setFileName(QStringLiteral(":/%1/style.qss").arg(default_theme));
-        stylesheet_open = stylesheet.open(QFile::ReadOnly | QFile::Text);
-        current_theme = default_theme;
-    }
-    UISettings::values.theme = current_theme.toStdString();
-
-    static bool lichii_palette = false;
-    if (current_theme == QStringLiteral("lichii")) {
-        qApp->setPalette(LichiiPalette());
-        lichii_palette = true;
-    } else if (lichii_palette) {
-        qApp->setPalette(QPalette());
-        lichii_palette = false;
-    }
-
-#ifdef _WIN32
-    QIcon::setThemeName(current_theme);
-    AdjustLinkColor();
-#else
-    if (current_theme == QStringLiteral("default") || current_theme == QStringLiteral("colorful")) {
-        QIcon::setThemeName(current_theme == QStringLiteral("colorful") ? current_theme
-                                                                       : startup_icon_theme);
-        QIcon::setThemeSearchPaths(QStringList(default_theme_paths));
-    } else {
-        QIcon::setThemeName(current_theme);
-        QIcon::setThemeSearchPaths(QStringList(QStringLiteral(":/icons")));
-        AdjustLinkColor();
-    }
-#endif
-
-    if (stylesheet_open) {
-        qApp->setStyleSheet(QTextStream(&stylesheet).readAll());
-    } else {
-        LOG_ERROR(Frontend, "Unable to set style \"{}\", stylesheet file not found",
-                  UISettings::values.theme);
-        qApp->setStyleSheet({});
-    }
-
     UpdateMenuIcons();
     UpdateRefreshButtonIcon();
-
 #ifdef _WIN32
     RemoveTitlebarFilter();
-    ApplyGlobalDarkTitlebar(UISettings::IsDarkTheme());
+    ApplyGlobalDarkTitlebar(!light);
 #endif
 }
 
@@ -7284,26 +7290,6 @@ void MainWindow::SetGamemodeEnabled(bool state) {
         else
             Common::FeralGamemode::Stop();
     }
-}
-
-void MainWindow::changeEvent(QEvent* event) {
-#ifdef __unix__
-    // PaletteChange event appears to only reach so far into the GUI, explicitly asking to
-    // UpdateUITheme is a decent work around
-    if (event->type() == QEvent::PaletteChange) {
-        const QPalette test_palette(qApp->palette());
-        const QString current_theme = QString::fromStdString(UISettings::values.theme);
-        // Keeping eye on QPalette::Window to avoid looping. QPalette::Text might be useful too
-        static QColor last_window_color;
-        const QColor window_color = test_palette.color(QPalette::Active, QPalette::Window);
-        if (last_window_color != window_color && (current_theme == QStringLiteral("default") ||
-                                                  current_theme == QStringLiteral("colorful"))) {
-            UpdateUITheme();
-        }
-        last_window_color = window_color;
-    }
-#endif // __unix__
-    QWidget::changeEvent(event);
 }
 
 Service::AM::FrontendAppletParameters MainWindow::ApplicationAppletParameters() {

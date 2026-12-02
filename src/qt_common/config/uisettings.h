@@ -41,6 +41,7 @@ extern template class Setting<unsigned long long>;
 namespace UISettings {
 
 bool IsDarkTheme();
+bool IsLichiiTheme();
 
 struct ContextualShortcut {
     std::string keyseq;
@@ -55,19 +56,11 @@ struct Shortcut {
     ContextualShortcut shortcut;
 };
 
-enum class Theme {
-    Default,
-    DefaultColorful,
-    Dark,
-    DarkColorful,
-    MidnightBlue,
-    MidnightBlueColorful,
-    LichiiDark,
-};
+enum class Theme { LichiiDark, LichiiLight };
 
-static constexpr Theme default_theme{Theme::LichiiDark};
-
-using Themes = std::array<std::pair<const char*, const char*>, 7>;
+inline constexpr Theme default_theme = Theme::LichiiDark;
+inline constexpr u32 AutomaticGameIconSize = 513;
+using Themes = std::array<std::pair<const char*, const char*>, 2>;
 extern const Themes themes;
 
 struct GameDir {
@@ -91,11 +84,15 @@ struct Values {
     QByteArray renderwindow_geometry;
 
     QByteArray gamelist_header_state;
+    QByteArray chat_room_splitter_state;
 
     Setting<bool> single_window_mode{linkage, true, "singleWindowMode", Category::Ui};
+    Setting<bool> preserve_window_size{linkage, false, "preserveWindowSize", Category::Ui};
     Setting<bool> fullscreen{linkage, false, "fullscreen", Category::Ui};
     Setting<bool> show_filter_bar{linkage, true, "showFilterBar", Category::Ui};
     Setting<bool> show_status_bar{linkage, true, "showStatusBar", Category::Ui};
+    Setting<bool> show_menu_bar{linkage, false, "showMenuBar", Category::Ui};
+    Setting<bool> system_title_bar{linkage, false, "system_title_bar", Category::UiGeneral};
 
     SwitchableSetting<ConfirmStop> confirm_before_stopping{linkage,
                                                            ConfirmStop::Ask_Always,
@@ -216,7 +213,7 @@ struct Values {
 
     // Game List
     Setting<bool> show_add_ons{linkage, true, "show_add_ons", Category::UiGameList};
-    Setting<u32, true> game_icon_size{linkage, 44, 0, 512, "game_icon_size", Category::UiGameList};
+    Setting<u32, true> game_icon_size{linkage, 64, 0, 512, "game_icon_size", Category::UiGameList};
     Setting<u32, true> game_cover_size{
         linkage, 160, 0, 512, "game_cover_size", Category::UiGameList};
     Setting<u32, true> folder_icon_size{linkage, 48, 8, 512, "folder_icon_size", Category::UiGameList};
@@ -253,7 +250,6 @@ struct Values {
 extern Values values;
 
 // The list rows and the grid/carousel covers keep separate sizes.
-Setting<u32, true>& CurrentGameIconSize();
 
 u32 CalculateWidth(u32 height, Settings::AspectRatio ratio);
 

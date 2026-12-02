@@ -11,9 +11,9 @@
 
 #include <QDialog>
 #include <QList>
-#include <QPersistentModelIndex>
 #include <QWidget>
 #include "core/file_sys/vfs/vfs_types.h"
+#include "lichii/spotlight/dialog.h"
 
 class ProfileAvatarDialog;
 namespace Common {
@@ -30,6 +30,7 @@ class QLabel;
 class QStandardItem;
 class QStandardItemModel;
 class QTreeView;
+class QVBoxLayout;
 class QListWidget;
 
 namespace Service::Account {
@@ -41,22 +42,19 @@ class ConfigureProfileManager;
 }
 
 // TODO(crueter): Move this to a .ui def
-class ConfigureProfileManagerDeleteDialog : public QDialog {
+class ConfigureProfileManagerDeleteDialog : public Spotlight::Dialog {
     Q_OBJECT
 public:
     explicit ConfigureProfileManagerDeleteDialog(QWidget* parent);
     ~ConfigureProfileManagerDeleteDialog();
 
-    void SetInfo(const QString& username, const Common::UUID& uuid, const QModelIndex& index);
+    void SetInfo(const QString& username, int index);
 
 signals:
-    void deleteUser(const QPersistentModelIndex& index);
+    void deleteUser(int index);
 
 private:
-    QDialogButtonBox* dialog_button_box;
-    QGraphicsScene* icon_scene;
-    QLabel* label_info;
-    QPersistentModelIndex m_index;
+    int m_index = 0;
 };
 
 class ConfigureProfileManager : public QWidget {
@@ -68,14 +66,25 @@ public:
 
     void ApplyConfiguration();
 
+    QStandardItemModel* Model() const {
+        return item_model;
+    }
+    bool CanAddUser() const;
+    void AddUser();
+    void SelectUserAt(int row);
+    void EditUserAt(int row);
+    void ConfirmDeleteUserAt(int row);
+
+signals:
+    void CurrentUserChanged();
+
 private slots:
     void saveImage(QPixmap pixmap, Common::UUID uuid);
     void showContextMenu(const QPoint& pos);
-    void DeleteUser(const QPersistentModelIndex& index);
+    void DeleteUser(const int index);
 
 private:
     void changeEvent(QEvent* event) override;
-    bool eventFilter(QObject* watched, QEvent* event) override;
     void RetranslateUI();
 
     void SetConfiguration();
@@ -84,12 +93,12 @@ private:
     void UpdateCurrentUser();
 
     void SelectUser(const QModelIndex& index);
-    void AddUser();
-    void EditUser(const QPersistentModelIndex& index);
-    void ConfirmDeleteUser(const QModelIndex& index);
+    void EditUser();
+    void ConfirmDeleteUser();
     bool LoadAvatarData();
     std::vector<uint8_t> DecompressYaz0(const FileSys::VirtualFile& file);
 
+    QVBoxLayout* layout;
     QTreeView* tree_view;
     QStandardItemModel* item_model;
     QGraphicsScene* scene;

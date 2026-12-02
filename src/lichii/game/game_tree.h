@@ -9,6 +9,7 @@
 #include <QPersistentModelIndex>
 #include <QPixmap>
 #include <QTreeView>
+#include "lichii/game/common.h"
 
 class QPainter;
 class QVariantAnimation;
@@ -27,7 +28,8 @@ public:
 
     QModelIndex GetFilterResult() const;
     int FilterClosedResultCount(GameListModel* model);
-    void ApplyFilter(const QString& edit_filter_text, GameListModel* model);
+    void ApplyFilter(const QString& edit_filter_text, GameListModel* model,
+                     Lichii::LibraryPlatform platform = Lichii::LibraryPlatform::All);
 
     void SaveInterfaceLayout();
     void LoadInterfaceLayout();
@@ -36,6 +38,8 @@ public:
 
 protected:
     bool viewportEvent(QEvent* event) override;
+    void drawRow(QPainter* painter, const QStyleOptionViewItem& option,
+                 const QModelIndex& index) const override;
     void drawBranches(QPainter* painter, const QRect& rect,
                       const QModelIndex& index) const override;
     void currentChanged(const QModelIndex& current, const QModelIndex& previous) override;
@@ -52,7 +56,6 @@ private:
 
     QHash<QPersistentModelIndex, qreal> arrow_angles;
     QHash<QPersistentModelIndex, QVariantAnimation*> arrow_animations;
-    QPixmap arrow_pixmap;
     std::optional<FolderPosition> folded_position;
     bool pointer_folder_action = false;
 

@@ -89,4 +89,8 @@ void ActionScope::Fallback(Cue cue) {
     }
 }
 
+bool ActionScope::Played() const {
+    return played;
+}
+
 } // namespace Lichii::UiFeedback

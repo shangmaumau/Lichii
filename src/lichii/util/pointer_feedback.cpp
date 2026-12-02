@@ -8,7 +8,6 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QDialog>
-#include <QGroupBox>
 #include <QLineEdit>
 #include <QMenu>
 #include <QMenuBar>
@@ -16,12 +15,9 @@
 #include <QPlainTextEdit>
 #include <QRadioButton>
 #include <QScopedValueRollback>
-#include <QSlider>
 #include <QStyleOptionButton>
-#include <QTabBar>
 #include <QTextEdit>
 
-#include "lichii/util/controller_focus.h"
 #include "lichii/util/interaction_feedback.h"
 
 namespace Lichii::UiFeedback {
@@ -43,6 +39,15 @@ bool HitsPopup(const QWidget* popup, QPoint global_position) {
         popup = parent ? parent->window() : nullptr;
     }
     return false;
+}
+
+QMenuBar* MenuBarForPopup(QWidget* popup) {
+    for (auto* parent = popup->parentWidget(); parent; parent = parent->parentWidget()) {
+        if (auto* bar = qobject_cast<QMenuBar*>(parent)) {
+            return bar;
+        }
+    }
+    return nullptr;
 }
 
 bool HitsButton(QAbstractButton& button, QPoint point) {
@@ -78,29 +83,16 @@ PointerHit HitAt(QWidget& widget, QPoint point) {
             return {};
         }
         if (qobject_cast<QCheckBox*>(button) || qobject_cast<QRadioButton*>(button)) {
-            return {FocusCue(widget)};
+            return {};
         }
-        return {FocusCue(widget), ButtonDecisionCue(*button)};
-    }
-    if (auto* group = qobject_cast<QGroupBox*>(&widget)) {
-        return group->isCheckable() && ControllerFocus::ControlRect(*group).contains(point)
-                   ? PointerHit{Cue::SelectionFocus}
-                   : PointerHit{};
+        return {std::nullopt, ButtonDecisionCue(*button)};
     }
     if (auto* menu = qobject_cast<QMenu*>(&widget)) {
         auto* action = menu->actionAt(point);
         if (!action || !action->isEnabled() || action->isSeparator()) {
             return {};
         }
-        return {Cue::Move, action->menu() ? std::nullopt : std::optional{Cue::Confirm}, action};
-    }
-    if (auto* menu_bar = qobject_cast<QMenuBar*>(&widget)) {
-        const auto* action = menu_bar->actionAt(point);
-        return action && action->isEnabled() ? PointerHit{Cue::Move} : PointerHit{};
-    }
-    if (auto* tabs = qobject_cast<QTabBar*>(&widget)) {
-        const int index = tabs->tabAt(point);
-        return index >= 0 && tabs->isTabEnabled(index) ? PointerHit{Cue::Move} : PointerHit{};
+        return {std::nullopt, action->menu() ? std::nullopt : std::optional{Cue::Confirm}, action};
     }
     if (auto* view = qobject_cast<QAbstractItemView*>(widget.parentWidget());
         view && view->viewport() == &widget) {
@@ -108,12 +100,11 @@ PointerHit HitAt(QWidget& widget, QPoint point) {
         if (!index.isValid() || !index.flags().testFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable)) {
             return {};
         }
-        const auto popup_confirm = view->window()->windowType() == Qt::Popup
-                                       ? std::optional{Cue::Confirm}
-                                       : std::nullopt;
-        return {FocusCue(*view), popup_confirm, nullptr, index};
+        const auto cue =
+            view->window()->windowType() == Qt::Popup ? Cue::Confirm : FocusCue(*view);
+        return {std::nullopt, cue, nullptr, index};
     }
-    if (qobject_cast<QSlider*>(&widget) || qobject_cast<QComboBox*>(&widget)) {
+    if (qobject_cast<QComboBox*>(&widget)) {
         return {Cue::SelectionFocus};
     }
     if (const auto* line = qobject_cast<QLineEdit*>(&widget); line && !line->isReadOnly()) {
@@ -141,13 +132,53 @@ bool PointerFeedbackApplication::notify(QObject* receiver, QEvent* event) {
     }
 
     const auto type = event->type();
-    if (type != QEvent::MouseButtonPress && type != QEvent::MouseButtonDblClick &&
+    if (type != QEvent::MouseMove && type != QEvent::MouseButtonPress &&
+        type != QEvent::MouseButtonDblClick &&
         type != QEvent::MouseButtonRelease) {
         return QApplication::notify(receiver, event);
     }
     const auto& mouse = *static_cast<QMouseEvent*>(event);
+    if (menu_bar_press && type == QEvent::MouseButtonRelease && mouse.button() == Qt::LeftButton) {
+        menu_bar_press = false;
+        return true;
+    }
+    if (type == QEvent::MouseButtonPress && mouse.button() == Qt::LeftButton) {
+        menu_bar_press = false;
+    }
     if (auto* popup = activePopupWidget(); !dispatching_popup_dismissal && popup &&
         !HitsPopup(popup, mouse.globalPosition().toPoint())) {
+        if (auto* bar = MenuBarForPopup(popup); bar && bar->isVisible()) {
+            const auto point = bar->mapFromGlobal(mouse.globalPosition().toPoint());
+            auto* action = bar->rect().contains(point) ? bar->actionAt(point) : nullptr;
+            if (action && action->isEnabled() && action->menu()) {
+                if (type == QEvent::MouseMove) {
+                    return true;
+                }
+                if (type != QEvent::MouseButtonRelease && mouse.button() == Qt::LeftButton) {
+                    menu_bar_press = true;
+                    const QPointer<QMenu> next(action->menu());
+                    const bool close = next == popup || next->isAncestorOf(popup);
+                    for (auto* active = activePopupWidget();
+                         active && MenuBarForPopup(active) == bar && active->isVisible();
+                         active = activePopupWidget()) {
+                        if (!active->close() || activePopupWidget() == active) {
+                            break;
+                        }
+                    }
+                    bar->setActiveAction(close ? nullptr : action);
+                    if (close) {
+                        Play(Cue::Back);
+                    } else if (next && !next->isVisible()) {
+                        next->popup(bar->mapToGlobal(bar->actionGeometry(action).bottomLeft() +
+                                                    QPoint(0, 1)));
+                    }
+                    return true;
+                }
+            }
+        }
+        if (type == QEvent::MouseMove) {
+            return QApplication::notify(receiver, event);
+        }
         const QPointer<QWidget> pending_popup(popup);
         const QScopedValueRollback dispatching(dispatching_popup_dismissal, true);
         pressed_widget.clear();
@@ -160,6 +191,9 @@ bool PointerFeedbackApplication::notify(QObject* receiver, QEvent* event) {
         }
         return handled;
     }
+    if (type == QEvent::MouseMove) {
+        return QApplication::notify(receiver, event);
+    }
 
     auto* widget = qobject_cast<QWidget*>(receiver);
     if (!widget || mouse.button() != Qt::LeftButton) {
@@ -168,18 +202,24 @@ bool PointerFeedbackApplication::notify(QObject* receiver, QEvent* event) {
 
     const auto hit = HitAt(*widget, mouse.position().toPoint());
     if (type != QEvent::MouseButtonRelease) {
-        pressed_widget = hit.focus ? widget : nullptr;
+        pressed_widget = hit.decide ? widget : nullptr;
         pressed_action = hit.action;
         pressed_item = hit.item;
+        ActionScope scope;
         if (hit.focus) {
-            Play(*hit.focus);
+            scope.Fallback(*hit.focus);
         }
-        return QApplication::notify(receiver, event);
+        const bool handled = QApplication::notify(receiver, event);
+        scope.FlushFallback();
+        pressed_played = scope.Played();
+        return handled;
     }
 
     const auto* button = qobject_cast<QAbstractButton*>(widget);
-    const bool clicked = widget == pressed_widget && hit.action == pressed_action &&
-                         hit.item == pressed_item && (!button || button->isDown());
+    const bool clicked = !pressed_played && widget == pressed_widget &&
+                         hit.action == pressed_action && hit.item == pressed_item &&
+                         (!button || button->isDown());
+    pressed_played = false;
     pressed_widget.clear();
     pressed_action.clear();
     pressed_item = QModelIndex{};

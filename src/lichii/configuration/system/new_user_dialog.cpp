@@ -18,10 +18,12 @@
 #include "lichii/util/util.h"
 #include "ui_new_user_dialog.h"
 
+#include <QDialogButtonBox>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPushButton>
 #include <QStyle>
 #include <fmt/format.h>
 #include <qnamespace.h>
@@ -108,6 +110,14 @@ void NewUserDialog::setup(Common::UUID uuid, const std::string& username, const 
     }
 
     ui->generate->setDisabled(m_editing);
+    if (m_editing) {
+        auto* delete_profile =
+            ui->buttonBox->addButton(tr("Delete Profile"), QDialogButtonBox::DestructiveRole);
+        connect(delete_profile, &QPushButton::clicked, this, [this] {
+            reject();
+            emit deleteRequested();
+        });
+    }
 
     ui->username->setText(QString::fromStdString(username));
     setImage(GetIcon(uuid));

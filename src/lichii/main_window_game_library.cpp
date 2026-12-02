@@ -33,8 +33,11 @@
 #include "core/hle/service/am/am_types.h"
 #include "lichii/bootmanager.h"
 #include "lichii/game/game_list.h"
+#include "lichii/game/library_pages.h"
 #include "lichii/loading_screen.h"
 #include "lichii/main_window.h"
+#include "lichii/spotlight/launcher.h"
+#include "lichii/spotlight/top_bar.h"
 #include "lichii/util/controller_ui_navigation.h"
 #include "lichii/util/game_scene_transition.h"
 #include "lichii/util/interaction_feedback.h"
@@ -144,15 +147,68 @@ private:
 void MainWindow::InitializeGameLibrary() {
     game_list = new GameList(QtCommon::vfs, QtCommon::provider.get(), *play_time_manager,
                              *QtCommon::system, this);
-    ui->horizontalLayout->addWidget(game_list);
-
     game_list_placeholder = new GameListPlaceholder(this);
-    ui->horizontalLayout->addWidget(game_list_placeholder);
-    game_list_placeholder->setVisible(false);
-
+    library_pages = new GameLibraryPages(*game_list, *game_list_placeholder, this);
+    ui->horizontalLayout->addWidget(library_pages);
     connect(game_list, &GameList::ProfileRequested, this, [this] { OpenConfiguration(true); });
     connect(game_list, &GameList::ResumeGameRequested, this, &MainWindow::ResumeSuspendedGame);
     connect(game_list, &GameList::StopGameRequested, this, [this] { StopGame(true); });
+}
+
+void MainWindow::InitializeSpotlightPage() {
+    auto* grid = new QAction(tr("Grid View"), this);
+    auto* list = new QAction(tr("List View"), this);
+    grid->setCheckable(true);
+    grid->setChecked(true);
+    list->setCheckable(true);
+    auto* layouts = new QActionGroup(this);
+    layouts->addAction(grid);
+    layouts->addAction(list);
+    connect(grid, &QAction::triggered, this, [this] {
+        game_list->SetSpotlightLayout(Settings::GameListMode::GridView);
+        CheckIconSize();
+    });
+    connect(list, &QAction::triggered, this, [this] {
+        game_list->SetSpotlightLayout(Settings::GameListMode::TreeView);
+        CheckIconSize();
+    });
+    if constexpr (Spotlight::HiddenMenuBar) {
+        pin_library_menu = new QAction(
+            QCoreApplication::translate("Spotlight::Launcher", "Show menu bar\tAlt"), this);
+        pin_library_menu->setCheckable(true);
+        pin_library_menu->setChecked(UISettings::values.show_menu_bar.GetValue());
+        ui->menu_View->addAction(pin_library_menu);
+        connect(pin_library_menu, &QAction::toggled, this, [this](bool pinned) {
+            UISettings::values.show_menu_bar = pinned;
+            temporary_menu = false;
+            UpdateWindowChrome();
+        });
+    }
+    launcher = new Spotlight::Launcher(game_list, *play_time_manager,
+                                       {.load_file = ui->action_Load_File,
+                                        .load_folder = ui->action_Load_Folder,
+                                        .install = ui->action_Install_File_NAND,
+                                        .settings = ui->action_Configure,
+                                        .search = ui->action_Show_Filter_Bar,
+                                        .grid = grid,
+                                        .list = list,
+                                        .artwork_size = ui->menuGame_Icon_Size,
+                                        .views = ui->menu_Game_List_Mode,
+                                        .tools = ui->menu_Tools,
+                                        .multiplayer = ui->menu_Multiplayer,
+                                        .help = ui->menu_Help,
+                                        .pin_menu = pin_library_menu}, this);
+    library_pages->AddSpotlight(*launcher);
+    connect(launcher, &Spotlight::Launcher::RescanRequested, this, &MainWindow::OnGameListRefresh);
+}
+
+void MainWindow::SetGameLibraryVisible(bool visible) {
+    library_pages->setVisible(visible);
+    temporary_menu = false;
+    UpdateGameRuntimeUi();
+    if (visible) {
+        library_pages->SetLibraryAvailable(game_list->IsHomeShelfVisible() || !game_list->IsEmpty());
+    }
 }
 
 void MainWindow::InitializeControllerUiNavigation() {
@@ -166,7 +222,14 @@ void MainWindow::InitializeControllerUiNavigation() {
                                                           : nullptr;
             },
             [this] { return game_list->ReturnFromCollection(); },
-            [this] { return game_list->OpenSelectedGameMenu(); });
+            [this] { return game_list->OpenSelectedGameMenu(); },
+            [this] {
+                if (library_pages->IsSpotlight() && !library_pages->isHidden() &&
+                    !inline_fullscreen) {
+                    temporary_menu = true;
+                    UpdateWindowChrome();
+                }
+            });
 }
 
 void MainWindow::ConnectGameLibraryViewActions() {
@@ -179,16 +242,18 @@ void MainWindow::ConnectGameLibraryViewActions() {
     view_menu->insertAction(first_view_action, mode_menu->menuAction());
     view_menu->insertSeparator(first_view_action);
 
+    auto* spotlight = new QAction(tr("New Design"), mode_menu);
     auto* switch_exp = new QAction(QStringLiteral("Switch Exp"), mode_menu);
     auto* ps_exp = new QAction(QStringLiteral("PS Exp"), mode_menu);
-    mode_menu->insertActions(ui->action_Grid_View, {switch_exp, ps_exp});
+    mode_menu->insertActions(ui->action_Grid_View, {switch_exp, ps_exp, spotlight});
     mode_menu->insertSeparator(ui->action_Grid_View);
 
     game_list_mode_actions = new QActionGroup(mode_menu);
-    const std::array<std::pair<QAction*, GameListMode>, 5> modes{{
+    const std::array<std::pair<QAction*, GameListMode>, 6> modes{{
         {ui->action_Tree_View, GameListMode::TreeView},
         {switch_exp, GameListMode::HomeView},
         {ps_exp, GameListMode::ShowcaseView},
+        {spotlight, GameListMode::SpotlightView},
         {ui->action_Grid_View, GameListMode::GridView},
         {ui->action_Carousel_View, GameListMode::CarouselView},
     }};
@@ -217,7 +282,9 @@ void MainWindow::ConnectGameLibraryViewActions() {
 
         connect(action, &QAction::triggered, this, [this, size](bool checked) {
             if (checked) {
-                UISettings::CurrentGameIconSize().SetValue(size);
+                auto& setting = game_list->UsesTreeLayout() ? UISettings::values.game_icon_size
+                                                           : UISettings::values.game_cover_size;
+                setting.SetValue(size);
                 CheckIconSize();
 
                 game_list->UpdateIconSizes();
@@ -245,13 +312,19 @@ void MainWindow::SetGameListMode(Settings::GameListMode mode) {
     const bool home = mode == GameListMode::HomeView || mode == GameListMode::ShowcaseView;
 
     UISettings::values.game_list_mode = mode;
+    if (!launcher && mode == GameListMode::SpotlightView) {
+        InitializeSpotlightPage();
+    }
     ui->action_Show_Game_Name->setEnabled(!home && mode != GameListMode::TreeView);
     ui->menuGame_Icon_Size->setEnabled(!home);
 
+    library_pages->UseSpotlight(mode == GameListMode::SpotlightView);
+    game_list->ResetViewMode();
     if (!home) {
         CheckIconSize();
     }
-    game_list->ResetViewMode();
+    temporary_menu = false;
+    UpdateWindowChrome();
     if (home && isVisible() && !game_list->ReturnFromCollection() && !was_home &&
         game_list->IsHomeShelfVisible()) {
         Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::HomeReturn);
@@ -277,7 +350,16 @@ void MainWindow::UpdateGameLibraryViewIcons() {
 }
 
 void MainWindow::RetranslateGameLibraryViewActions() {
+    if (pin_library_menu) {
+        pin_library_menu->setText(
+            QCoreApplication::translate("Spotlight::Launcher", "Show menu bar\tAlt"));
+    }
     // After the new translator is in: renamed before it, the sizes stayed in English.
+    for (auto* mode_action : game_list_mode_actions->actions()) {
+        if (mode_action->data().toInt() == static_cast<int>(Settings::GameListMode::SpotlightView)) {
+            mode_action->setText(tr("New Design"));
+        }
+    }
     QList<QAction*> actions = game_size_actions->actions();
     for (size_t i = 0; i < default_game_icon_sizes.size(); i++) {
         actions.at(i)->setText(GetTranslatedGameIconSize(i));
@@ -285,13 +367,13 @@ void MainWindow::RetranslateGameLibraryViewActions() {
 }
 
 void MainWindow::CheckIconSize() {
-    auto& setting = UISettings::CurrentGameIconSize();
+    const bool tree = game_list->UsesTreeLayout();
+    auto& setting = tree ? UISettings::values.game_icon_size : UISettings::values.game_cover_size;
 
     // When in grid/carousel view mode, with text off
     // there is no point in having icons turned off
     const bool icons_required =
-        UISettings::values.game_list_mode.GetValue() != Settings::GameListMode::TreeView &&
-        !UISettings::values.show_game_name.GetValue();
+        !tree && !UISettings::values.show_game_name.GetValue();
     if (icons_required && setting.GetValue() == 0) {
         setting.SetValue(setting.GetDefault());
     }
@@ -319,6 +401,9 @@ void MainWindow::ToggleShowGameName() {
 }
 
 bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
+    if (HandleWindowMenuKey(watched, event)) {
+        return true;
+    }
     switch (event->type()) {
     case QEvent::Show: {
         auto* panel = qobject_cast<QWidget*>(watched);
@@ -525,6 +610,7 @@ void MainWindow::ShowSuspendedGameLibrary(u64 program_id, QPixmap frame, bool us
     }
     game_list->SetSuspendedGame(current_game_path, program_id, awaiting_first_game_frame);
     game_list->setEnabled(true);
+    SetGameLibraryVisible(true);
     OnGameListShowList(true);
     controller_ui_navigation->SetGameLibraryActiveWhilePaused(true);
     render_window->hide();
@@ -614,8 +700,7 @@ void MainWindow::FinishResumeSuspendedGame() {
     game_list->SetSuspendedGame();
 
     if (ui->action_Single_Window_Mode->isChecked()) {
-        game_list->hide();
-        game_list_placeholder->hide();
+        SetGameLibraryVisible(false);
     } else {
         OnGameListShowList(!game_list->IsEmpty());
     }

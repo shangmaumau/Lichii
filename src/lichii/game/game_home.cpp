@@ -71,7 +71,7 @@ constexpr int ShowcaseShelfCoverSide = 256;
 constexpr qreal ShowcaseSelectedScale = 1.6;
 constexpr qreal ShowcaseTileGap = 0.10;
 constexpr qreal ShowcaseCornerRatio = 0.12;
-constexpr int ShowcaseFocusMargin = 6;
+constexpr int ShowcaseFocusMargin = 9;
 constexpr int ShowcaseStatusGap = 5;
 constexpr int WrapScrollCueCount = 5;
 constexpr int AvatarSide = 42;
@@ -85,6 +85,11 @@ QRect TileCoverRect(const QRect& cell, const QPixmap& cover) {
     const QSize size = cover.size().scaled(tile.size(), Qt::KeepAspectRatio);
     return {tile.x() + (tile.width() - size.width()) / 2,
             tile.y() + (tile.height() - size.height()) / 2, size.width(), size.height()};
+}
+
+qreal TileCornerRadius(const QRectF& cover, bool showcase) {
+    return std::min(cover.width(), cover.height()) *
+           (showcase ? ShowcaseCornerRatio : GameIconCornerRatio);
 }
 
 QFont ShowcaseStatusFont(QFont font) {
@@ -236,7 +241,7 @@ class ShelfView final : public QListView {
         setObjectName(QStringLiteral("gameHomeShelf"));
         viewport()->setObjectName(QStringLiteral("gameHomeShelfViewport"));
         setStyleSheet(QStringLiteral(
-            "QListView#gameHomeShelf { background: transparent; border: none; }"
+            "QListView#gameHomeShelf { background: transparent; border: none; padding: 0; }"
             "QWidget#gameHomeShelfViewport { background: transparent; }"));
         viewport()->setAutoFillBackground(false);
         setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
@@ -290,6 +295,15 @@ class ShelfView final : public QListView {
             x += side + ShowcaseTileGap;
         }
         if (count > 0) {
+            if (selected >= 0 && selected < count) {
+                const qreal cell = gridSize().width();
+                const qreal left = ribbon_inset +
+                                   (target[selected].left() - target[ribbon_anchor].left()) * cell;
+                const qreal right = left + target[selected].width() * cell;
+                if (left < ShowcaseFocusMargin || right > width() - ShowcaseFocusMargin) {
+                    ribbon_anchor = selected;
+                }
+            }
             const qreal offset = target[ribbon_anchor].x();
             for (auto& rect : target) {
                 rect.translate(-offset, 0);
@@ -498,11 +512,18 @@ class ShelfView final : public QListView {
 
     qreal RibbonOpacity(const QRect& cell) const {
         const auto cover = cell.adjusted(TileInset, TileInset, -TileInset, -TileInset);
-        if (cover.left() >= viewport()->rect().left() || cover.isEmpty()) {
+        if (cover.isEmpty()) {
+            return 0;
+        }
+        const auto bounds = viewport()->rect();
+        if (cover.left() >= bounds.left() && cover.right() <= bounds.right()) {
             return 1;
         }
-        const qreal visible = cover.intersected(viewport()->rect()).width() / qreal(cover.width());
-        return std::clamp((visible - 0.18) / 0.16, 0.0, 1.0);
+        if (ribbon_motion.state() != QAbstractAnimation::Running) {
+            return 0;
+        }
+        const qreal visible = cover.intersected(bounds).width() / qreal(cover.width());
+        return std::clamp((visible - 0.65) / 0.35, 0.0, 1.0);
     }
 
     QScrollBar* ScrollBar() const {
@@ -629,8 +650,7 @@ class TileDelegate final : public QStyledItemDelegate {
                const QModelIndex& index) const override {
         const auto cover = index.data(Qt::DecorationRole).value<QPixmap>();
         const QRectF tile = TileCoverRect(option.rect, cover);
-        const qreal radius = tile.width() * (show_library_label ? ShowcaseCornerRatio
-                                                               : GameIconCornerRatio);
+        const qreal radius = TileCornerRadius(tile, show_library_label);
         const auto foreground = option.palette.color(QPalette::Text);
 
         painter->save();
@@ -1906,6 +1926,7 @@ void GameHome::UpdateTileSizes() {
         static_cast<ShelfView*>(view)->SetRibbonInset(showcase_inset);
         view->setGridSize(QSize(shelf_cell, ribbon_height));
         view->setGeometry(0, top, available_width, std::min(available_height, ribbon_height));
+        static_cast<ShelfView*>(view)->UpdateRibbonSelection(false, false);
         PositionShowcaseDetails();
     } else {
         const int cell = shelf_cell;
@@ -1943,8 +1964,7 @@ void GameHome::UpdateTileFocus() {
         return;
     }
 
-    const qreal radius = std::min(cover.width(), cover.height()) *
-                         (showcase_details ? ShowcaseCornerRatio : GameIconCornerRatio);
+    const qreal radius = TileCornerRadius(cover, showcase_details != nullptr);
     tile_halo->ShowAround(cover, radius, mouse_navigation ? FocusHalo::Weight::Thin
                                                          : FocusHalo::Weight::Standard);
     if (!showcase_details || collection) {

@@ -17,7 +17,6 @@ add_executable(whats_new_tests
     ../../lichii/whats_new_dialog.cpp
     ../../lichii/whats_new_dialog.h
     ../../lichii/lichii.qrc
-    ../../../dist/qt_themes/default/default.qrc
     ../../../dist/qt_themes/lichii/style.qrc
 )
 target_compile_features(whats_new_tests PRIVATE cxx_std_20)

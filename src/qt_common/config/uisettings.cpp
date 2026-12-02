@@ -71,29 +71,20 @@ const std::array<Shortcut, 36> default_hotkeys{{
 // clang-format on
 
 const Themes themes{{
-    {"Default", "default"},
-    {"Default Colorful", "colorful"},
-    {"Dark", "qdarkstyle"},
-    {"Dark Colorful", "colorful_dark"},
-    {"Midnight Blue", "qdarkstyle_midnight_blue"},
-    {"Midnight Blue Colorful", "colorful_midnight_blue"},
     {"Lichii Dark", "lichii"},
+    {"Lichii Light", "lichii_light"},
 }};
 
 bool IsDarkTheme() {
-    const auto& theme = UISettings::values.theme;
-    return theme == std::string("qdarkstyle") || theme == std::string("qdarkstyle_midnight_blue") ||
-           theme == std::string("colorful_dark") ||
-           theme == std::string("colorful_midnight_blue") || theme == std::string("lichii");
+    return values.theme != "lichii_light";
 }
+
+bool IsLichiiTheme() {
+    return values.theme == "lichii" || values.theme == "lichii_light";
+}
+
 
 Values values = {};
-
-Setting<u32, true>& CurrentGameIconSize() {
-    return values.game_list_mode.GetValue() == Settings::GameListMode::TreeView
-               ? values.game_icon_size
-               : values.game_cover_size;
-}
 
 u32 CalculateWidth(u32 height, Settings::AspectRatio ratio) {
     switch (ratio) {
@@ -122,6 +113,7 @@ void SaveWindowState() {
     config.setValue(QStringLiteral("state"), values.state);
     config.setValue(QStringLiteral("geometryRenderWindow"), values.renderwindow_geometry);
     config.setValue(QStringLiteral("gameListHeaderState"), values.gamelist_header_state);
+    config.setValue(QStringLiteral("chatRoomSplitterState"), values.chat_room_splitter_state);
 
     config.sync();
 }
@@ -144,6 +136,8 @@ void RestoreWindowState(std::unique_ptr<QtConfig>& qtConfig) {
             config.value(QStringLiteral("geometryRenderWindow")).toByteArray();
         values.gamelist_header_state =
             config.value(QStringLiteral("gameListHeaderState")).toByteArray();
+    values.chat_room_splitter_state =
+        config.value(QStringLiteral("chatRoomSplitterState")).toByteArray();
         config.endGroup();
         config.endGroup();
         return;
@@ -158,6 +152,8 @@ void RestoreWindowState(std::unique_ptr<QtConfig>& qtConfig) {
         config.value(QStringLiteral("geometryRenderWindow")).toByteArray();
     values.gamelist_header_state =
         config.value(QStringLiteral("gameListHeaderState")).toByteArray();
+    values.chat_room_splitter_state =
+        config.value(QStringLiteral("chatRoomSplitterState")).toByteArray();
 }
 
 } // namespace UISettings

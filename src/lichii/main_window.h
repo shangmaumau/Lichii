@@ -51,9 +51,21 @@
 #include "frontend_common/update_checker.h"
 #endif
 
+#ifdef Q_OS_WIN
+#include "lichii/spotlight/top_bar.h"
+#endif
+
 class QtConfig;
 class EmuThread;
+namespace Spotlight {
+class Launcher;
+class RunningTitleBar;
+class InGameBar;
+class InGameMenu;
+}
+
 class GameList;
+class GameLibraryPages;
 class GImageInfo;
 class GRenderWindow;
 class LoadingScreen;
@@ -349,11 +361,13 @@ private:
     bool ConfirmForceLockedExit();
     void StopGame(bool from_library);
     void RequestGameExit();
-    void changeEvent(QEvent* event) override;
     void closeEvent(QCloseEvent* event) override;
     bool eventFilter(QObject* watched, QEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
     void moveEvent(QMoveEvent* event) override;
+#ifdef Q_OS_WIN
+    bool nativeEvent(const QByteArray& event_type, void* message, qintptr* result) override;
+#endif
 
     std::string CreateTASFramesString(
         std::array<size_t, InputCommon::TasInput::PLAYER_NUMBER> frames) const;
@@ -466,6 +480,14 @@ private slots:
     void ResetWindowSize1080();
 
     void InitializeGameLibrary();
+    void InitializeSpotlightPage();
+    void SetGameLibraryVisible(bool visible);
+    void InitializeWindowChrome();
+    void UpdateWindowChrome();
+    bool HandleWindowMenuKey(QObject* watched, QEvent* event);
+    void InitializeGameRuntimeUi();
+    void UpdateGameRuntimeUi();
+    void ToggleInGameMenu();
     void InitializeControllerUiNavigation();
     void ConnectGameLibraryViewActions();
     void SetGameListMode(Settings::GameListMode mode);
@@ -594,6 +616,20 @@ private:
     std::optional<SessionSpeedLimit> speed_limit_before_hotkeys;
 
     GRenderWindow* render_window = nullptr;
+#ifdef Q_OS_WIN
+    Spotlight::WindowsWindowFrame window_frame;
+#endif
+    bool inline_fullscreen = false;
+    bool temporary_menu = false;
+    bool alt_menu_pressed = false;
+    QAction* pin_library_menu = nullptr;
+    QWidget* window_edges = nullptr;
+    GameLibraryPages* library_pages = nullptr;
+    Spotlight::Launcher* launcher = nullptr;
+    Spotlight::RunningTitleBar* running_title_bar = nullptr;
+    Spotlight::InGameBar* ingame_bar = nullptr;
+    Spotlight::InGameMenu* ingame_menu = nullptr;
+    QAction* ingame_menu_action = nullptr;
     GameList* game_list = nullptr;
     ControllerUiNavigation* controller_ui_navigation = nullptr;
     LoadingScreen* loading_screen = nullptr;
@@ -694,8 +730,6 @@ private:
     QTimer mouse_hide_timer;
     QTimer update_input_timer;
 
-    QString startup_icon_theme;
-
     QActionGroup* game_list_mode_actions = nullptr;
     QActionGroup* game_size_actions;
 
@@ -703,9 +737,6 @@ private:
     ControllerDialog* controller_dialog = nullptr;
 
     QAction* actions_recent_files[max_recent_files_item];
-
-    // stores default icon theme search paths for the platform
-    QStringList default_theme_paths;
 
     HotkeyRegistry hotkey_registry;
 

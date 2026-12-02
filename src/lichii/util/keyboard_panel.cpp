@@ -596,9 +596,7 @@ bool KeyboardPanel::eventFilter(QObject* watched, QEvent* event) {
             StopPointerRepeat();
             SetControllerMode(false);
             SetControllerFocus(button);
-            if (button == confirm) {
-                Play(Cue::KeyboardFinishDown);
-            } else if (button == backspace) {
+            if (button == backspace) {
                 Play(Cue::DeleteFocus);
             } else if (button == shift_key || button == globe || button == return_key ||
                        std::ranges::find(page_buttons, button) != page_buttons.end()) {

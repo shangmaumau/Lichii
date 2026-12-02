@@ -16,6 +16,7 @@
 #include <QListWidget>
 #include <QLocale>
 #include <QMainWindow>
+#include <QMenuBar>
 #include <QMenu>
 #include <QPlainTextEdit>
 #include <QPushButton>
@@ -963,7 +964,7 @@ private slots:
         QCOMPARE(cues, QList{Cue::KeyboardFinish});
     }
 
-    void pointerFeedbackDistinguishesPressAndAcceptedClick() {
+    void pointerFeedbackPlaysOnceOnAcceptedClick() {
         namespace Feedback = Lichii::UiFeedback;
         using Feedback::Cue;
         QList<Cue> cues;
@@ -985,16 +986,16 @@ private slots:
         button.setEnabled(true);
         QTest::mousePress(&button, Qt::LeftButton);
         QTest::mouseRelease(&button, Qt::LeftButton, Qt::NoModifier, QPoint(140, 30));
-        QCOMPARE(cues, QList{Cue::SelectionFocus});
+        QVERIFY(cues.isEmpty());
 
         cues.clear();
         QTest::mouseClick(&button, Qt::LeftButton);
-        QCOMPARE(cues, (QList{Cue::SelectionFocus, Cue::Confirm}));
+        QCOMPARE(cues, QList{Cue::Confirm});
         cues.clear();
         const auto special = connect(&button, &QPushButton::clicked, &dialog,
                                      [] { Feedback::Play(Cue::SettingsOpen); });
         QTest::mouseClick(&button, Qt::LeftButton);
-        QCOMPARE(cues, (QList{Cue::SelectionFocus, Cue::SettingsOpen}));
+        QCOMPARE(cues, QList{Cue::SettingsOpen});
         disconnect(special);
 
         cues.clear();
@@ -1008,7 +1009,7 @@ private slots:
             nested.exec();
         });
         QTest::mouseClick(&button, Qt::LeftButton);
-        QCOMPARE(when_dialog_opens, (QList{Cue::SelectionFocus, Cue::Confirm}));
+        QCOMPARE(when_dialog_opens, QList{Cue::Confirm});
         QCOMPARE(cues, when_dialog_opens);
     }
 
@@ -1038,9 +1039,9 @@ private slots:
 
         cues.clear();
         QTest::mousePress(done, Qt::LeftButton);
-        QCOMPARE(cues, QList{Cue::KeyboardFinishDown});
+        QVERIFY(cues.isEmpty());
         QTest::mouseRelease(done, Qt::LeftButton);
-        QCOMPARE(cues, (QList{Cue::KeyboardFinishDown, Cue::KeyboardFinishUp}));
+        QCOMPARE(cues, QList{Cue::KeyboardFinishUp});
         QVERIFY(!keyboard.IsOpenFor(&editor));
     }
 
@@ -1074,7 +1075,44 @@ private slots:
         cues.clear();
         QTest::mouseClick(&menu, Qt::LeftButton, Qt::NoModifier, menu.actionGeometry(action).center());
         QCOMPARE(activated.size(), 1);
-        QCOMPARE(cues, (QList{Cue::Move, Cue::Confirm}));
+        QCOMPARE(cues, QList{Cue::Confirm});
+    }
+
+    void topMenuClickSwitchesAndClosesWithOneCue() {
+        namespace Feedback = Lichii::UiFeedback;
+        using Feedback::Cue;
+        QList<Cue> cues;
+        Feedback::SetPlayer([&](Feedback::Playback playback) { cues.append(playback.cue); });
+        const auto reset = qScopeGuard([] { Feedback::SetPlayer({}); });
+
+        QMainWindow window;
+        auto* bar = window.menuBar();
+        auto* first = bar->addMenu(QStringLiteral("File"));
+        auto* second = bar->addMenu(QStringLiteral("Tools"));
+        for (auto* menu : {first, second}) {
+            menu->addAction(QStringLiteral("Item"));
+            connect(menu, &QMenu::aboutToShow, menu, [] { Feedback::Play(Cue::MenuOpen); });
+        }
+        window.resize(640, 400);
+        window.show();
+        QVERIFY(QTest::qWaitForWindowActive(&window));
+        const auto click = [&](QMenu* menu) {
+            QTest::mouseClick(window.windowHandle(), Qt::LeftButton, Qt::NoModifier,
+                              bar->mapTo(&window, bar->actionGeometry(menu->menuAction()).center()));
+        };
+        click(first);
+        QTRY_VERIFY(first->isVisible());
+        QCOMPARE(cues, QList{Cue::MenuOpen});
+
+        cues.clear();
+        click(second);
+        QTRY_VERIFY(second->isVisible() && !first->isVisible());
+        QCOMPARE(cues, QList{Cue::MenuOpen});
+
+        cues.clear();
+        click(second);
+        QTRY_VERIFY(!second->isVisible());
+        QCOMPARE(cues, QList{Cue::Back});
     }
 
     void pointerOutsideCancelsNativePickers() {

@@ -23,6 +23,8 @@ private:
     QPointer<QAction> pressed_action;
     QPersistentModelIndex pressed_item;
     ActionScope* pointer_release = nullptr;
+    bool pressed_played = false;
+    bool menu_bar_press = false;
     bool dispatching_popup_dismissal = false;
 };
 

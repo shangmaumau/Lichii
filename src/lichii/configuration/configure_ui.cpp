@@ -63,11 +63,20 @@ QString GetTranslatedRowTextName(size_t index) {
     return QCoreApplication::translate("ConfigureUI", row_text_names[index]);
 }
 
-/// A translation's name in the language list, e.g. "German (Germany)" for "de".
 QString LanguageName(const QString& locale) {
     const QLocale language(locale);
-    return QStringLiteral("%1 (%2)").arg(QLocale::languageToString(language.language()),
-                                         QLocale::territoryToString(language.territory()));
+    if (language.language() == QLocale::Chinese) {
+        return language.script() == QLocale::TraditionalHanScript ? QStringLiteral("繁體中文")
+                                                                   : QStringLiteral("简体中文");
+    }
+    const QString name = language.nativeLanguageName();
+    if (name.isEmpty()) {
+        return locale;
+    }
+    if (language.language() == QLocale::Portuguese || locale == QStringLiteral("vi_VN")) {
+        return QStringLiteral("%1 (%2)").arg(name, language.nativeTerritoryName());
+    }
+    return name;
 }
 } // Anonymous namespace
 
@@ -265,6 +274,7 @@ void ConfigureUi::changeEvent(QEvent* event) {
 
 void ConfigureUi::RetranslateUI() {
     ui->retranslateUi(this);
+    ui->language_combobox->setItemText(0, tr("<System>"));
 
     for (int i = 0; i < ui->folder_icon_size_combobox->count(); i++) {
         ui->folder_icon_size_combobox->setItemText(
@@ -283,7 +293,7 @@ void ConfigureUi::RetranslateUI() {
 
 void ConfigureUi::InitializeLanguageComboBox() {
     ui->language_combobox->addItem(tr("<System>"), QString{});
-    ui->language_combobox->addItem(tr("English"), QStringLiteral("en"));
+    ui->language_combobox->addItem(LanguageName(QStringLiteral("en")), QStringLiteral("en"));
     QDirIterator it(QStringLiteral(":/languages"), QDirIterator::NoIteratorFlags);
     while (it.hasNext()) {
         QString locale = it.next();

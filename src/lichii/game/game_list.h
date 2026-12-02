@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include "lichii/game/common.h"
+
 #include <QLabel>
 #include <QLineEdit>
 #include <QHash>
@@ -35,6 +37,7 @@ class QVariantAnimation;
 
 class GameCard;
 class GameListModel;
+class QLineEdit;
 class GameTree;
 class GameGrid;
 class GameHome;
@@ -113,6 +116,16 @@ public:
     bool IsSuspendedGame(const QString& path, u64 program_id = 0) const;
 
     void ResetViewMode();
+    void SetSpotlightSearch(QLineEdit* editor);
+    void SetSpotlightLayout(Settings::GameListMode mode);
+    bool UsesTreeLayout() const;
+    void SetPlatform(Lichii::LibraryPlatform platform);
+    void SetLibrarySort(Lichii::LibrarySort sort);
+    void PlaySelected();
+    void PlaySingleResult();
+    void SelectProgram(u64 program_id);
+    void ShowSelectedGameMenu(const QPoint& position);
+    void UpdateSpotlightSelection();
 
 public slots:
     void SetNupConversionRunning(bool running);
@@ -128,6 +141,9 @@ public slots:
     void OnPopulate();
 
 signals:
+    void LibraryChanged(const QModelIndex& game, int count);
+    void LibrarySortChanged(const QString& column_name);
+    void LibraryEnabledChanged(bool enabled);
     void ProfileRequested();
     void ArtworkUpdated(u64 program_id);
     void ResumeGameRequested();
@@ -180,6 +196,8 @@ private:
     void changeEvent(QEvent*) override;
 
     bool IsEntryHidden(const QModelIndex& index) const;
+    QString FilterText() const;
+    QModelIndex SpotlightSelection();
     void ValidateEntry(const QModelIndex& item);
 
     void ToggleFavorite(u64 program_id);
@@ -229,6 +247,12 @@ private:
     GameListModel* item_model = nullptr;
     LibraryArtwork* library_artwork = nullptr;
     Settings::GameListMode game_list_mode;
+    Settings::GameListMode spotlight_layout = Settings::GameListMode::GridView;
+    std::optional<Lichii::LibrarySort> spotlight_sort;
+    Lichii::LibraryPlatform spotlight_platform = Lichii::LibraryPlatform::All;
+    QLineEdit* spotlight_search = nullptr;
+    int spotlight_count = 0;
+    bool spotlight_active = false;
 
     QVariantAnimation* vertical_scroll = nullptr;
     QVariantAnimation* horizontal_scroll = nullptr;
