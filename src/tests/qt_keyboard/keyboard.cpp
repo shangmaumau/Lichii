@@ -646,14 +646,21 @@ private slots:
             QStringLiteral("Second full phrase candidate"),
             QStringLiteral("Third full phrase candidate"),
         };
+        const auto has_candidate = [&panel](const QString& word) {
+            return std::ranges::any_of(panel.findChildren<QPushButton*>(),
+                                      [&word](const QPushButton* button) {
+                                          return button->isVisible() && button->isEnabled() &&
+                                                 button->accessibleName() == word;
+                                      });
+        };
         panel.SetComposition(QStringLiteral("sentence"), candidates);
-        QVERIFY(VisibleKey(panel, candidates[0]));
-        QVERIFY(!VisibleKey(panel, candidates[1]));
+        QVERIFY(has_candidate(candidates[0]));
+        QVERIFY(!has_candidate(candidates[1]));
         QSignalSpy selected(&panel, &KeyboardPanel::CandidateChosen);
         QVERIFY(panel.HandleControllerKey(Qt::Key_PageDown));
-        QVERIFY(VisibleKey(panel, candidates[1]));
+        QVERIFY(has_candidate(candidates[1]));
         QVERIFY(panel.HandleControllerKey(Qt::Key_Tab));
-        QVERIFY(VisibleKey(panel, candidates[2]));
+        QVERIFY(has_candidate(candidates[2]));
         QVERIFY(panel.HandleControllerKey(Qt::Key_Enter));
         QCOMPARE(selected.takeLast().first().toInt(), 2);
     }
