@@ -7158,12 +7158,6 @@ Debug Message: </source>
         <translation>격자 보기(&amp;G)</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main.ui" line="584"/>
-        <source>Game Icon Size</source>
-        <translation>게임 아이콘 크기</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/main.ui" line="589"/>
         <location filename="../../src/lichii/main_window.cpp" line="331"/>
         <location filename="../../src/qt_common/config/shared_translation.h" line="31"/>
         <source>None</source>

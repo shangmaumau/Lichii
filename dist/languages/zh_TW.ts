@@ -2036,14 +2036,19 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="689"/>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="970"/>
         <source>Tree View</source>
-        <translation type="unfinished"/>
+        <translation>樹狀檢視</translation>
     </message>
     <message>
-        <location filename="../../src/qt_common/config/shared_translation.cpp" line="690"/>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="971"/>
         <source>Grid View</source>
-        <translation type="unfinished"/>
+        <translation>網格檢視</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="972"/>
+        <source>Carousel View</source>
+        <translation>輪播檢視</translation>
     </message>
 </context>
 <context>
@@ -5997,9 +6002,9 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
 <context>
     <name>GameList</name>
     <message>
-        <location filename="../../src/lichii/game/game_list.cpp" line="417"/>
+        <location filename="../../src/lichii/game/game_list.cpp" line="1180"/>
         <source>&amp;Add New Game Directory</source>
-        <translation type="unfinished"/>
+        <translation>新增遊戲資料夾 (&amp;A)</translation>
     </message>
     <message>
         <location filename="../../src/lichii/game/game_list.cpp" line="451"/>
@@ -6036,9 +6041,9 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
         <translation>開啟通用著色器管線快取位置</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/game/game_list.cpp" line="461"/>
+        <location filename="../../src/lichii/game/game_list.cpp" line="1268"/>
         <source>Link to Ryujinx</source>
-        <translation type="unfinished"/>
+        <translation>連結至 Ryujinx</translation>
     </message>
     <message>
         <location filename="../../src/lichii/game/game_list.cpp" line="463"/>
@@ -6086,14 +6091,14 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
         <translation>移除所有安裝項目</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/game/game_list.cpp" line="473"/>
+        <location filename="../../src/lichii/game/game_list.cpp" line="1280"/>
         <source>Manage Play Time</source>
-        <translation type="unfinished"/>
+        <translation>管理遊玩時間</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/game/game_list.cpp" line="474"/>
+        <location filename="../../src/lichii/game/game_list.cpp" line="1281"/>
         <source>Edit Play Time Data</source>
-        <translation type="unfinished"/>
+        <translation>編輯遊玩時間資料</translation>
     </message>
     <message>
         <location filename="../../src/lichii/game/game_list.cpp" line="475"/>
@@ -6137,9 +6142,9 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
         <translation>新增至應用程式選單</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/game/game_list.cpp" line="488"/>
+        <location filename="../../src/lichii/game/game_list.cpp" line="1339"/>
         <source>Configure Game</source>
-        <translation type="unfinished"/>
+        <translation>設定遊戲</translation>
     </message>
     <message>
         <location filename="../../src/lichii/game/game_list.cpp" line="581"/>
@@ -6178,6 +6183,86 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
     <message>
         <source>Resume Current Game</source>
         <translation>繼續目前的遊戲</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_list.cpp" line="1260"/>
+        <source>Rebuild Shader Precache</source>
+        <translation>重建著色器預先快取</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_list.cpp" line="1260"/>
+        <source>Build Shader Precache</source>
+        <translation>建立著色器預先快取</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_list.cpp" line="1261"/>
+        <source>Precompile All Shaders</source>
+        <translation>預先編譯所有著色器</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_list.cpp" line="1266"/>
+        <source>Delete Shader Precache</source>
+        <translation>刪除著色器預先快取</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_list.cpp" line="1291"/>
+        <source>Dump NUP...</source>
+        <translation>匯出 NUP…</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_list.cpp" line="1301"/>
+        <source>Convert to NUP...</source>
+        <translation>轉換為 NUP…</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_list.cpp" line="1310"/>
+        <source>Convert to NX...</source>
+        <translation>轉換為 NX…</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_list.cpp" line="1314"/>
+        <source>Manage NX Archive</source>
+        <translation>管理 NX 封存檔</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_list.cpp" line="1315"/>
+        <source>Add Update or DLC...</source>
+        <translation>新增更新或 DLC…</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_list.cpp" line="1316"/>
+        <source>Remove Update or DLC...</source>
+        <translation>移除更新或 DLC…</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_list.cpp" line="1318"/>
+        <source>Edit Title and Icon...</source>
+        <translation>編輯標題與圖示…</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_list.cpp" line="1333"/>
+        <source>Edit NUP Metadata...</source>
+        <translation>編輯 NUP 中繼資料…</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_list.cpp" line="1336"/>
+        <source>Look up artwork</source>
+        <translation>搜尋封面</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_list.cpp" line="1341"/>
+        <source>Submit compatibility report…</source>
+        <translation>提交相容性報告…</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_tree.cpp" line="113"/>
+        <source>1 game</source>
+        <translation>1 款遊戲</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_tree.cpp" line="114"/>
+        <source>%1 games</source>
+        <translation>%1 款遊戲</translation>
     </message>
 </context>
 <context>
@@ -6276,7 +6361,7 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
     <message numerus="yes">
         <location filename="../../src/lichii/game/search_field.cpp" line="67"/>
         <source>%1 of %n result(s)</source>
-        <translation type="unfinished"><numerusform></numerusform></translation>
+        <translation><numerusform>%n 筆結果中的第 %1 筆</numerusform></translation>
     </message>
     <message>
         <location filename="../../src/lichii/game/search_field.cpp" line="122"/>
@@ -6769,12 +6854,12 @@ Debug Message: </source>
     <message>
         <location filename="../../src/lichii/main.ui" line="110"/>
         <source>&amp;Game List Mode</source>
-        <translation type="unfinished"/>
+        <translation>遊戲列表模式 (&amp;G)</translation>
     </message>
     <message>
         <location filename="../../src/lichii/main.ui" line="118"/>
         <source>Game &amp;Icon Size</source>
-        <translation type="unfinished"/>
+        <translation>遊戲圖示大小 (&amp;I)</translation>
     </message>
     <message>
         <location filename="../../src/lichii/main.ui" line="123"/>
@@ -7095,31 +7180,25 @@ Debug Message: </source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/lichii/main.ui" line="571"/>
+        <location filename="../../src/lichii/main.ui" line="611"/>
         <source>&amp;Tree View</source>
-        <translation type="unfinished"/>
+        <translation>樹狀檢視 (&amp;T)</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main.ui" line="579"/>
+        <location filename="../../src/lichii/main.ui" line="619"/>
         <source>&amp;Grid View</source>
-        <translation type="unfinished"/>
+        <translation>網格檢視 (&amp;G)</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main.ui" line="584"/>
-        <source>Game Icon Size</source>
-        <translation type="unfinished"/>
-    </message>
-    <message>
-        <location filename="../../src/lichii/main.ui" line="589"/>
-        <location filename="../../src/lichii/main_window.cpp" line="331"/>
-        <location filename="../../src/qt_common/config/shared_translation.h" line="31"/>
+        <location filename="../../src/lichii/main_window_game_library.cpp" line="51"/>
+        <location filename="../../src/qt_common/config/shared_translation.h" line="49"/>
         <source>None</source>
-        <translation type="unfinished"/>
+        <translation>無</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main.ui" line="597"/>
+        <location filename="../../src/lichii/main.ui" line="627"/>
         <source>Show Game &amp;Name</source>
-        <translation type="unfinished"/>
+        <translation>顯示遊戲名稱 (&amp;N)</translation>
     </message>
     <message>
         <location filename="../../src/lichii/main.ui" line="605"/>
@@ -7132,29 +7211,29 @@ Debug Message: </source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/lichii/main.ui" line="618"/>
+        <location filename="../../src/lichii/main.ui" line="648"/>
         <source>&amp;Carousel View</source>
-        <translation type="unfinished"/>
+        <translation>輪播檢視 (&amp;C)</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="332"/>
+        <location filename="../../src/lichii/main_window_game_library.cpp" line="52"/>
         <source>Small (32x32)</source>
-        <translation type="unfinished"/>
+        <translation>小（32x32）</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="333"/>
+        <location filename="../../src/lichii/main_window_game_library.cpp" line="54"/>
         <source>Standard (64x64)</source>
-        <translation type="unfinished"/>
+        <translation>標準（64x64）</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="334"/>
+        <location filename="../../src/lichii/main_window_game_library.cpp" line="55"/>
         <source>Large (128x128)</source>
-        <translation type="unfinished"/>
+        <translation>大（128x128）</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="335"/>
+        <location filename="../../src/lichii/main_window_game_library.cpp" line="57"/>
         <source>Full Size (256x256)</source>
-        <translation type="unfinished"/>
+        <translation>完整大小（256x256）</translation>
     </message>
     <message>
         <location filename="../../src/lichii/main_window.cpp" line="481"/>
@@ -8065,6 +8144,16 @@ Would you like to force it for future launches?</source>
     <message>
         <source>End "%1"? Any unsaved progress will be lost.</source>
         <translation>要結束《%1》嗎？未儲存的進度將遺失。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window_game_library.cpp" line="53"/>
+        <source>Medium (44x44)</source>
+        <translation>中（44x44）</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window_game_library.cpp" line="56"/>
+        <source>Cover (160x160)</source>
+        <translation>封面（160x160）</translation>
     </message>
 </context>
 <context>
@@ -10435,6 +10524,161 @@ Error code: %3</source>
     <message>
         <source>%1 min</source>
         <translation>%1 分鐘</translation>
+    </message>
+</context>
+<context>
+    <name>GameHome</name>
+    <message>
+        <location filename="../../src/lichii/game/game_home.cpp" line="1388"/>
+        <location filename="../../src/lichii/game/game_home.cpp" line="1457"/>
+        <source>All Games</source>
+        <translation>所有遊戲</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_home.cpp" line="1443"/>
+        <source>Recently Played</source>
+        <translation>最近遊玩</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_home.cpp" line="1445"/>
+        <source>Play Time (Longest First)</source>
+        <translation>遊玩時間（由長至短）</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_home.cpp" line="1447"/>
+        <source>Play Time (Shortest First)</source>
+        <translation>遊玩時間（由短至長）</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_home.cpp" line="1449"/>
+        <source>Software Name</source>
+        <translation>依軟體名稱</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_home.cpp" line="1451"/>
+        <source>Publisher</source>
+        <translation>依發行商</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_home.cpp" line="1457"/>
+        <source>Game Library</source>
+        <translation>遊戲庫</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_home.cpp" line="1459"/>
+        <source>User profile</source>
+        <translation>使用者設定檔</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_home.cpp" line="1460"/>
+        <source>No matching games</source>
+        <translation>找不到符合條件的遊戲</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_home.cpp" line="1461"/>
+        <source>Scanning game library…</source>
+        <translation>正在掃描遊戲庫…</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_home.cpp" line="1462"/>
+        <source>Back</source>
+        <translation>返回</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_home.cpp" line="1463"/>
+        <source>Sort</source>
+        <translation>排序</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_home.cpp" line="2075"/>
+        <source>Wi-Fi connected</source>
+        <translation>Wi-Fi 已連線</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_home.cpp" line="2076"/>
+        <source>Network disconnected</source>
+        <translation>網路已中斷連線</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_home.cpp" line="2078"/>
+        <source>Connected via Ethernet</source>
+        <translation>已透過乙太網路連線</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/game_home.cpp" line="2079"/>
+        <source>Wi-Fi status unavailable</source>
+        <translation>無法取得 Wi-Fi 狀態</translation>
+    </message>
+</context>
+<context>
+    <name>GameListPlaceholder</name>
+    <message>
+        <location filename="../../src/lichii/game/game_list.cpp" line="1728"/>
+        <source>Add New Game Directory</source>
+        <translation>新增遊戲資料夾</translation>
+    </message>
+</context>
+<context>
+    <name>IiDB</name>
+    <message>
+        <location filename="../../src/lichii/game/iidb_client.cpp" line="174"/>
+        <source>Add your iiDB API key to use online artwork.</source>
+        <translation>新增 iiDB API 金鑰後即可使用線上圖片。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/iidb_client.cpp" line="176"/>
+        <source>Check or replace your iiDB API key.</source>
+        <translation>請檢查或更換 iiDB API 金鑰。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/iidb_client.cpp" line="178"/>
+        <source>iiDB did not allow this request.</source>
+        <translation>iiDB 拒絕了這項要求。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/iidb_client.cpp" line="180"/>
+        <source>iiDB could not find that game or image.</source>
+        <translation>iiDB 找不到該遊戲或圖片。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/iidb_client.cpp" line="182"/>
+        <source>iiDB asked Lichii to wait before trying again.</source>
+        <translation>iiDB 要求 Lichii 稍候再試。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/iidb_client.cpp" line="185"/>
+        <source>The iiDB request timed out. Try again when ready.</source>
+        <translation>iiDB 要求逾時。請稍後再試。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/iidb_client.cpp" line="188"/>
+        <source>Could not connect to iiDB or complete the request.</source>
+        <translation>無法連線至 iiDB 或完成要求。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/iidb_client.cpp" line="191"/>
+        <source>iiDB returned an untrusted image URL or redirect.</source>
+        <translation>iiDB 傳回了不受信任的圖片網址或重新導向。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/iidb_client.cpp" line="194"/>
+        <source>The iiDB response is too large.</source>
+        <translation>iiDB 傳回的資料過大。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/iidb_client.cpp" line="196"/>
+        <source>iiDB returned an unexpected response.</source>
+        <translation>iiDB 傳回了非預期的回應。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/iidb_client.cpp" line="198"/>
+        <source>The image is unreadable, unsupported or too large to decode.</source>
+        <translation>圖片無法讀取、格式不受支援或尺寸過大。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/game/iidb_client.cpp" line="201"/>
+        <source>Wait for the current iiDB request to finish.</source>
+        <translation>請等待目前的 iiDB 要求完成。</translation>
     </message>
 </context>
 </TS>

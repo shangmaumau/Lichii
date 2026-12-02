@@ -8526,29 +8526,23 @@ Debug Message: </source>
         <translation>数据管理器(&amp;D)</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main.ui" line="571"/>
+        <location filename="../../src/lichii/main.ui" line="611"/>
         <source>&amp;Tree View</source>
         <translation>树景视图 (&amp;T)</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main.ui" line="579"/>
+        <location filename="../../src/lichii/main.ui" line="619"/>
         <source>&amp;Grid View</source>
         <translation>网格视图 (&amp;G)</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main.ui" line="584"/>
-        <source>Game Icon Size</source>
-        <translation>游戏图标大小</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/main.ui" line="589"/>
-        <location filename="../../src/lichii/main_window.cpp" line="331"/>
-        <location filename="../../src/qt_common/config/shared_translation.h" line="31"/>
+        <location filename="../../src/lichii/main_window_game_library.cpp" line="51"/>
+        <location filename="../../src/qt_common/config/shared_translation.h" line="49"/>
         <source>None</source>
         <translation>无</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main.ui" line="597"/>
+        <location filename="../../src/lichii/main.ui" line="627"/>
         <source>Show Game &amp;Name</source>
         <translation>显示游戏名称 (&amp;N)</translation>
     </message>
@@ -8563,27 +8557,27 @@ Debug Message: </source>
         <translation>后处理效果着色器(&amp;S)...</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main.ui" line="618"/>
+        <location filename="../../src/lichii/main.ui" line="648"/>
         <source>&amp;Carousel View</source>
         <translation>轮播视图(&amp;C)</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="332"/>
+        <location filename="../../src/lichii/main_window_game_library.cpp" line="52"/>
         <source>Small (32x32)</source>
         <translation>小 (32x32)</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="333"/>
+        <location filename="../../src/lichii/main_window_game_library.cpp" line="54"/>
         <source>Standard (64x64)</source>
         <translation>标准 (64x64)</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="334"/>
+        <location filename="../../src/lichii/main_window_game_library.cpp" line="55"/>
         <source>Large (128x128)</source>
         <translation>大 (128x128)</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="335"/>
+        <location filename="../../src/lichii/main_window_game_library.cpp" line="57"/>
         <source>Full Size (256x256)</source>
         <translation>最大 (256x256)</translation>
     </message>
@@ -9491,12 +9485,12 @@ Would you like to force it for future launches?</source>
         <translation>报告问题(&amp;R)…</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location filename="../../src/lichii/main_window_game_library.cpp" line="53"/>
         <source>Medium (44x44)</source>
         <translation>中（44x44）</translation>
     </message>
     <message>
-        <location line="+1"/>
+        <location filename="../../src/lichii/main_window_game_library.cpp" line="56"/>
         <source>Cover (160x160)</source>
         <translation>封面（160x160）</translation>
     </message>

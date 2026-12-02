@@ -7143,12 +7143,6 @@ Mensagem de Depuração: </translation>
         <translation>&amp;Visualizar Grid</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main.ui" line="584"/>
-        <source>Game Icon Size</source>
-        <translation>Tamanho do Ícone do jogo</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/main.ui" line="589"/>
         <location filename="../../src/lichii/main_window.cpp" line="331"/>
         <location filename="../../src/qt_common/config/shared_translation.h" line="31"/>
         <source>None</source>

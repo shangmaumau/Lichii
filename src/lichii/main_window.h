@@ -465,11 +465,12 @@ private slots:
     void ResetWindowSize900();
     void ResetWindowSize1080();
 
+    void InitializeGameLibrary();
+    void InitializeControllerUiNavigation();
+    void ConnectGameLibraryViewActions();
     void SetGameListMode(Settings::GameListMode mode);
-    void SetGridView();
-    void SetTreeView();
-    void SetCarouselView();
-
+    void UpdateGameLibraryViewIcons();
+    void RetranslateGameLibraryViewActions();
     void CheckIconSize();
     void ToggleShowGameName();
 
@@ -695,6 +696,7 @@ private:
 
     QString startup_icon_theme;
 
+    QActionGroup* game_list_mode_actions = nullptr;
     QActionGroup* game_size_actions;
 
     // Debugger panes

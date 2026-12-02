@@ -6,11 +6,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <memory>
 #include <optional>
 #include <utility>
 
+#include <QActionGroup>
 #include <QApplication>
 #include <QElapsedTimer>
 #include <QEvent>
@@ -29,19 +31,35 @@
 #include "core/core.h"
 #include "core/frontend/framebuffer_layout.h"
 #include "core/hle/service/am/am_types.h"
-#include "lichii/util/interaction_feedback.h"
 #include "lichii/bootmanager.h"
 #include "lichii/game/game_list.h"
 #include "lichii/loading_screen.h"
 #include "lichii/main_window.h"
 #include "lichii/util/controller_ui_navigation.h"
 #include "lichii/util/game_scene_transition.h"
+#include "lichii/util/interaction_feedback.h"
+#include "lichii/util/util.h"
+#include "qt_common/config/uisettings.h"
 #include "qt_common/qt_common.h"
 #include "qt_common/render/emu_thread.h"
 #include "ui_main.h"
 #include "video_core/renderer_base.h"
 
 namespace {
+
+constexpr std::array<std::pair<u32, const char*>, 7> default_game_icon_sizes{
+    std::make_pair(0, QT_TRANSLATE_NOOP("MainWindow", "None")),
+    std::make_pair(32, QT_TRANSLATE_NOOP("MainWindow", "Small (32x32)")),
+    std::make_pair(44, QT_TRANSLATE_NOOP("MainWindow", "Medium (44x44)")),
+    std::make_pair(64, QT_TRANSLATE_NOOP("MainWindow", "Standard (64x64)")),
+    std::make_pair(128, QT_TRANSLATE_NOOP("MainWindow", "Large (128x128)")),
+    std::make_pair(160, QT_TRANSLATE_NOOP("MainWindow", "Cover (160x160)")),
+    std::make_pair(256, QT_TRANSLATE_NOOP("MainWindow", "Full Size (256x256)")),
+};
+
+QString GetTranslatedGameIconSize(size_t index) {
+    return QCoreApplication::translate("MainWindow", default_game_icon_sizes[index].second);
+}
 
 struct PausedFrameCapture {
     enum class Status { Pending, Ready, Inverted };
@@ -122,6 +140,183 @@ private:
 #endif
 
 } // namespace
+
+void MainWindow::InitializeGameLibrary() {
+    game_list = new GameList(QtCommon::vfs, QtCommon::provider.get(), *play_time_manager,
+                             *QtCommon::system, this);
+    ui->horizontalLayout->addWidget(game_list);
+
+    game_list_placeholder = new GameListPlaceholder(this);
+    ui->horizontalLayout->addWidget(game_list_placeholder);
+    game_list_placeholder->setVisible(false);
+
+    connect(game_list, &GameList::ProfileRequested, this, [this] { OpenConfiguration(true); });
+    connect(game_list, &GameList::ResumeGameRequested, this, &MainWindow::ResumeSuspendedGame);
+    connect(game_list, &GameList::StopGameRequested, this, [this] { StopGame(true); });
+}
+
+void MainWindow::InitializeControllerUiNavigation() {
+    controller_ui_navigation =
+        new ControllerUiNavigation(
+            *QtCommon::system, this, [this]() -> QWidget* {
+                if (game_list->isVisible() && game_list->isEnabled()) {
+                    return game_list->NavigationTarget();
+                }
+                return game_list_placeholder->isVisible() ? game_list_placeholder->focusProxy()
+                                                          : nullptr;
+            },
+            [this] { return game_list->ReturnFromCollection(); },
+            [this] { return game_list->OpenSelectedGameMenu(); });
+}
+
+void MainWindow::ConnectGameLibraryViewActions() {
+    using Settings::GameListMode;
+
+    auto* view_menu = ui->menu_View;
+    auto* mode_menu = ui->menu_Game_List_Mode;
+    view_menu->removeAction(mode_menu->menuAction());
+    auto* first_view_action = view_menu->actions().front();
+    view_menu->insertAction(first_view_action, mode_menu->menuAction());
+    view_menu->insertSeparator(first_view_action);
+
+    auto* switch_exp = new QAction(QStringLiteral("Switch Exp"), mode_menu);
+    auto* ps_exp = new QAction(QStringLiteral("PS Exp"), mode_menu);
+    mode_menu->insertActions(ui->action_Grid_View, {switch_exp, ps_exp});
+    mode_menu->insertSeparator(ui->action_Grid_View);
+
+    game_list_mode_actions = new QActionGroup(mode_menu);
+    const std::array<std::pair<QAction*, GameListMode>, 5> modes{{
+        {ui->action_Tree_View, GameListMode::TreeView},
+        {switch_exp, GameListMode::HomeView},
+        {ps_exp, GameListMode::ShowcaseView},
+        {ui->action_Grid_View, GameListMode::GridView},
+        {ui->action_Carousel_View, GameListMode::CarouselView},
+    }};
+    for (const auto& [action, mode] : modes) {
+        action->setCheckable(true);
+        action->setData(static_cast<int>(mode));
+        game_list_mode_actions->addAction(action);
+    }
+    for (auto* action : {ui->action_Tree_View, ui->action_Grid_View, ui->action_Carousel_View}) {
+        addAction(action);
+        render_window->addAction(action);
+    }
+    connect(game_list_mode_actions, &QActionGroup::triggered, this, [this](QAction* action) {
+        SetGameListMode(static_cast<GameListMode>(action->data().toInt()));
+    });
+    UpdateGameLibraryViewIcons();
+
+    game_size_actions = new QActionGroup(this);
+    game_size_actions->setExclusive(true);
+
+    for (size_t i = 0; i < default_game_icon_sizes.size(); i++) {
+        const auto size = default_game_icon_sizes[i].first;
+        QAction* action = ui->menuGame_Icon_Size->addAction(GetTranslatedGameIconSize(i));
+        action->setCheckable(true);
+        game_size_actions->addAction(action);
+
+        connect(action, &QAction::triggered, this, [this, size](bool checked) {
+            if (checked) {
+                UISettings::CurrentGameIconSize().SetValue(size);
+                CheckIconSize();
+
+                game_list->UpdateIconSizes();
+                game_list->RefreshGameDirectory();
+            }
+        });
+    }
+
+    CheckIconSize();
+
+    ui->action_Show_Game_Name->setChecked(UISettings::values.show_game_name.GetValue());
+    connect(ui->action_Show_Game_Name, &QAction::triggered, this, &MainWindow::ToggleShowGameName);
+}
+
+void MainWindow::SetGameListMode(Settings::GameListMode mode) {
+    using Settings::GameListMode;
+
+    const bool was_home = game_list->IsHomeShelfVisible();
+    for (auto* action : game_list_mode_actions->actions()) {
+        if (action->data().toInt() == static_cast<int>(mode)) {
+            action->setChecked(true);
+            break;
+        }
+    }
+    const bool home = mode == GameListMode::HomeView || mode == GameListMode::ShowcaseView;
+
+    UISettings::values.game_list_mode = mode;
+    ui->action_Show_Game_Name->setEnabled(!home && mode != GameListMode::TreeView);
+    ui->menuGame_Icon_Size->setEnabled(!home);
+
+    if (!home) {
+        CheckIconSize();
+    }
+    game_list->ResetViewMode();
+    if (home && isVisible() && !game_list->ReturnFromCollection() && !was_home &&
+        game_list->IsHomeShelfVisible()) {
+        Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::HomeReturn);
+    }
+}
+
+void MainWindow::UpdateGameLibraryViewIcons() {
+    using Settings::GameListMode;
+
+    if (!game_list_mode_actions) {
+        return;
+    }
+    const auto icon = MenuIcon("gamepad");
+    for (auto* action : game_list_mode_actions->actions()) {
+        const auto mode = static_cast<GameListMode>(action->data().toInt());
+        if (mode == GameListMode::HomeView || mode == GameListMode::ShowcaseView) {
+#ifdef Q_OS_MACOS
+            action->setIconVisibleInMenu(!icon.isNull());
+#endif
+            action->setIcon(icon);
+        }
+    }
+}
+
+void MainWindow::RetranslateGameLibraryViewActions() {
+    // After the new translator is in: renamed before it, the sizes stayed in English.
+    QList<QAction*> actions = game_size_actions->actions();
+    for (size_t i = 0; i < default_game_icon_sizes.size(); i++) {
+        actions.at(i)->setText(GetTranslatedGameIconSize(i));
+    }
+}
+
+void MainWindow::CheckIconSize() {
+    auto& setting = UISettings::CurrentGameIconSize();
+
+    // When in grid/carousel view mode, with text off
+    // there is no point in having icons turned off
+    const bool icons_required =
+        UISettings::values.game_list_mode.GetValue() != Settings::GameListMode::TreeView &&
+        !UISettings::values.show_game_name.GetValue();
+    if (icons_required && setting.GetValue() == 0) {
+        setting.SetValue(setting.GetDefault());
+    }
+
+    auto actions = game_size_actions->actions();
+    for (size_t i = 0; i < default_game_icon_sizes.size(); i++) {
+        if (setting.GetValue() == default_game_icon_sizes[i].first)
+            actions.at(i)->setChecked(true);
+    }
+
+    // Update this if you add anything before None.
+    actions.at(0)->setEnabled(!icons_required);
+}
+
+void MainWindow::ToggleShowGameName() {
+    auto& setting = UISettings::values.show_game_name;
+    const bool newValue = !setting.GetValue();
+    ui->action_Show_Game_Name->setChecked(newValue);
+    setting.SetValue(newValue);
+
+    CheckIconSize();
+
+    game_list->UpdateIconSizes();
+    game_list->RefreshGameDirectory();
+}
 
 bool MainWindow::eventFilter(QObject* watched, QEvent* event) {
     switch (event->type()) {

@@ -7168,12 +7168,6 @@ Debug Message: </source>
         <translation>グリッド表示(&amp;G)</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main.ui" line="584"/>
-        <source>Game Icon Size</source>
-        <translation>ゲームアイコンサイズ</translation>
-    </message>
-    <message>
-        <location filename="../../src/lichii/main.ui" line="589"/>
         <location filename="../../src/lichii/main_window.cpp" line="331"/>
         <location filename="../../src/qt_common/config/shared_translation.h" line="31"/>
         <source>None</source>
