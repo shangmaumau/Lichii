@@ -24,6 +24,7 @@
 #endif
 
 #include "lichii/spotlight/search_field.h"
+#include "lichii/spotlight/dialog.h"
 #include "lichii/spotlight/theme.h"
 #include "lichii/spotlight/top_bar.h"
 #include "lichii/spotlight/widgets.h"
@@ -414,6 +415,25 @@ void WindowsWindowFrame::SetHoveredMaximize(WindowButton* button) {
 FrameEdges::FrameEdges(QWidget* parent) : QWidget(parent) {
     setAttribute(Qt::WA_NoSystemBackground);
     setMouseTracking(true);
+}
+
+void FrameEdges::paintEvent(QPaintEvent*) {
+    const QWidget* frame = window();
+    // On Windows the main window keeps its native frame without the caption.
+    if ((!frame->windowFlags().testFlag(Qt::FramelessWindowHint) && !NativeMainWindowFrame) ||
+        (frame->windowState() & (Qt::WindowMaximized | Qt::WindowFullScreen))) {
+        return;
+    }
+    // DWM draws the border of the rounded windows ApplyDarkToTopLevel asks for.
+    if (SystemRoundsWindows()) {
+        return;
+    }
+    QPainter painter(this);
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setPen(QPen(Color::WindowOutline(), 1));
+    painter.setBrush(Qt::NoBrush);
+    const qreal radius = std::max(0.0, frame->property(WindowCornerRadiusProperty).toReal() - 0.5);
+    painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), radius, radius);
 }
 
 void FrameEdges::resizeEvent(QResizeEvent*) {

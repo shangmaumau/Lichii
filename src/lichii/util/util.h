@@ -16,6 +16,8 @@
 /// Returns a QFont object appropriate to use as a monospace font for debugging widgets, etc.
 [[nodiscard]] QFont GetMonospaceFont();
 
+[[nodiscard]] bool RunningUnderGamescope();
+
 /// A menu-action icon from the Lichii set. The tone follows the native menu on macOS (system
 /// appearance) and the app theme elsewhere; the highlighted row uses a white icon. Other themes
 /// keep menus without icons, so this returns a null icon unless Lichii Dark is active.

@@ -6,6 +6,7 @@
 
 #include <QCoreApplication>
 #include <QActionGroup>
+#include <QCoreApplication>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>

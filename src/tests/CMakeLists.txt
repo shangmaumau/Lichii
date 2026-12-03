@@ -6,6 +6,7 @@
 add_executable(tests
     common/addon_config.cpp
     common/thread_worker.cpp
+    lichii_cmd/key_script.cpp
     video_core/vulkan_overlay_filter.cpp
     video_core/vulkan_pipeline_cache_save_oom.cpp
     video_core/vk_shader_pool_reuse.cpp
@@ -50,6 +51,7 @@ add_executable(tests
     core/nx2_thread_stats.cpp
     core/nx2_debug_server.cpp
     core/nx2_zip.cpp
+    core/nx2_bug_bundle_order.cpp
     core/nx2_present_pacer.cpp
     core/nx2_present_queue.cpp
     core/nx2_syncpoint_allocator.cpp
@@ -228,6 +230,7 @@ add_executable(tests
     video_core/vulkan_pipeline_binaries.cpp
     video_core/vulkan_buffer_oom.cpp
     video_core/vk_staging_buffer_entries.cpp
+    video_core/vk_staging_buffer_pool.cpp
     video_core/pipeline_layout_cache.cpp
     video_core/shader_precache.cpp
     video_core/shader_object_pool.cpp
@@ -370,6 +373,13 @@ target_link_libraries(tests PRIVATE common core audio_core input_common video_co
 target_link_libraries(tests PRIVATE ${PLATFORM_LIBRARIES} Catch2::Catch2WithMain Threads::Threads)
 target_link_libraries(tests PRIVATE nlohmann_json::nlohmann_json OpenSSL::Crypto)
 
+add_executable(room_enet_tests core/room_enet.cpp)
+target_link_libraries(room_enet_tests PRIVATE enet::enet Catch2::Catch2WithMain ${PLATFORM_LIBRARIES})
+if (SOLARIS)
+    target_link_libraries(room_enet_tests PRIVATE socket nsl)
+endif()
+add_test(NAME room_enet_tests COMMAND room_enet_tests)
+
 add_executable(ncz_tests
     core/ncz_cache.cpp
     core/ncz_decompressor.cpp
@@ -404,8 +414,9 @@ target_link_libraries(texture_conversion_oom_tests PRIVATE common stb Catch2::Ca
 add_test(NAME texture_conversion_oom_tests COMMAND texture_conversion_oom_tests)
 
 if (TARGET dynarmic::dynarmic)
-    target_sources(tests PRIVATE core/jit_codegen_options.cpp core/jit_ordered_loads.cpp
-        core/jit_round_int.cpp core/jit_vector_round_int16.cpp core/window_trace.cpp)
+    target_sources(tests PRIVATE core/jit_block_links.cpp core/jit_codegen_options.cpp
+        core/jit_ordered_loads.cpp core/jit_round_int.cpp core/jit_vector_round_int16.cpp
+        core/window_trace.cpp)
     target_link_libraries(tests PRIVATE dynarmic::dynarmic)
 endif()
 

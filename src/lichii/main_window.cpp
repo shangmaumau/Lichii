@@ -11,6 +11,9 @@
 #undef VMA_IMPLEMENTATION
 #endif
 
+#include <algorithm>
+#include <tuple>
+#include <utility>
 #include <QSysInfo>
 #include <boost/algorithm/string/split.hpp>
 #include "common/fs/path_util.h"
@@ -81,6 +84,7 @@
 #include "util/clickable_label.h"
 #include "lichii/util/controller_ui_navigation.h"
 #include "lichii/game/library_pages.h"
+#include "lichii/spotlight/confirm.h"
 #include "lichii/spotlight/ingame_bar.h"
 #include "lichii/spotlight/ingame_menu.h"
 #include "lichii/spotlight/menu.h"
@@ -121,6 +125,7 @@
 #include <QSet>
 #include <QShortcut>
 #include <QStatusBar>
+#include <QToolTip>
 #include <QtConcurrentRun>
 
 #ifdef __APPLE__
@@ -131,6 +136,7 @@
 #include "qt_common/config/shared_translation.h"
 #include "qt_common/config/uisettings.h"
 #include "qt_common/game_list/game_list_p.h"
+#include "qt_common/game_list/scan_settings.h"
 
 #include "qt_common/abstract/frontend.h"
 
@@ -262,6 +268,8 @@ static FileSys::VirtualFile VfsDirectoryCreateFileWrapper(const FileSys::Virtual
 #pragma comment(lib, "Dwmapi.lib")
 #endif
 
+using Spotlight::BorderlessFullscreenProperty;
+
 static inline void ApplyWindowsTitleBarDarkMode(HWND hwnd, bool enabled) {
     if (!hwnd)
         return;
@@ -275,10 +283,33 @@ static inline void ApplyWindowsTitleBarDarkMode(HWND hwnd, bool enabled) {
 
 static inline void ApplyDarkToTopLevel(QWidget* w, bool on) {
     if (!w || !w->isWindow() || w->windowType() == Qt::Popup ||
-        w->windowType() == Qt::ToolTip || w->windowFlags().testFlag(Qt::FramelessWindowHint)) {
+        w->windowType() == Qt::ToolTip) {
         return;
     }
-    ApplyWindowsTitleBarDarkMode(reinterpret_cast<HWND>(w->winId()), on);
+    const HWND hwnd = reinterpret_cast<HWND>(w->internalWinId());
+    if (!hwnd)
+        return;
+
+    const bool translucent = w->testAttribute(Qt::WA_TranslucentBackground);
+    const bool borderless = w->property(BorderlessFullscreenProperty).toBool();
+    const bool no_frame = translucent || w->isFullScreen() || w->isMaximized() || borderless;
+    // Windows 10 ignores the corner preference; the windows that draw their own frame get the
+    // corners of Windows 11 another way.
+    const bool own_frame = w->windowFlags().testFlag(Qt::FramelessWindowHint) ||
+                           (qobject_cast<MainWindow*>(w) && Spotlight::ClientFrame());
+    const auto type = w->windowType();
+    if (!translucent && !borderless && own_frame && (type == Qt::Window || type == Qt::Dialog)) {
+        Spotlight::RoundWindowCorners(w);
+    }
+    // DWMWA_WINDOW_CORNER_PREFERENCE: DWMWCP_DONOTROUND or DWMWCP_ROUND.
+    const int corners = no_frame ? 1 : 2;
+    DwmSetWindowAttribute(hwnd, 33, &corners, sizeof(corners));
+    // DWMWA_BORDER_COLOR: DWMWA_COLOR_NONE or DWMWA_COLOR_DEFAULT.
+    const COLORREF border = no_frame ? 0xFFFFFFFE : 0xFFFFFFFF;
+    DwmSetWindowAttribute(hwnd, 34, &border, sizeof(border));
+    if (!translucent) {
+        ApplyWindowsTitleBarDarkMode(hwnd, on);
+    }
 }
 
 namespace {
@@ -485,6 +516,7 @@ MainWindow::MainWindow(bool has_broken_vulkan)
     ui->setupUi(this);
     statusBar()->hide();
 
+    Spotlight::SetBackgroundTone(UISettings::values.background_tone.GetValue());
     UpdateUITheme();
 
 #if defined(Q_OS_MACOS) || defined(Q_OS_MAC)
@@ -1608,6 +1640,25 @@ void MainWindow::InitializeRecentFileMenuActions() {
     UpdateRecentFiles();
 }
 
+namespace {
+
+/// open_dialog, when given, points at the card while it is shown, so it can be answered from
+/// elsewhere (a SIGTERM accepts the close confirmation).
+bool ConfirmCard(QWidget* parent, const QString& title, const QString& text, const QString& action,
+                 const QString& icon, QPointer<QDialog>* open_dialog = nullptr) {
+    Spotlight::ConfirmDialog dialog(parent, title, text, action, icon);
+    if (open_dialog != nullptr) {
+        *open_dialog = &dialog;
+    }
+    const bool accepted = dialog.exec() == QDialog::Accepted;
+    if (open_dialog != nullptr) {
+        *open_dialog = nullptr;
+    }
+    return accepted;
+}
+
+} // namespace
+
 void MainWindow::LinkActionShortcut(QAction* action, const QString& action_name,
                                     const bool tas_allowed) {
     static const auto main_window = std::string("Main Window");
@@ -1877,7 +1928,6 @@ void MainWindow::ConnectWidgetEvents() {
     connect(nx_tools, &NxTools::MetadataWriteFinished, this, [this] {
         nx_metadata_write_in_progress = false;
         if (!close_pending) {
-            QtCommon::Game::ResetMetadata(false);
             game_list->SetScanEnabled(true);
             game_list->PopulateAsync(UISettings::values.game_dirs);
         }
@@ -2238,6 +2288,20 @@ void MainWindow::OnSigInterruptNotifierActivated() {
 
     sig_interrupt_notifier->setEnabled(true);
 
+    // An external SIGTERM (Steam's "Exit game" in Game Mode, a session or bench ending) is a
+    // stop that was already confirmed: close without the "Close Lichii?" card (confirmStop), which
+    // nobody may be there to answer and which Steam's later SIGKILL would cut short. Closing from
+    // the UI still asks. When that card is already open, its close() is still running (a second
+    // close() would return at once), so accept the card and let that close go on.
+    if (close_confirmation) {
+        LOG_INFO(Frontend, "SIGTERM: accepting the open close confirmation");
+        close_confirmation->accept();
+        return;
+    }
+    if (!close_pending) {
+        LOG_INFO(Frontend, "SIGTERM: closing without confirmation");
+    }
+    close_pending = true;
     emit SigInterrupt();
 }
 #endif // __unix__
@@ -2413,6 +2477,16 @@ bool MainWindow::ConfirmLowRamBoot(const QString& filename,
 void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletParameters params,
                           StartGameType type) {
     if (shutdown_game_in_progress) {
+        return;
+    }
+
+    disconnect(library_launch_connection);
+    if (game_list->IsVerifyingVisibleRows()) {
+        disconnect(startup_qlaunch_connection);
+        library_launch_connection = connect(
+            game_list, &GameList::PopulatingCompleted, this,
+            [this, filename, params, type] { BootGame(filename, params, type); },
+            Qt::SingleShotConnection);
         return;
     }
 
@@ -2846,6 +2920,7 @@ void MainWindow::CompleteBootGame(const QString& filename,
     frame_gen_fps = 0.0;
     frame_gen_fps_timer.invalidate();
     refresh_button->setDisabled(true);
+    online_speed_was_locked = false;
     SetFPSSuffix();
 
     if (UISettings::values.hide_mouse || Settings::values.mouse_panning) {
@@ -3518,8 +3593,6 @@ void MainWindow::OnGameListRemoveInstalledEntry(u64 program_id,
         QtCommon::Game::RemoveAddOnContent(program_id, type);
         break;
     }
-    Common::FS::RemoveDirRecursively(Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) /
-                                     "game_list");
     game_list->PopulateAsync(UISettings::values.game_dirs);
 }
 
@@ -3580,7 +3653,7 @@ void MainWindow::OnGameListSetPlayTime(u64 program_id) {
     if (dialog.exec() == QDialog::Accepted) {
         const u64 total_seconds = dialog.GetTotalSeconds();
         play_time_manager->SetPlayTime(program_id, total_seconds);
-        game_list->PopulateAsync(UISettings::values.game_dirs);
+        game_list->UpdatePlayTime(program_id);
     }
 }
 
@@ -3592,7 +3665,7 @@ void MainWindow::OnGameListRemovePlayTimeData(u64 program_id) {
     }
 
     play_time_manager->ResetProgramPlayTime(program_id);
-    game_list->PopulateAsync(UISettings::values.game_dirs);
+    game_list->UpdatePlayTime(program_id);
 }
 
 void MainWindow::OnGameListDumpRomFS(u64 program_id, const std::string& game_path,
@@ -4037,19 +4110,24 @@ void MainWindow::OnMenuInstallToNAND() {
                "NAND.\nPlease, only use this feature to install updates and DLC."));
     }
 
-    const QString install_results =
-        (new_files.isEmpty() ? QString{}
-                             : tr("%n file(s) were newly installed\n", "", new_files.size())) +
-        (overwritten_files.isEmpty()
-             ? QString{}
-             : tr("%n file(s) were overwritten\n", "", overwritten_files.size())) +
-        (failed_files.isEmpty() ? QString{}
-                                : tr("%n file(s) failed to install\n", "", failed_files.size()));
-
-    QMessageBox::information(this, tr("Install Results"), install_results);
-    Common::FS::RemoveDirRecursively(Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) /
-                                     "game_list");
-    game_list->PopulateAsync(UISettings::values.game_dirs);
+    const auto installed_count = static_cast<int>(new_files.size() + overwritten_files.size());
+    QMessageBox results(
+        failed_files.isEmpty() ? QMessageBox::Information : QMessageBox::Warning,
+        installed_count == 0 ? tr("Nothing was installed")
+                             : tr("Installed %n file(s)", "", installed_count),
+        QStringList{tr("%n new", "", static_cast<int>(new_files.size())),
+                    tr("%n replaced", "", static_cast<int>(overwritten_files.size())),
+                    tr("%n failed", "", static_cast<int>(failed_files.size()))}
+            .join(QStringLiteral(" \u00b7 ")),
+        QMessageBox::NoButton, this);
+    results.addButton(tr("Done"), QMessageBox::AcceptRole);
+    if (failed_files.isEmpty()) {
+        Spotlight::MarkSuccess(&results);
+    }
+    results.exec();
+    if (!new_files.isEmpty() || !overwritten_files.isEmpty()) {
+        game_list->PopulateAsync(UISettings::values.game_dirs);
+    }
     ui->action_Install_File_NAND->setEnabled(true);
 }
 
@@ -4249,6 +4327,9 @@ void MainWindow::OnLoadComplete() {
         loading_screen->OnLoadComplete();
     }
 
+    if (RunningUnderGamescope()) {
+        return;
+    }
     perf_overlay = new PerformanceOverlay(this, render_window);
     perf_overlay->setVisible(!game_suspended_to_library &&
                              ui->action_Show_Performance_Overlay->isChecked());
@@ -4616,6 +4697,68 @@ void MainWindow::ResetWindowSize1080() {
     ResetWindowSize(Layout::ScreenDocked::Width, Layout::ScreenDocked::Height);
 }
 
+namespace {
+GameListScanSettings CaptureGameListScanSettings() {
+    using Common::FS::EdenPath;
+    using Common::FS::GetEdenPath;
+    GameListScanSettings settings{
+        .folders = {},
+        .external_content_dirs = Settings::values.external_content_dirs,
+        .nand_dir = GetEdenPath(EdenPath::NANDDir),
+        .sdmc_dir = GetEdenPath(EdenPath::SDMCDir),
+        .load_dir = GetEdenPath(EdenPath::LoadDir),
+        .keys = {},
+        .firmware_mtime = {},
+        .locale = UISettings::values.language.GetValue(),
+        .language = static_cast<u32>(Settings::values.language_index.GetValue(true)),
+        .region = static_cast<u32>(Settings::values.region_index.GetValue(true)),
+        .use_dev_keys = Settings::values.use_dev_keys.GetValue(),
+        .cache_enabled = UISettings::values.cache_game_list.GetValue(),
+        .external_content_from_folders = Settings::values.ext_content_from_game_dirs.GetValue(),
+    };
+    settings.folders.reserve(UISettings::values.game_dirs.size());
+    for (const auto& folder : UISettings::values.game_dirs) {
+        settings.folders.push_back({folder.path, folder.deep_scan});
+    }
+
+    namespace fs = std::filesystem;
+    std::error_code ec;
+    const auto keys_dir = GetEdenPath(EdenPath::KeysDir);
+    for (fs::directory_iterator it(keys_dir, ec); !ec && it != fs::directory_iterator{};
+         it.increment(ec)) {
+        const auto& path = it->path();
+        if (path.extension() != ".keys" && path.extension() != ".keys_autogenerated" &&
+            path.filename() != "key_retail.bin") {
+            continue;
+        }
+        std::error_code file_ec;
+        const auto size = it->file_size(file_ec);
+        if (file_ec) {
+            continue;
+        }
+        const auto mtime = it->last_write_time(file_ec);
+        if (!file_ec) {
+            settings.keys.push_back({path, size, mtime});
+        }
+    }
+    std::ranges::sort(settings.keys, {}, &GameListScanSettings::KeyFile::path);
+    const auto firmware_mtime =
+        fs::last_write_time(settings.nand_dir / "system/Contents/registered", ec);
+    if (!ec) {
+        settings.firmware_mtime = firmware_mtime;
+    }
+    return settings;
+}
+
+auto CaptureGameListPresentation() {
+    const auto& ui = UISettings::values;
+    return std::tuple{ui.show_add_ons.GetValue(), ui.show_types.GetValue(), ui.show_size.GetValue(),
+                      ui.show_play_time.GetValue(), ui.folder_icon_size.GetValue(),
+                      ui.row_1_text_id.GetValue(), ui.row_2_text_id.GetValue(),
+                      ui.steamgriddb_api_key.GetValue()};
+}
+} // namespace
+
 void MainWindow::OnConfigure() {
     OpenConfiguration(false);
 }
@@ -4625,7 +4768,8 @@ void MainWindow::OpenConfiguration(bool profiles) {
     Lichii::UiFeedback::Play(profiles ? Cue::ProfileOpen : Cue::SettingsOpen);
     const auto old_theme = UISettings::values.theme;
     const bool old_discord_presence = UISettings::values.enable_discord_presence.GetValue();
-    const auto old_language_index = Settings::values.language_index.GetValue();
+    const auto old_library = CaptureGameListScanSettings();
+    const auto old_library_presentation = CaptureGameListPresentation();
     const bool old_gamemode = UISettings::values.enable_gamemode.GetValue();
 #ifdef __unix__
     const bool old_force_x11 = UISettings::values.gui_force_x11.GetValue();
@@ -4640,6 +4784,9 @@ void MainWindow::OpenConfiguration(bool profiles) {
     const u64 old_nextendo_pid = nextendo_pid();
 
     Settings::SetConfiguringGlobal(true);
+    UISettings::values.fullscreen = ui->action_Fullscreen->isChecked();
+    // The tone the stylesheet and palette were last resolved with; the dialog previews others.
+    int themed_tone = Spotlight::BackgroundTone();
     ConfigureDialog configure_dialog(this, hotkey_registry, input_subsystem.get(),
                                      vk_device_records, *QtCommon::system, *config,
                                      !multiplayer_state->IsHostingPublicRoom());
@@ -4648,16 +4795,21 @@ void MainWindow::OpenConfiguration(bool profiles) {
     }
     connect(&configure_dialog, &ConfigureDialog::LanguageChanged, this,
             &MainWindow::OnLanguageChanged);
-    connect(&configure_dialog, &ConfigureDialog::ExternalContentDirsChanged, this,
-            &MainWindow::OnGameListRefresh);
     connect(&configure_dialog, &ConfigureDialog::OpenGameFolderRequested, this,
             &MainWindow::OnGameListOpenDirectory);
     connect(&configure_dialog, &ConfigureDialog::FullscreenOnStartChanged,
             ui->action_Fullscreen, &QAction::setChecked);
-    connect(&configure_dialog, &ConfigureDialog::ContentInstalled, this, [this] {
-        game_list->PopulateAsync(UISettings::values.game_dirs);
-        OnCheckFirmwareDecryption(false);
-    });
+    connect(&configure_dialog, &ConfigureDialog::BackgroundTonePreviewed, this,
+            [this, &themed_tone] {
+                themed_tone = Spotlight::BackgroundTone();
+                UpdateUITheme();
+            });
+    // Settles on the saved tone, which a dialog closed without applying it never changed. Returns
+    // whether the theme needs resolving again, also for a last move the preview had not shown yet.
+    const auto restore_background_tone = [&themed_tone] {
+        Spotlight::SetBackgroundTone(UISettings::values.background_tone.GetValue());
+        return Spotlight::BackgroundTone() != themed_tone;
+    };
 
     const auto result = configure_dialog.exec();
     if (configure_dialog.ReopenRequested()) {
@@ -4668,6 +4820,9 @@ void MainWindow::OpenConfiguration(bool profiles) {
         // Runs if the user hit Cancel or closed the window, and did not ever press the Apply button
         // or `Reset to Defaults` button
         configure_dialog.RestoreInputConfiguration();
+        if (restore_background_tone()) {
+            UpdateUITheme();
+        }
         return;
     }
     // Applied settings (OK, Apply or Reset to Defaults) replace the speed limit the hotkeys changed.
@@ -4686,10 +4841,7 @@ void MainWindow::OpenConfiguration(bool profiles) {
                 Common::FS::GetEdenPath(Common::FS::EdenPath::ConfigDir) / "custom")) {
             LOG_WARNING(Frontend, "Failed to remove custom configuration files");
         }
-        if (!Common::FS::RemoveDirRecursively(
-                Common::FS::GetEdenPath(Common::FS::EdenPath::CacheDir) / "game_list")) {
-            LOG_WARNING(Frontend, "Failed to remove game metadata cache files");
-        }
+        UISettings::values.reset_game_list_cache_pending = true;
 
         // Explicitly save the game directories, since reinitializing config does not explicitly do
         // so.
@@ -4711,7 +4863,8 @@ void MainWindow::OpenConfiguration(bool profiles) {
     }
     InitializeHotkeys();
 
-    if (UISettings::values.theme != old_theme) {
+    const bool background_tone_restored = restore_background_tone();
+    if (background_tone_restored || UISettings::values.theme != old_theme) {
         UpdateUITheme();
     }
     if (UISettings::values.enable_discord_presence.GetValue() != old_discord_presence) {
@@ -4738,11 +4891,24 @@ void MainWindow::OpenConfiguration(bool profiles) {
     emit UpdateThemedIcons();
 
     const auto reload = UISettings::values.is_game_list_reload_pending.exchange(false);
-    if (reload || Settings::values.language_index.GetValue() != old_language_index) {
+    const bool reset_cache = std::exchange(UISettings::values.reset_game_list_cache_pending, false);
+    if (reset_cache) {
+        game_list->InvalidateCache();
+    }
+    const auto library = CaptureGameListScanSettings();
+    const auto refresh = library.ChangesSince(old_library);
+    if (refresh == GameListScanSettings::Refresh::ReloadContent) {
+        game_list->RefreshContent(library.keys != old_library.keys ||
+                                  library.use_dev_keys != old_library.use_dev_keys);
+        SetFirmwareVersion();
+    } else if (reload || reset_cache || refresh == GameListScanSettings::Refresh::Verify) {
         game_list->PopulateAsync(UISettings::values.game_dirs);
     }
     if (Settings::values.current_user.GetValue() != old_current_user) {
         game_list->RefreshHome();
+    }
+    if (CaptureGameListPresentation() != old_library_presentation) {
+        game_list->RefreshPresentation();
     }
 
     UISettings::values.configuration_applied = false;
@@ -4972,8 +5138,8 @@ static u64 ParseModStoreTitleId(const QString& title_id) {
 
 void MainWindow::OnOpenModStore() {
     QSet<QString> store_toggled;
-    if (OpenModStore(this, 0, {}, store_toggled)) {
-        OnGameListRefresh();
+    if (OpenModStore(this, 0, {}, store_toggled) || !store_toggled.isEmpty()) {
+        game_list->PopulateAsync(UISettings::values.game_dirs);
     }
 }
 
@@ -5141,10 +5307,10 @@ void MainWindow::OpenPerGameConfiguration(u64 title_id, const std::string& file_
 
     if (result != QDialog::Accepted && !UISettings::values.configuration_applied) {
         // Artwork saved before a failed save of the rest stays saved after Cancel: show it.
-        if (UISettings::values.is_game_list_reload_pending.exchange(false)) {
-            OnGameListRefresh();
-        }
         Settings::RestoreGlobalState(QtCommon::system->IsPoweredOn());
+        if (UISettings::values.is_game_list_reload_pending.exchange(false)) {
+            game_list->PopulateAsync(UISettings::values.game_dirs);
+        }
         return;
     }
     speed_limit_before_hotkeys.reset();
@@ -5152,15 +5318,13 @@ void MainWindow::OpenPerGameConfiguration(u64 title_id, const std::string& file_
         dialog.ApplyConfiguration();
     }
 
-    const auto reload = UISettings::values.is_game_list_reload_pending.exchange(false);
-    if (reload) {
-        OnGameListRefresh();
-    }
-
     // Do not cause the global config to write local settings into the config file
     const bool is_powered_on = QtCommon::system->IsPoweredOn();
     Settings::RestoreGlobalState(is_powered_on);
     QtCommon::system->HIDCore().ReloadInputDevices();
+    if (UISettings::values.is_game_list_reload_pending.exchange(false)) {
+        game_list->PopulateAsync(UISettings::values.game_dirs);
+    }
 
     UISettings::values.configuration_applied = false;
 
@@ -5272,12 +5436,20 @@ void MainWindow::OnVerifyInstalledContents() {
 }
 
 void MainWindow::OnInstallFirmware() {
+    const auto before = CaptureGameListScanSettings();
     QtCommon::Content::InstallFirmware();
+    if (CaptureGameListScanSettings() != before) {
+        game_list->RefreshContent();
+    }
     OnCheckFirmwareDecryption();
 }
 
 void MainWindow::OnInstallFirmwareFromZIP() {
+    const auto before = CaptureGameListScanSettings();
     QtCommon::Content::InstallFirmwareZip();
+    if (CaptureGameListScanSettings() != before) {
+        game_list->RefreshContent();
+    }
     OnCheckFirmwareDecryption();
 }
 
@@ -5287,9 +5459,11 @@ void MainWindow::OnInstallDecryptionKeys() {
     if (QtCommon::emu_thread != nullptr && QtCommon::emu_thread->IsRunning())
         return;
 
+    const auto before = CaptureGameListScanSettings();
     QtCommon::Content::InstallKeys();
-
-    game_list->PopulateAsync(UISettings::values.game_dirs);
+    if (CaptureGameListScanSettings() != before) {
+        game_list->RefreshContent(true);
+    }
     OnCheckFirmwareDecryption();
 }
 
@@ -5379,11 +5553,23 @@ void MainWindow::OnRestorePreviousSettings() {
 }
 
 void MainWindow::OnDataDialog() {
+    using namespace FrontendCommon::DataManager;
+    const auto library_dirs = [] {
+        std::array<std::filesystem::file_time_type, 3> stamps{};
+        constexpr std::array dirs{DataDir::UserNand, DataDir::SysNand, DataDir::Mods};
+        for (std::size_t i = 0; i < dirs.size(); ++i) {
+            std::error_code ec;
+            stamps[i] = std::filesystem::last_write_time(GetDataDir(dirs[i]), ec);
+        }
+        return stamps;
+    };
+    const auto before = library_dirs();
     DataDialog dataDialog(this);
     dataDialog.exec();
 
-    // refresh stuff in case it was cleared
-    OnGameListRefresh();
+    if (library_dirs() != before) {
+        OnGameListRefresh();
+    }
 }
 
 void MainWindow::OnToggleFilterBar() {
@@ -5428,10 +5614,7 @@ void MainWindow::OnPostProcessingShaders() {
 #endif
 
 void MainWindow::OnGameListRefresh() {
-    // Resets metadata cache and reloads
-    QtCommon::Game::ResetMetadata(false);
-    game_list->RefreshGameDirectory();
-    game_list->RefreshExternalContent();
+    game_list->RefreshContent();
     SetFirmwareVersion();
 }
 
@@ -5842,9 +6025,8 @@ void MainWindow::OnGameListExtractNup(const std::string& game_path) {
                         this, tr("Extraction Complete"),
                         tr("The NUP was extracted. You can delete the NUP file if you no longer "
                            "need it."));
-                    // Only a new loose dump can appear, so one rescan is enough. The full refresh
-                    // also rescans external content and the firmware on the UI thread.
-                    game_list->RefreshGameDirectory();
+                    game_list->RefreshPath(QString::fromStdString(
+                        Common::FS::PathToUTF8String(out_path.parent_path())));
                     break;
                 case FileSys::Nup::ExtractResult::Cancelled:
                     break;
@@ -5921,7 +6103,7 @@ void MainWindow::OnGameListEditNupMetadata(const std::string& game_path) {
             FileSys::Nup::EditNupMetadata(archive, edit, &error, cancel.get(), on_progress);
         QMetaObject::invokeMethod(
             this,
-            [this, result, error] {
+            [this, result, error, archive] {
                 nup_running = false;
                 nup_source_path.clear();
                 game_list->SetNupConversionRunning(false);
@@ -5935,10 +6117,9 @@ void MainWindow::OnGameListEditNupMetadata(const std::string& game_path) {
                 case FileSys::Nup::EditResult::Success:
                     QMessageBox::information(this, tr("Edit Complete"),
                                              tr("The NUP metadata was updated."));
-                    // The cached name and icon are keyed by title, so they must go; the rest is
-                    // one rescan instead of the full refresh.
                     QtCommon::Game::ResetMetadata(false);
-                    game_list->RefreshGameDirectory();
+                    game_list->RefreshPath(
+                        QString::fromStdString(Common::FS::PathToUTF8String(archive)));
                     break;
                 case FileSys::Nup::EditResult::NoChange:
                 case FileSys::Nup::EditResult::Cancelled:
@@ -6389,6 +6570,7 @@ void MainWindow::UpdateStatusBar() {
         return;
     }
 
+    UpdateOnlineSpeedLock();
     if (Settings::values.tas_enable)
         tas_label->setText(GetTasStateDescription());
     else
@@ -6848,6 +7030,25 @@ void MainWindow::SetFirmwareVersion() {
     firmware_label->setToolTip(QString::fromStdString(display_title));
 }
 
+void MainWindow::UpdateOnlineSpeedLock() {
+    const bool locked = Settings::OnlineSpeedLocked();
+    if (locked == online_speed_was_locked || loading_screen->isVisible()) {
+        return;
+    }
+    online_speed_was_locked = locked;
+    UpdateMenuState();
+    SetFPSSuffix();
+    if (locked) {
+        const auto message = tr("Speed locked to 100% for online play");
+        if (statusBar()->isVisible() && ui->action_Show_Status_Bar->isChecked()) {
+            statusBar()->showMessage(message, 5000);
+        } else if (!RunningUnderGamescope() && render_window) {
+            QToolTip::showText(render_window->mapToGlobal(QPoint{16, 16}), message,
+                               render_window, {}, 5000);
+        }
+    }
+}
+
 void MainWindow::SetFPSSuffix() {
     const auto mode = Settings::OnlineSpeedLocked() ? Settings::SpeedMode::Standard
                                                     : Settings::values.current_speed_mode.GetValue();
@@ -6941,12 +7142,15 @@ bool MainWindow::ConfirmClose() {
         UISettings::values.confirm_before_stopping.GetValue() == ConfirmStop::Ask_Based_On_Game)
         return true;
 
-    const auto text = tr("Are you sure you want to close Lichii?");
-    return question(this, tr("Lichii"), text);
+    return ConfirmCard(this, tr("Close Lichii?"),
+                       tr("The game is still running. Any unsaved progress will be lost."),
+                       tr("Close"), QStringLiteral("x"), &close_confirmation);
 }
 
 void MainWindow::closeEvent(QCloseEvent* event) {
     if (!close_pending && !ConfirmClose()) {
+        // A declined close leaves nothing pending: later closes ask again.
+        close_pending = false;
         event->ignore();
         return;
     }
@@ -7046,21 +7250,18 @@ bool MainWindow::ConfirmChangeGame() {
     if (QtCommon::emu_thread == nullptr)
         return true;
 
-    // Use custom question to link controller navigation
-    return question(
-        this, tr("Lichii"),
-        tr("Are you sure you want to stop the emulation? Any unsaved progress will be lost."),
-        QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes);
+    return ConfirmCard(this, tr("Stop the game?"), tr("Any unsaved progress will be lost."),
+                       tr("Stop"), QStringLiteral("stop-fill"));
 }
 
 bool MainWindow::ConfirmForceLockedExit() {
     if (QtCommon::emu_thread == nullptr)
         return true;
 
-    const auto text = tr("The currently running application has requested Lichii to not exit.\n\n"
-                         "Would you like to bypass this and exit anyway?");
-
-    return question(this, tr("Lichii"), text);
+    return ConfirmCard(this, tr("Exit anyway?"),
+                       tr("The running game asked Lichii not to exit. Any unsaved progress will "
+                          "be lost."),
+                       tr("Exit anyway"), QStringLiteral("stop-fill"));
 }
 
 void MainWindow::RequestGameExit() {

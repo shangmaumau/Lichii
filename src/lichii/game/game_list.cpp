@@ -186,26 +186,14 @@ GameList::GameList(FileSys::VirtualFilesystem vfs_, FileSys::ManualContentProvid
                 &GameList::PopupContextMenu);
     }
 
+    connect(item_model, &GameListModel::RowsReady, this, &GameList::OnRowsReady);
     connect(item_model, &GameListModel::PopulatingCompleted, this,
-            &GameList::OnPopulatingCompleted);
+            &GameList::PopulatingCompleted);
 
     connect(item_model, &GameListModel::ShowList, this, &GameList::ShowList);
     connect(item_model, &GameListModel::SaveConfig, this, &GameList::SaveConfig);
     connect(item_model, &GameListModel::PopulatingStarted, this, &GameList::OnPopulate);
-    connect(item_model, &GameListModel::SnapshotRestored, this, [this] {
-        if (!UISettings::values.library_baseline_known) {
-            UISettings::values.known_library_paths = LibraryPaths(item_model->invisibleRootItem());
-            UISettings::values.library_baseline_known = true;
-        }
-        if (item_model->HasGames()) {
-            library_loading = false;
-            current_page->setEnabled(true);
-            home_view->SetLoading(false);
-        }
-        RefreshLibraryView();
-        QueueArtworkLookups();
-    });
-    connect(item_model, &GameListModel::ScanResultsReady, this, [this] {
+    connect(item_model, &GameListModel::RowsAboutToChange, this, [this] {
         const auto selection = m_currentView->currentIndex().siblingAtColumn(0);
         refreshing_game_path = selection.data(GameListItemPath::FullPathRole).toString();
         refreshing_game_id = selection.data(GameListItemPath::ProgramIdRole).toULongLong();
@@ -364,7 +352,11 @@ bool GameList::IsEmpty() const {
 }
 
 bool GameList::IsPopulating() const {
-    return m_populating;
+    return m_populating || item_model->IsVerifying();
+}
+
+bool GameList::IsVerifyingVisibleRows() const {
+    return !m_populating && item_model->IsVerifying();
 }
 
 void GameList::OnPopulate() {
@@ -635,6 +627,10 @@ void GameList::RefreshLibraryView() {
     if (!suspended_game_path.isEmpty()) {
         UpdateSuspendedGameRows();
     }
+    if (current_page == grid_view) {
+        grid_view->SetFolderRow(item_model->HasLibraryFolderNames());
+        grid_view->UpdateIconSize();
+    }
 
     int count = item_model->rowCount();
     if (m_isTreeMode && count > 0) {
@@ -667,50 +663,19 @@ void GameList::RefreshLibraryView() {
     }
 }
 
-void GameList::OnPopulatingCompleted(const QStringList& watch_list) {
-    // Watcher updates
-    auto* watcher = item_model->GetWatcher();
-    auto current_watch_list = watcher->directories();
-
-    constexpr qsizetype LIMIT_WATCH_DIRECTORIES = 5000;
-    constexpr int SLICE_SIZE = 25;
-
-    QStringList to_remove, to_add;
-
-    const auto slice = [&](const QStringList& list, std::function<void(const QStringList&)> callback) {
-        const int len = (std::min)(list.size(), LIMIT_WATCH_DIRECTORIES);
-        for (int i = 0; i < len; i += SLICE_SIZE) {
-            auto chunk = list.mid(i, SLICE_SIZE);
-            if (!chunk.isEmpty()) {
-                callback(chunk);
-            }
-        }
-    };
-
-    // remove any paths not in the new watch list
-    for (const auto& path : std::as_const(current_watch_list)) {
-        if (!watch_list.contains(path)) {
-            to_remove.emplaceBack(path);
-        }
-    }
-
-    slice(to_remove, [watcher](const QStringList& chunk) { watcher->removePaths(chunk); });
-
-    // add any paths not in the old watch list
-    for (const auto& path : std::as_const(watch_list)) {
-        if (!current_watch_list.contains(path)) {
-            to_add.emplaceBack(path);
-        }
-    }
-
-    slice(to_add, [watcher](const QStringList& chunk) { watcher->addPaths(chunk); });
-
+void GameList::OnRowsReady() {
+    UpdateIconSizes();
     const bool was_loading = std::exchange(library_loading, false);
+
     m_populating = false;
     emit LibraryEnabledChanged(true);
     current_page->setEnabled(true);
     home_view->SetLoading(false);
-    const bool new_games = RecordLibraryChanges();
+    const bool cached_rows = item_model->IsVerifying();
+    if (cached_rows && !UISettings::values.library_baseline_known) {
+        RecordLibraryChanges();
+    }
+    const bool new_games = !cached_rows && RecordLibraryChanges();
     if (new_games) {
         classic_home->KeepNewestGamesVisible();
         showcase_home->KeepNewestGamesVisible();
@@ -749,7 +714,6 @@ void GameList::OnPopulatingCompleted(const QStringList& watch_list) {
     }
     artwork_saved.clear();
 
-    emit PopulatingCompleted();
     QueueArtworkLookups();
 }
 
@@ -1088,12 +1052,36 @@ void GameList::OnCustomArtworkChanged(u64 program_id) {
         [program_id](const ArtworkLookup& queued) { return queued.program_id == program_id; });
 }
 
-void GameList::RefreshGameDirectory() {
-    item_model->RefreshGameDirectory();
+void GameList::RefreshPresentation() {
+    tree_view->UpdateColumnVisibility(item_model);
+    UpdateIconSizes();
+    OnTextChanged(FilterText());
+    if (current_page == home_view) {
+        home_view->Refresh();
+    }
+    m_currentView->viewport()->update();
+    QueueArtworkLookups();
 }
 
-void GameList::RefreshExternalContent() {
-    item_model->RefreshExternalContent();
+void GameList::RefreshContent(bool reload_keys) {
+    item_model->RefreshContent(reload_keys);
+}
+
+void GameList::InvalidateCache() {
+    item_model->InvalidateCache();
+}
+
+void GameList::RefreshPath(const QString& path) {
+    item_model->QueuePathChange(path);
+}
+
+void GameList::UpdatePlayTime(u64 program_id) {
+    item_model->UpdatePlayTime(program_id);
+    if (spotlight_active && spotlight_sort == Lichii::LibrarySort::PlayTime) {
+        SetLibrarySort(*spotlight_sort);
+    } else if (tree_view->header()->sortIndicatorSection() == GameListModel::COLUMN_PLAY_TIME) {
+        item_model->sort(GameListModel::COLUMN_PLAY_TIME, tree_view->header()->sortIndicatorOrder());
+    }
 }
 
 void GameList::UpdateIconSizes() {

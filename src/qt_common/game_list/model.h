@@ -8,8 +8,6 @@
 #include <QFileSystemWatcher>
 #include <QStandardItemModel>
 #include <QStringList>
-#include <QThreadPool>
-#include <QTimer>
 #include <QVector>
 
 #include "common/common_types.h"
@@ -50,9 +48,16 @@ public:
 
     void AddDirEntry(GameListDir* entry_items);
     void AddEntry(const QList<QStandardItem*>& entry_items, GameListDir* parent);
-    void DonePopulating(const QStringList& watch_list);
+    bool IsVerifying() const {
+        return scan_in_progress;
+    }
+    /// Whether a game shows the library folder it came from because another folder has it too.
+    bool HasLibraryFolderNames() const {
+        return has_library_folder_names;
+    }
     /// Shows the size of a loose dump's folder in every row of that game (favorites included).
     void SetFolderSize(const QString& game_path, u64 size_bytes);
+    void UpdatePlayTime(u64 program_id);
 
     void PopulateAsync(QVector<UISettings::GameDir>& game_dirs);
     void WorkerEvent();
@@ -63,22 +68,20 @@ public:
 
     void ToggleFavorite(u64 program_id);
 
-    void RefreshGameDirectory();
-    void RefreshExternalContent();
-    void ResetExternalWatcher();
+    void RefreshContent(bool reload_keys = false);
+    void InvalidateCache();
+    void QueuePathChange(const QString& path);
 
     void RetranslateUI();
-
-    QFileSystemWatcher* GetWatcher() const;
 
     void SetFlat(bool flat);
 
 signals:
     void ShowList(bool show);
-    void PopulatingCompleted(const QStringList& watch_list);
+    void RowsAboutToChange();
+    void RowsReady();
+    void PopulatingCompleted();
     void PopulatingStarted();
-    void SnapshotRestored();
-    void ScanResultsReady();
     void SaveConfig();
 
 private:
@@ -86,22 +89,31 @@ private:
 
     void AddFavorite(u64 program_id);
     void RemoveFavorite(u64 program_id);
-    void Repopulate();
+    void StartScan(QVector<UISettings::GameDir>& game_dirs, const QStringList& changed_paths);
+    void ShowCachedScan();
+    void ResetForVerifiedScan();
+    void DonePopulating(const QStringList& watch_list);
+    void FinishRows();
+    void SetWatchedPaths(const QStringList& paths);
+    void ScheduleDirectoryChanges();
+    void ResetExternalWatcher();
     void StopWorker();
-    void RestoreSnapshot(QVector<UISettings::GameDir>& game_dirs);
-    void SaveSnapshot();
-    void ShowDirectories(std::vector<std::unique_ptr<GameListDir>> directories);
     void NameSharedLibraryFolders();
+    void ShowDirectories(std::vector<std::unique_ptr<GameListDir>> directories);
 
     bool m_flat = false;
-    bool scan_enabled = true;
-    bool snapshot_attempted = false;
-    QString snapshot_context;
-    QString scanning_context;
-    QTimer snapshot_timer;
-    QThreadPool snapshot_writer;
-    std::vector<std::unique_ptr<GameListDir>> scanned_directories;
+    bool has_library_folder_names = false;
+    /// The flat list's folders, kept while their games are added so each game can record its
+    /// folder.
     std::vector<std::unique_ptr<GameListDir>> flat_directories;
+    std::vector<std::unique_ptr<GameListDir>> scanned_directories;
+    bool scan_enabled = true;
+    bool scan_in_progress = false;
+    bool showing_snapshot = false;
+    bool scan_queued = false;
+    bool content_changed = false;
+    bool keys_changed = false;
+    QStringList changed_paths;
 
     std::shared_ptr<FileSys::VfsFilesystem> vfs;
     FileSys::ManualContentProvider* provider;

@@ -30,6 +30,7 @@
 #include "frontend_common/play_time_manager.h"
 #include "qt_common/config/uisettings.h"
 #include "qt_common/qt_common.h"
+#include "qt_common/util/mod.h"
 
 enum class GameListItemType {
     Game = QStandardItem::UserType + 1,
@@ -166,6 +167,7 @@ public:
     static constexpr int LibraryFolderRole = SortRole + 12;
     static constexpr int LibraryFolderNameRole = SortRole + 13;
     static constexpr int Switch2Role = SortRole + 14;
+    static constexpr int VersionTooltipRole = SortRole + 15;
 
     static bool CanUseStoreArtwork(u64 program_id, const QString& file_type) {
         const auto generation = program_id >> 56;
@@ -184,15 +186,10 @@ public:
         setData(qulonglong(program_id), ProgramIdRole);
         setData(game_type, FileTypeRole);
 
-        const auto readable_play_time =
-            play_time > 0 ? QObject::tr("Play Time: %1")
-                                .arg(QString::fromStdString(
-                                    PlayTime::PlayTimeManager::GetReadablePlayTime(play_time)))
-                          : QObject::tr("Never Played");
-
         const auto enabled_update = [patch_versions]() -> QString {
             const QStringList lines = patch_versions.split(QLatin1Char('\n'));
-            const QRegularExpression regex{QStringLiteral(R"(^Update \(([0-9\.]+)\))")};
+            const auto update = QRegularExpression::escape(QtCommon::Mod::TranslatePatchName("Update"));
+            const QRegularExpression regex{QStringLiteral(R"(^(?:Update|%1) \(([0-9\.]+)\))").arg(update)};
             for (const QString& line : std::as_const(lines)) {
                 const auto match = regex.match(line);
                 if (match.hasMatch() && match.hasCaptured(1))
@@ -201,11 +198,23 @@ public:
             return QObject::tr("Version: 1.0.0");
         }();
 
-        const auto tooltip = QStringLiteral("%1\n%2").arg(readable_play_time, enabled_update);
-
-        setData(tooltip, Qt::ToolTipRole);
+        setData(enabled_update, VersionTooltipRole);
+        SetPlayTimeTooltip(this, play_time);
 
         SetPicture(this, picture_data);
+    }
+
+    static void SetPlayTimeTooltip(QStandardItem* item, u64 seconds) {
+        const auto version = item->data(VersionTooltipRole).toString();
+        if (version.isEmpty()) {
+            return;
+        }
+        const auto play_time =
+            seconds > 0 ? QObject::tr("Play Time: %1")
+                              .arg(QString::fromStdString(
+                                  PlayTime::PlayTimeManager::GetReadablePlayTime(seconds)))
+                        : QObject::tr("Never Played");
+        item->setToolTip(QStringLiteral("%1\n%2").arg(play_time, version));
     }
 
     /// Shows an image file as a game's picture, or the default art when it is not an image.
@@ -405,11 +414,12 @@ class GameListDir : public GameListItem {
 public:
     static constexpr int GameDirRole = Qt::UserRole + 2;
 
-    GameListDir(const UISettings::GameDir& directory, int directory_index,
-                GameListItemType dir_type_ = GameListItemType::CustomDir, bool cached = false)
+    explicit GameListDir(const UISettings::GameDir& directory, qsizetype directory_index,
+                         bool folder_exists,
+                         GameListItemType dir_type_ = GameListItemType::CustomDir)
         : dir_type{dir_type_} {
         setData(type(), TypeRole);
-        setData(directory_index, GameDirRole);
+        setData(QVariant(directory_index), GameDirRole);
 
         const char* icon_name = nullptr;
 
@@ -428,7 +438,7 @@ public:
             break;
         case GameListItemType::CustomDir: {
             const QString path = QString::fromStdString(directory.path);
-            icon_name = cached || QFileInfo::exists(path) ? "folder" : "bad_folder";
+            icon_name = folder_exists ? "folder" : "bad_folder";
             setData(path, Qt::DisplayRole);
             break;
         }

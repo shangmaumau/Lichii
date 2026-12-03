@@ -120,7 +120,7 @@ void GameList::SelectProgram(u64 program_id) {
 }
 
 void GameList::ShowSelectedGameMenu(const QPoint& position) {
-    if (spotlight_active && !library_loading && m_currentView) {
+    if (spotlight_active && !library_loading && !IsVerifyingVisibleRows() && m_currentView) {
         ShowContextMenu(SpotlightSelection(), position);
     }
 }

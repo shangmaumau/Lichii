@@ -9,6 +9,7 @@
 
 #include "lichii/game/library_pages.h"
 #include "lichii/main_window.h"
+#include "lichii/spotlight/dialog.h"
 #include "lichii/spotlight/launcher.h"
 #include "lichii/spotlight/menu.h"
 #include "lichii/spotlight/top_bar.h"
@@ -23,8 +24,12 @@ void MainWindow::InitializeWindowChrome() {
         controls->AddWindowControls(row);
         menuBar()->setCornerWidget(controls);
     }
-    if (Spotlight::QtFramelessMainWindow()) {
+    if (Spotlight::ClientFrame() &&
+        (!Spotlight::NativeMainWindowFrame || !Spotlight::SystemRoundsWindows())) {
         window_edges = new Spotlight::FrameEdges(this);
+        if (Spotlight::NativeMainWindowFrame) {
+            window_edges->setAttribute(Qt::WA_TransparentForMouseEvents);
+        }
     }
     connect(menuBar(), &QMenuBar::triggered, this, [this] {
         if (temporary_menu) {

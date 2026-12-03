@@ -279,8 +279,7 @@ void MainWindow::ConnectGameLibraryViewActions() {
                 setting.SetValue(size);
                 CheckIconSize();
 
-                game_list->UpdateIconSizes();
-                game_list->RefreshGameDirectory();
+                game_list->RefreshPresentation();
             }
         });
     }
@@ -388,8 +387,7 @@ void MainWindow::ToggleShowGameName() {
 
     CheckIconSize();
 
-    game_list->UpdateIconSizes();
-    game_list->RefreshGameDirectory();
+    game_list->RefreshPresentation();
 }
 
 bool MainWindow::eventFilter(QObject* watched, QEvent* event) {

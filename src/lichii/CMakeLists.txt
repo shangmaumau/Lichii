@@ -294,6 +294,7 @@ add_executable(lichii
 
     deps_dialog.cpp deps_dialog.h
 
+    spotlight/dither.cpp spotlight/dither.h
     spotlight/confirm.cpp spotlight/confirm.h
     spotlight/dialog.cpp spotlight/dialog.h
     spotlight/fullscreen_hint.cpp spotlight/fullscreen_hint.h
