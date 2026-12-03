@@ -516,8 +516,8 @@ class ShelfView final : public QListView {
             return 0;
         }
         const auto bounds = viewport()->rect();
-        if (cover.left() >= bounds.left() && cover.right() <= bounds.right()) {
-            return 1;
+        if (cover.right() <= bounds.right()) {
+            return cover.right() >= bounds.left() ? 1 : 0;
         }
         if (ribbon_motion.state() != QAbstractAnimation::Running) {
             return 0;
@@ -1411,8 +1411,12 @@ void GameHome::Refresh(bool reset_position) {
             restore = shown;
         }
     }
-    const bool updates = view->updatesEnabled();
-    view->setUpdatesEnabled(false);
+    // A stacked parent can suspend updates while showing this page. Only resume updates
+    // that this refresh suspended itself.
+    const bool suspend_updates = view->updatesEnabled();
+    if (suspend_updates) {
+        view->setUpdatesEnabled(false);
+    }
     tiles->clear();
     tiles->invisibleRootItem()->appendRows(next_tiles);
     UpdateTileSizes();
@@ -1423,7 +1427,9 @@ void GameHome::Refresh(bool reset_position) {
     static_cast<ShelfView*>(view)->UpdateRibbonSelection(false, reset_position || !mouse_navigation);
     empty_message->setVisible(!next.isValid());
     empty_message->raise();
-    view->setUpdatesEnabled(updates);
+    if (suspend_updates) {
+        view->setUpdatesEnabled(true);
+    }
     UpdateStoreArtwork();
     UpdateShowcaseDetails();
     UpdateTileFocus();

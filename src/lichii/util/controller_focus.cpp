@@ -259,7 +259,8 @@ QWidget* DirectionalTarget(const QWidget& scope, const QWidget& current, Qt::Key
 
 bool MoveInControl(QWidget& widget, Qt::Key key, bool repeated) {
     const bool horizontal = key == Qt::Key_Left || key == Qt::Key_Right;
-    if (widget.property("controllerNativeDirection").toBool()) {
+    if (widget.property("controllerNativeDirection").toBool() ||
+        (horizontal && widget.property("controllerHorizontalDirection").toBool())) {
         return SendKey(&widget, key, repeated);
     }
     if (qobject_cast<QTabBar*>(&widget)) {

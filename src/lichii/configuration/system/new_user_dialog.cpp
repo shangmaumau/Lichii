@@ -47,7 +47,7 @@ QPixmap NewUserDialog::DefaultAvatar() {
     icon.loadFromData(Core::Constants::ACCOUNT_BACKUP_JPEG.data(),
                       static_cast<u32>(Core::Constants::ACCOUNT_BACKUP_JPEG.size()));
 
-    return QtCommon::ScalePixmapForDpr(icon, QSize(64, 64), 2.0);
+    return icon;
 }
 
 QString NewUserDialog::GetImagePath(const Common::UUID& uuid) {
@@ -64,7 +64,7 @@ QPixmap NewUserDialog::GetIcon(const Common::UUID& uuid) {
         return DefaultAvatar();
     }
 
-    return QtCommon::ScalePixmapForDpr(icon, QSize(64, 64), 2.0);
+    return icon;
 }
 
 NewUserDialog::NewUserDialog(Common::UUID uuid, const std::string& username, const QString& title,
@@ -178,11 +178,9 @@ void NewUserDialog::selectImage() {
     if (image.isNull()) {
         return;
     }
-    if (image.width() != 256 || image.height() != 256) {
-        image = image.scaled(256, 256, Qt::KeepAspectRatioByExpanding, Qt::SmoothTransformation);
-    }
-
-    setImage(QtCommon::ScalePixmapForDpr(image, QSize(64, 64), 2.0));
+    const int side = std::min(image.width(), image.height());
+    const QRect square((image.width() - side) / 2, (image.height() - side) / 2, side, side);
+    setImage(image.copy(square).scaled(256, 256, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
     setIsDefaultAvatar(false);
 }
 
@@ -195,7 +193,7 @@ void NewUserDialog::setAvatar() {
     if (avatar_dialog->exec() == QDialog::Accepted) {
         const auto selected = avatar_dialog->GetSelectedAvatar();
         if (!selected.isNull()) {
-            setImage(QtCommon::ScalePixmapForDpr(selected, QSize(64, 64), 2.0));
+            setImage(selected);
             setIsDefaultAvatar(false);
         }
     }
@@ -339,7 +337,7 @@ std::vector<uint8_t> NewUserDialog::DecompressYaz0(const FileSys::VirtualFile& f
 void NewUserDialog::setImage(const QPixmap& pixmap) {
     m_pixmap = pixmap;
     m_scene->clear();
-    m_scene->addPixmap(m_pixmap);
+    m_scene->addPixmap(QtCommon::ScalePixmapForDpr(m_pixmap, QSize(64, 64), devicePixelRatioF()));
 }
 
 void NewUserDialog::revertImage() {

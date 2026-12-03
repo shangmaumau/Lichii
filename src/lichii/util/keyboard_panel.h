@@ -36,6 +36,7 @@ public:
     void SetEditorState(bool can_delete, bool can_confirm);
     void SetLength(qsizetype length, qsizetype maximum);
     void SetComposition(const QString& preedit, const QStringList& candidates);
+    void ReportCursorMove(bool moved);
     bool HandleControllerKey(Qt::Key key, bool repeated = false);
     bool IsRepeating() const;
     bool IsControllerMode() const;
@@ -55,6 +56,7 @@ signals:
     void Dismissed();
     void Cancelled();
     void CandidateChosen(int index);
+    void CursorMoveRequested(Qt::Key key);
     void InputModeRequested(KeyboardMode mode);
     void LayoutRequested(KeyboardLanguage language);
 

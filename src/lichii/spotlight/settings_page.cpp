@@ -42,6 +42,7 @@
 #include "lichii/configuration/configuration_shared.h"
 #include "lichii/configuration/shared_widget.h"
 #include "lichii/spotlight/settings_page.h"
+#include "lichii/util/interaction_feedback.h"
 #include "lichii/spotlight/theme.h"
 #include "lichii/spotlight/top_bar.h"
 #include "lichii/spotlight/widgets.h"
@@ -187,6 +188,7 @@ public:
         setText(title);
         setCheckable(true);
         setFocusPolicy(Qt::StrongFocus);
+        Lichii::UiFeedback::SetFocusCue(*this, Lichii::UiFeedback::Cue::SettingsCategoryFocus);
         setCursor(Qt::PointingHandCursor);
         setAttribute(Qt::WA_Hover);
         setFixedHeight(40);
@@ -406,14 +408,25 @@ QWidget* NumberField(QAbstractSpinBox* editor) {
 class SlimSlider final : public QSlider {
 public:
     SlimSlider() : QSlider(Qt::Horizontal) {
-        setFixedSize(196, 20);
+        setMinimumWidth(156);
+        setMaximumWidth(PreferredWidth);
+        setFixedHeight(24);
+        setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
         setCursor(Qt::PointingHandCursor);
         setFocusPolicy(Qt::StrongFocus);
         setProperty("spotlightTransparent", true);
     }
 
+    QSize sizeHint() const override {
+        return {PreferredWidth, height()};
+    }
+
 protected:
     void mousePressEvent(QMouseEvent* event) override {
+        if (event->button() != Qt::LeftButton) {
+            event->ignore();
+            return;
+        }
         setSliderDown(true);
         MoveTo(event->position().x());
         event->accept();
@@ -423,8 +436,13 @@ protected:
             MoveTo(event->position().x());
         }
     }
-    void mouseReleaseEvent(QMouseEvent*) override {
-        setSliderDown(false);
+    void mouseReleaseEvent(QMouseEvent* event) override {
+        if (event->button() == Qt::LeftButton) {
+            setSliderDown(false);
+            event->accept();
+        } else {
+            event->ignore();
+        }
     }
 
     void paintEvent(QPaintEvent*) override {
@@ -435,7 +453,7 @@ protected:
         if (invertedAppearance()) {
             ratio = 1 - ratio;
         }
-        const QRectF track(8, height() / 2.0 - 3, width() - 16, 6);
+        const QRectF track(TrackInset, height() / 2.0 - 3, width() - 2 * TrackInset, 6);
         painter.setPen(Qt::NoPen);
         painter.setBrush(Color::Stroke());
         painter.drawRoundedRect(track, 3, 3);
@@ -451,8 +469,11 @@ protected:
     }
 
 private:
+    static constexpr int PreferredWidth = 204;
+    static constexpr int TrackInset = 12;
+
     void MoveTo(qreal x) {
-        qreal ratio = qBound(0.0, (x - 8) / (width() - 16), 1.0);
+        qreal ratio = qBound(0.0, (x - TrackInset) / (width() - 2 * TrackInset), 1.0);
         if (invertedAppearance()) {
             ratio = 1 - ratio;
         }
@@ -757,10 +778,11 @@ class GlyphButton final : public QAbstractButton {
 public:
     explicit GlyphButton(const QString& glyph) {
         setText(glyph);
-        setFixedSize(16, 24);
+        setFixedSize(24, 24);
         setCursor(Qt::PointingHandCursor);
         setFocusPolicy(Qt::NoFocus);
         setAutoRepeat(true);
+        setAutoRepeatInterval(125);
         setAttribute(Qt::WA_Hover);
         setProperty("spotlightTransparent", true);
     }
@@ -1053,8 +1075,18 @@ public:
     }
 
     void SetSingle(bool single_) {
+        if (single == single_) {
+            return;
+        }
         single = single_;
-        Arrange();
+        Arrange(true);
+    }
+
+    void PrioritizeGroup(const QString& group) {
+        if (first_group != group) {
+            first_group = group;
+            Arrange(true);
+        }
     }
 
 protected:
@@ -1072,14 +1104,25 @@ private:
         target->insertWidget(target->count() - 1, section);
     }
 
-    void Arrange() {
+    void Arrange(bool reorder = false) {
         const bool wanted = !single && width() >= 740;
-        if (wanted == two) {
+        if (wanted == two && !reorder) {
             return;
         }
         two = wanted;
+        const auto prioritized = [this](const QWidget* section) {
+            return !single && !first_group.isEmpty() &&
+                   section->property("chipGroup").toString() == first_group;
+        };
         for (const auto& [section, column] : sections) {
-            Place(section, two ? column : 0);
+            if (prioritized(section)) {
+                Place(section, two ? column : 0);
+            }
+        }
+        for (const auto& [section, column] : sections) {
+            if (!prioritized(section)) {
+                Place(section, two ? column : 0);
+            }
         }
         columns[1]->parentWidget()->setVisible(
             two && std::any_of(sections.cbegin(), sections.cend(),
@@ -1088,6 +1131,7 @@ private:
 
     std::array<QVBoxLayout*, 2> columns{};
     std::vector<std::pair<QWidget*, int>> sections;
+    QString first_group;
     bool two = true;
     bool single = false;
 };
@@ -1685,17 +1729,16 @@ QVBoxLayout* SettingsPage::NewSection(int category, const QString& title, const 
     rows->setSpacing(0);
     layout->addWidget(surface);
     auto& entry = categories[category];
-    AdvancedArea(category);
+    auto* columns = static_cast<SectionColumns*>(AdvancedArea(category));
     auto* chips = static_cast<ChipBar*>(entry.chips);
     const QString chip_label = chip.isEmpty() ? title : chip;
     if (!chip_label.isEmpty() && !entry.chip_groups.contains(chip_label)) {
         entry.chip_groups.insert(chip_label, section);
         auto* button = chips->Add(chip_label);
         button->setChecked(entry.chip_groups.size() == 1);
-        connect(button, &QAbstractButton::clicked, this, [this, section, chips, button] {
+        connect(button, &QAbstractButton::clicked, this, [columns, chips, button, chip_label] {
             chips->Select(button);
-            scroll->verticalScrollBar()->setValue(section->mapTo(scroll->widget(), QPoint{}).y() -
-                                                  8);
+            columns->PrioritizeGroup(chip_label);
         });
     }
     section->setProperty("chipGroup", chip_label);
@@ -2346,6 +2389,7 @@ bool SettingsPage::StepCategory(int step) {
         if (auto* button = categories[index].button; button && button->isVisible()) {
             SetCategory(index);
             button->setFocus(Qt::TabFocusReason);
+            Lichii::UiFeedback::Play(Lichii::UiFeedback::FocusCue(*button));
             return true;
         }
     }
@@ -3192,6 +3236,8 @@ QWidget* SettingsPage::BindSlider(QSlider* source) {
     });
     auto* minus = new GlyphButton(QStringLiteral("\u2212"));
     auto* plus = new GlyphButton(QStringLiteral("+"));
+    minus->setAccessibleName(tr("Decrease"));
+    plus->setAccessibleName(tr("Increase"));
     connect(minus, &QAbstractButton::clicked, proxy,
             [proxy] { proxy->triggerAction(QAbstractSlider::SliderSingleStepSub); });
     connect(plus, &QAbstractButton::clicked, proxy,
@@ -3200,9 +3246,9 @@ QWidget* SettingsPage::BindSlider(QSlider* source) {
     control->setProperty("spotlightTransparent", true);
     auto* layout = new QHBoxLayout(control);
     layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(6);
+    layout->setSpacing(8);
     layout->addWidget(minus);
-    layout->addWidget(proxy);
+    layout->addWidget(proxy, 1);
     layout->addWidget(plus);
     MirrorEnabled(source, control);
     return control;

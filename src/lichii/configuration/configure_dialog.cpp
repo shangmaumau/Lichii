@@ -40,7 +40,9 @@
 #include <QStackedWidget>
 #include <QStandardItemModel>
 #include <QTabWidget>
+#include <QTimer>
 #include <QVBoxLayout>
+#include <QWindow>
 #include "common/settings.h"
 #include "common/settings_enums.h"
 #include "core/core.h"
@@ -73,6 +75,7 @@
 #include "lichii/spotlight/theme.h"
 #include "lichii/spotlight/top_bar.h"
 #include "lichii/spotlight/widgets.h"
+#include "lichii/util/interaction_feedback.h"
 #include "qt_common/config/qt_config.h"
 #include "qt_common/config/uisettings.h"
 #include "qt_common/util/vk.h"
@@ -404,7 +407,8 @@ protected:
             QPainterPath clip;
             clip.addEllipse(circle);
             painter.setClipPath(clip);
-            painter.drawPixmap(circle.toRect(), avatar);
+            painter.setRenderHint(QPainter::SmoothPixmapTransform);
+            painter.drawPixmap(circle, avatar, QRectF(avatar.rect()));
             painter.restore();
             if (current) {
                 painter.setBrush(Qt::NoBrush);
@@ -781,20 +785,11 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_,
       hotkeys_tab{[this] {
           auto tab = std::make_unique<ConfigureHotkeys>(system.HIDCore(), this);
           tab->Populate(registry);
-          tab->hide();
           return tab;
       }},
-      input_tab{[this] {
-          auto tab = std::make_unique<ConfigureInput>(system, this);
-          tab->hide();
-          return tab;
-      }},
+      input_tab{[this] { return std::make_unique<ConfigureInput>(system, this); }},
       network_tab{[this] { return std::make_unique<ConfigureNetwork>(system, this); }},
-      profile_tab{[this] {
-          auto tab = std::make_unique<ConfigureProfileManager>(system, this);
-          tab->hide();
-          return tab;
-      }},
+      profile_tab{[this] { return std::make_unique<ConfigureProfileManager>(system, this); }},
       system_tab{
           [this] { return std::make_unique<ConfigureSystem>(system, nullptr, *builder, this); }},
       web_tab{std::make_unique<ConfigureWeb>(this)} {
@@ -834,9 +829,23 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_,
 ConfigureDialog::~ConfigureDialog() = default;
 
 void ConfigureDialog::SelectProfiles() {
-    if (profile_page >= 0) {
-        settings_page->SetCategory(profile_page);
+    settings_page->SetCategory(system_category);
+    if (profile_cards) {
+        profile_cards->installEventFilter(this);
     }
+}
+
+bool ConfigureDialog::eventFilter(QObject* watched, QEvent* event) {
+    if (watched == profile_cards && event->type() == QEvent::Paint) {
+        profile_cards->removeEventFilter(this);
+        constexpr int RevealSettleMs = 250;
+        QTimer::singleShot(RevealSettleMs, Qt::PreciseTimer, this, [this] {
+            if (profile_cards->isVisible() && windowHandle() && windowHandle()->isExposed()) {
+                Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::ProfileShown);
+            }
+        });
+    }
+    return QDialog::eventFilter(watched, event);
 }
 
 void ConfigureDialog::ApplyConfiguration() {
@@ -1001,6 +1010,7 @@ void ConfigureDialog::BuildSettings() {
     });
     settings_page->SetBuilder(controls,
                               [this, controls, shortcuts] { BuildControls(controls, shortcuts); });
+    system_category = system_page;
     settings_page->SetBuilder(system_page, [this, system_page] { BuildSystem(system_page); });
     settings_page->SetBuilder(multiplayer, [this, multiplayer] {
         auto* connection = settings_page->AddSection(multiplayer, tr("Connection"));
@@ -1575,13 +1585,13 @@ void ConfigureDialog::BuildSystem(int system_page) {
                   QStringLiteral("globe"), Tints::Green());
     const int profiles = settings_page->AddSubPage(
         system_page, tr("Profiles"), tr("Local console users; games start as the current one"));
-    profile_page = profiles;
     settings_page->SetBuilder(profiles, [this, profiles] { BuildProfiles(profiles); });
     auto* manage = SettingsPage::Manage(tr("Manage"));
     connect(manage, &QAbstractButton::clicked, settings_page,
             [this, profiles] { settings_page->SetCategory(profiles); });
     auto* cards_section = settings_page->AddSection(system_page, tr("Profiles"), false, manage);
     auto* cards = new FlowRow;
+    profile_cards = cards;
     cards_section->addWidget(cards);
     const auto rebuild = [this, cards] {
         cards->Clear();
@@ -1590,7 +1600,8 @@ void ConfigureDialog::BuildSystem(int system_page) {
         for (int row = 0; row < model->rowCount(); ++row) {
             const QStandardItem* user = model->item(row);
             const QString name = user->text().section(QChar::fromLatin1('\n'), 0, 0);
-            auto* card = new ProfileCard(name, user->icon().pixmap(64, 64), row == current,
+            auto* card = new ProfileCard(name, user->data(Qt::DecorationRole).value<QPixmap>(),
+                                         row == current,
                                          Color::FriendAvatar(row + 3));
             card->menu = [this, card, row](const QPoint& at) {
                 auto* menu = new QMenu(card);
@@ -1689,7 +1700,8 @@ void ConfigureDialog::RebuildProfiles() {
                 [menu, more] { menu->popup(more->mapToGlobal(QPoint(0, more->height()))); });
         layout->addWidget(more);
         SettingsPage::AddRow(profile_rows, lines.value(0), lines.value(1), QStringLiteral("user"),
-                             Tints::Lavender(), control, {}, user->icon().pixmap(64, 64));
+                             Tints::Lavender(), control, {},
+                             user->data(Qt::DecorationRole).value<QPixmap>());
     }
     add_profile->setEnabled(profile_tab->CanAddUser());
 }
@@ -2164,7 +2176,6 @@ void ConfigureDialog::BuildGraphics(int graphics) {
             line_layout->setSpacing(14);
             line_layout->addWidget(SettingsPage::Text(tr("RCAS sharpness"), 12, 500, true));
             auto* slider = SettingsPage::BindSetting(sharpness);
-            slider->setFixedWidth(240);
             line_layout->addWidget(slider);
             line_layout->addStretch();
             new VisibilityFollower(sharpness, line);

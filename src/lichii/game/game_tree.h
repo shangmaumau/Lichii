@@ -22,6 +22,7 @@ public:
     explicit GameTree(QWidget* parent = nullptr);
 
     void SetModel(GameListModel* model);
+    void UpdateIconSize();
     QModelIndex ControllerRow(bool forward, bool from_edge = false);
     bool HandleControllerFolder(Qt::Key key, bool repeated);
     QRect CoverRect(const QModelIndex& index) const;

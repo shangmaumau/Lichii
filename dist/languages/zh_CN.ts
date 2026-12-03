@@ -13702,7 +13702,7 @@ Debug Message: </source>
     <message>
         <location filename="../../src/lichii/main.ui" line="620"></location>
         <source>&amp;Tree View</source>
-        <translation>树景视图 (&amp;T)</translation>
+        <translation>树景视图</translation>
     </message>
     <message>
         <location filename="../../src/lichii/main.ui" line="628"></location>

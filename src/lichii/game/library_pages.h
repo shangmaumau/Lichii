@@ -11,7 +11,7 @@ class Launcher;
 
 class GameLibraryPages final : public QStackedWidget {
 public:
-    GameLibraryPages(QWidget& library, QWidget& placeholder, QWidget* parent = nullptr);
+    explicit GameLibraryPages(QWidget& library, QWidget* parent = nullptr);
     void AddSpotlight(Spotlight::Launcher& page);
     void UseSpotlight(bool enabled);
     void SetLibraryAvailable(bool available);
@@ -20,5 +20,6 @@ public:
 private:
     QWidget* local_page;
     Spotlight::Launcher* spotlight_page = nullptr;
-    QStackedWidget* content;
+    QWidget& library;
+    bool library_available = false;
 };

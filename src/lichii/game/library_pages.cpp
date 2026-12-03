@@ -6,21 +6,19 @@
 #include "lichii/game/library_pages.h"
 #include "lichii/spotlight/launcher.h"
 
-GameLibraryPages::GameLibraryPages(QWidget& library, QWidget& placeholder, QWidget* parent)
-    : QStackedWidget(parent), local_page(new QWidget(this)), content(new QStackedWidget(local_page)) {
+GameLibraryPages::GameLibraryPages(QWidget& library_, QWidget* parent)
+    : QStackedWidget(parent), local_page(new QWidget(this)), library(library_) {
     auto* layout = new QVBoxLayout(local_page);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(0);
-    layout->addWidget(content);
-    content->addWidget(&placeholder);
-    content->addWidget(&library);
+    layout->addWidget(&library);
     addWidget(local_page);
 }
 
 void GameLibraryPages::AddSpotlight(Spotlight::Launcher& page) {
     spotlight_page = &page;
     addWidget(spotlight_page);
-    spotlight_page->SetLibraryAvailable(content->currentIndex() == 1);
+    spotlight_page->SetLibraryAvailable(library_available);
 }
 
 void GameLibraryPages::UseSpotlight(bool enabled) {
@@ -28,18 +26,18 @@ void GameLibraryPages::UseSpotlight(bool enabled) {
         return;
     }
     if (enabled) {
-        spotlight_page->MountLibrary(*content);
+        spotlight_page->MountLibrary(library);
         setCurrentWidget(spotlight_page);
     } else {
-        local_page->layout()->addWidget(content);
+        local_page->layout()->addWidget(&library);
         setCurrentWidget(local_page);
     }
-    content->show();
+    library.show();
     spotlight_page->SetActive(enabled);
 }
 
 void GameLibraryPages::SetLibraryAvailable(bool available) {
-    content->setCurrentIndex(available ? 1 : 0);
+    library_available = available;
     if (spotlight_page) {
         spotlight_page->SetLibraryAvailable(available);
     }

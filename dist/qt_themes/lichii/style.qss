@@ -1080,13 +1080,11 @@ QWidget#spotlightLibraryHeader,
 QWidget#spotlightGameList,
 QWidget#spotlightGameListPlaceholder,
 QListView#spotlightGrid,
-QListView#spotlightCarousel,
 QTreeView#spotlightTree {
     background-color: transparent;
 }
 
 QListView#spotlightGrid,
-QListView#spotlightCarousel,
 QTreeView#spotlightTree {
     border: 0;
     border-radius: 0;

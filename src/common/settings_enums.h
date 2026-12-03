@@ -171,7 +171,25 @@ ENUM(TemperatureUnits, Celsius, Fahrenheit)
 ENUM(ExtendedDynamicState, Disabled, EDS1, EDS2, EDS3);
 ENUM(MeshShaderMode, Automatic, Native, Compute);
 ENUM(GpuLogLevel, Off, Errors, Standard, Verbose, All)
-ENUM(GameListMode, TreeView, GridView, CarouselView, HomeView, ShowcaseView, SpotlightView);
+// Keep the stored values of the remaining views after removing modes 1 and 2.
+enum class GameListMode : u32 { TreeView = 0, HomeView = 3, ShowcaseView = 4, SpotlightView = 5 };
+template <>
+inline std::vector<std::pair<std::string_view, GameListMode>>
+EnumMetadata<GameListMode>::Canonicalizations() {
+    return {PAIR(GameListMode, TreeView, HomeView, ShowcaseView, SpotlightView)};
+}
+template <>
+inline u32 EnumMetadata<GameListMode>::Index() {
+    return __COUNTER__;
+}
+template <>
+inline GameListMode EnumMetadata<GameListMode>::GetFirst() {
+    return GameListMode::TreeView;
+}
+template <>
+inline GameListMode EnumMetadata<GameListMode>::GetLast() {
+    return GameListMode::SpotlightView;
+}
 ENUM(SpeedMode, Standard, Turbo, Slow);
 ENUM(FrameGenType, Lsfg, OpticalFlow, NvidiaDlssG, FlyHigh);
 

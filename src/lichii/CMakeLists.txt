@@ -199,7 +199,6 @@ add_executable(lichii
     game/library_artwork.cpp game/library_artwork.h
 
     game/game_tree.h game/game_tree.cpp
-    game/game_card.h game/game_card.cpp
     game/search_field.h game/search_field.cpp
 
     hotkeys.cpp
@@ -332,7 +331,6 @@ add_executable(lichii
     render/performance_overlay.h render/performance_overlay.cpp
     updater/update_dialog.h updater/update_dialog.cpp updater/update_dialog.ui
     game/common.h
-    game/carousel.h game/carousel.cpp
 )
 
 set_target_properties(lichii PROPERTIES OUTPUT_NAME "lichii")

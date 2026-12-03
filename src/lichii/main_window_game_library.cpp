@@ -147,8 +147,7 @@ private:
 void MainWindow::InitializeGameLibrary() {
     game_list = new GameList(QtCommon::vfs, QtCommon::provider.get(), *play_time_manager,
                              *QtCommon::system, this);
-    game_list_placeholder = new GameListPlaceholder(this);
-    library_pages = new GameLibraryPages(*game_list, *game_list_placeholder, this);
+    library_pages = new GameLibraryPages(*game_list, this);
     ui->horizontalLayout->addWidget(library_pages);
     connect(game_list, &GameList::ProfileRequested, this, [this] { OpenConfiguration(true); });
     connect(game_list, &GameList::ResumeGameRequested, this, &MainWindow::ResumeSuspendedGame);
@@ -165,11 +164,11 @@ void MainWindow::InitializeSpotlightPage() {
     layouts->addAction(grid);
     layouts->addAction(list);
     connect(grid, &QAction::triggered, this, [this] {
-        game_list->SetSpotlightLayout(Settings::GameListMode::GridView);
+        game_list->SetSpotlightTreeLayout(false);
         CheckIconSize();
     });
     connect(list, &QAction::triggered, this, [this] {
-        game_list->SetSpotlightLayout(Settings::GameListMode::TreeView);
+        game_list->SetSpotlightTreeLayout(true);
         CheckIconSize();
     });
     if constexpr (Spotlight::HiddenMenuBar) {
@@ -215,11 +214,9 @@ void MainWindow::InitializeControllerUiNavigation() {
     controller_ui_navigation =
         new ControllerUiNavigation(
             *QtCommon::system, this, [this]() -> QWidget* {
-                if (game_list->isVisible() && game_list->isEnabled()) {
-                    return game_list->NavigationTarget();
-                }
-                return game_list_placeholder->isVisible() ? game_list_placeholder->focusProxy()
-                                                          : nullptr;
+                return game_list->isVisible() && game_list->isEnabled()
+                           ? game_list->NavigationTarget()
+                           : nullptr;
             },
             [this] { return game_list->ReturnFromCollection(); },
             [this] { return game_list->OpenSelectedGameMenu(); },
@@ -245,27 +242,22 @@ void MainWindow::ConnectGameLibraryViewActions() {
     auto* spotlight = new QAction(tr("New Design"), mode_menu);
     auto* switch_exp = new QAction(QStringLiteral("Switch Exp"), mode_menu);
     auto* ps_exp = new QAction(QStringLiteral("PS Exp"), mode_menu);
-    mode_menu->insertActions(ui->action_Grid_View, {switch_exp, ps_exp, spotlight});
-    mode_menu->insertSeparator(ui->action_Grid_View);
+    mode_menu->addActions({switch_exp, ps_exp, spotlight});
 
     game_list_mode_actions = new QActionGroup(mode_menu);
-    const std::array<std::pair<QAction*, GameListMode>, 6> modes{{
+    const std::array<std::pair<QAction*, GameListMode>, 4> modes{{
         {ui->action_Tree_View, GameListMode::TreeView},
         {switch_exp, GameListMode::HomeView},
         {ps_exp, GameListMode::ShowcaseView},
         {spotlight, GameListMode::SpotlightView},
-        {ui->action_Grid_View, GameListMode::GridView},
-        {ui->action_Carousel_View, GameListMode::CarouselView},
     }};
     for (const auto& [action, mode] : modes) {
         action->setCheckable(true);
         action->setData(static_cast<int>(mode));
         game_list_mode_actions->addAction(action);
     }
-    for (auto* action : {ui->action_Tree_View, ui->action_Grid_View, ui->action_Carousel_View}) {
-        addAction(action);
-        render_window->addAction(action);
-    }
+    addAction(ui->action_Tree_View);
+    render_window->addAction(ui->action_Tree_View);
     connect(game_list_mode_actions, &QActionGroup::triggered, this, [this](QAction* action) {
         SetGameListMode(static_cast<GameListMode>(action->data().toInt()));
     });

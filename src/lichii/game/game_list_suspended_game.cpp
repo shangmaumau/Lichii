@@ -11,10 +11,10 @@
 #include <QListView>
 #include <QPushButton>
 
-#include "lichii/game/game_card.h"
 #include "lichii/game/game_home.h"
 #include "lichii/game/game_list.h"
 #include "lichii/game/game_tree.h"
+#include "lichii/game/spotlight_card.h"
 #include "qt_common/game_list/game_list_p.h"
 
 namespace {
@@ -77,12 +77,13 @@ QPair<QRect, QPixmap> GameList::TransitionArtworkForGame(const QString& filename
         QRect item = cell;
         if (m_isTreeMode) {
             cover = tree_view->CoverRect(index);
-        } else if (const auto* card = qobject_cast<const GameCard*>(
-                       m_currentView->itemDelegateForIndex(index))) {
-            QStyleOptionViewItem option;
-            option.rect = cell;
-            cover = card->CoverRect(option, index);
-            item = card->getCardRect(option, index);
+        } else {
+            const auto* card =
+                static_cast<const SpotlightCard*>(m_currentView->itemDelegateForIndex(index));
+            item = card->CardRect(cell);
+            if (index.data(GameListItemPath::HasIconRole).toBool()) {
+                cover = item.adjusted(4, 4, -4, -4);
+            }
         }
         auto artwork = index.data(Qt::DecorationRole).value<QPixmap>();
         const bool use_cover = !cover.isEmpty() && !artwork.isNull();

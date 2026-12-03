@@ -26,6 +26,7 @@
 #include "lichii/spotlight/nextendo_live.h"
 #include "lichii/spotlight/theme.h"
 #include "lichii/spotlight/top_bar.h"
+#include "lichii/spotlight/widgets.h"
 
 namespace Spotlight {
 namespace {
@@ -117,7 +118,7 @@ Launcher::Launcher(GameList* games_, const PlayTime::PlayTimeManager& playtime_,
                                      .toString(QKeySequence::NativeText)
                                      .replace(QLatin1Char('+'), QLatin1Char(' ')));
     });
-    auto* top = new TopBar(search, add, actions.settings, more, this);
+    top = new TopBar(search, add, actions.settings, more, this);
     top_bar = top;
     auto* column = new QVBoxLayout(this);
     column->setContentsMargins(0, 0, 0, 0);
@@ -133,6 +134,9 @@ Launcher::Launcher(GameList* games_, const PlayTime::PlayTimeManager& playtime_,
     column->addWidget(new NextendoBar(games, this));
 
     connect(top, &TopBar::PlatformChanged, games, &GameList::SetPlatform);
+    connect(games, &GameList::SpotlightPlatformFocusRequested, this, [this] {
+        top->PlatformSelector().setFocus(Qt::BacktabFocusReason);
+    });
     connect(hero, &Hero::PlayRequested, games, &GameList::PlaySelected);
     connect(hero, &Hero::MenuRequested, games, &GameList::ShowSelectedGameMenu);
     connect(hero, &Hero::AddDirectoryRequested, games, &GameList::AddDirectory);
@@ -184,12 +188,27 @@ bool Launcher::IsEditingSearch(const QWidget* widget) const {
 }
 
 bool Launcher::HandleControllerNavigation(const QWidget& focus, Qt::Key key, bool repeated) {
-    if (!spotlight_active || &focus != search || key != Qt::Key_Down || repeated ||
-        !games->isVisible() || !games->NavigationTarget()->isEnabled()) {
+    if (!spotlight_active || !isVisible()) {
         return false;
     }
-    games->RestoreFocus();
-    return true;
+    auto& platforms = top->PlatformSelector();
+    const bool forward = key == Qt::Key_Tab || (&focus == &platforms && key == Qt::Key_Right);
+    const bool backward = key == Qt::Key_Backtab || (&focus == &platforms && key == Qt::Key_Left);
+    if (forward || backward) {
+        platforms.Step(forward ? 1 : -1);
+        return true;
+    }
+    if (&focus == search && key == Qt::Key_Up && !repeated) {
+        platforms.setFocus(Qt::BacktabFocusReason);
+        return true;
+    }
+    if ((&focus == search || &focus == &platforms) && key == Qt::Key_Down) {
+        if (!repeated && games->isVisible() && games->NavigationTarget()->isEnabled()) {
+            games->RestoreFocus();
+        }
+        return true;
+    }
+    return false;
 }
 
 void Launcher::UpdateSelection(const QModelIndex& game, int count) {

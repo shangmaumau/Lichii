@@ -97,7 +97,7 @@ struct AdvancedSection {
     QString hint;
     int column = 0;
     QStringList items;
-    /// The chip that scrolls to this section; sections sharing a chip label share one chip.
+    /// Sections with the same chip label move to the top together when selected.
     QString chip;
 };
 

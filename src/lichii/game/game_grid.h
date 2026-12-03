@@ -14,9 +14,7 @@ class GameGrid : public QListView {
     Q_OBJECT
 
 public:
-    enum class Mode { Grid, Carousel };
-
-    explicit GameGrid(QWidget* parent = nullptr, Mode mode = Mode::Grid);
+    explicit GameGrid(QWidget* parent = nullptr);
 
     /// How far the viewport reaches up under the library header, so the selection glow of the
     /// first row is not cut off.
@@ -26,7 +24,6 @@ public:
     int ApplyFilter(const QString& text, GameListModel* model,
                     Lichii::LibraryPlatform platform = Lichii::LibraryPlatform::All);
     QModelIndex ControllerRow(bool forward);
-    void SetHeaderOverlap(bool enabled);
     void UpdateIconSize();
     /// Keeps a row under small tiles for the library folder badge. Call UpdateIconSize after.
     void SetFolderRow(bool shown);
@@ -55,6 +52,4 @@ private:
     SpotlightCard* m_gameCard = nullptr;
     QPersistentModelIndex pending_play;
     QPersistentModelIndex hovered;
-    Mode mode;
-    bool header_overlap = false;
 };

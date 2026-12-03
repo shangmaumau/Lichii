@@ -241,6 +241,19 @@ KeyboardOverlay* KeyboardController::OverlayFor(QWidget* window) {
         }
     });
     connect(panel, &KeyboardPanel::Cancelled, this, &KeyboardController::Cancel);
+    connect(panel, &KeyboardPanel::CursorMoveRequested, this, [this, panel](Qt::Key key) {
+        const auto target = editor;
+        if (!target || !FlushComposition() || target != editor) {
+            return;
+        }
+        const int previous = CursorPosition(target);
+        const auto anchor = target->inputMethodQuery(Qt::ImAnchorPosition);
+        SendEditorKey(key);
+        if (target && target == editor) {
+            panel->ReportCursorMove(CursorPosition(target) != previous ||
+                                    target->inputMethodQuery(Qt::ImAnchorPosition) != anchor);
+        }
+    });
     connect(panel, &KeyboardPanel::InputModeRequested, this, &KeyboardController::SwitchInputMode);
     connect(panel, &KeyboardPanel::LayoutRequested, this, &KeyboardController::SwitchLayout);
     connect(panel, &KeyboardPanel::CandidateChosen, this, [this](int index) {

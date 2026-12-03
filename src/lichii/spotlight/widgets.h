@@ -105,6 +105,7 @@ public:
     int CurrentIndex() const { return current; }
     /// -1 selects no option.
     void SetCurrentIndex(int index);
+    bool Step(int direction);
     /// Selects no option, for a state none of the options describes.
     void ClearSelection();
     void SetOptions(QStringList options);

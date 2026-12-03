@@ -11,6 +11,7 @@
 #include <QPropertyAnimation>
 
 #include "lichii/spotlight/theme.h"
+#include "lichii/util/interaction_feedback.h"
 
 namespace Spotlight {
 
@@ -290,6 +291,8 @@ void PillButton::leaveEvent(QEvent*) {
 SegmentedControl::SegmentedControl(QStringList options_, Kind kind_, int height_, QWidget* parent)
     : QWidget(parent), kind(kind_), height(height_) {
     setFocusPolicy(Qt::TabFocus);
+    setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
+    setProperty("controllerHorizontalDirection", true);
     setMouseTracking(true);
     setCursor(Qt::PointingHandCursor);
     setFixedHeight(height);
@@ -330,6 +333,17 @@ void SegmentedControl::ClearSelection() {
     update();
 }
 
+bool SegmentedControl::Step(int direction) {
+    for (int i = current + direction; i >= 0 && i < options.size(); i += direction) {
+        if (enabled[i]) {
+            SetCurrentIndex(i);
+            Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::Tab);
+            return true;
+        }
+    }
+    return false;
+}
+
 void SegmentedControl::SetOptionEnabled(int index, bool on) {
     if (index >= 0 && index < enabled.size()) {
         enabled[index] = on;
@@ -353,12 +367,14 @@ QSize SegmentedControl::sizeHint() const {
 QRect SegmentedControl::SegmentRect(int index) const {
     const int inset = height >= 40 ? 4 : 3;
     const int padding = height >= 40 ? 16 : 14;
+    const qreal scale = qMin(1.0, qreal(width()) / sizeHint().width());
     int x = inset;
     for (int i = 0; i < options.size(); ++i) {
         const int w =
             QFontMetrics(Font(font().pixelSize(), 600)).horizontalAdvance(options[i]) + padding * 2;
         if (i == index) {
-            return {x, inset, w, height - inset * 2};
+            const int left = qRound(x * scale);
+            return {left, inset, qRound((x + w) * scale) - left, height - inset * 2};
         }
         x += w + 2;
     }
@@ -382,7 +398,7 @@ int SegmentedControl::SegmentAt(const QPoint& point) const {
 void SegmentedControl::paintEvent(QPaintEvent*) {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
-    const QRect frame(0, 0, sizeHint().width(), height);
+    const QRect frame(0, 0, qMin(width(), sizeHint().width()), height);
     if (height >= 40) {
         FillRounded(painter, frame, height / 2.0,
                     kind == Kind::Light ? Color::Control() : Color::Fill(),
@@ -414,14 +430,21 @@ void SegmentedControl::paintEvent(QPaintEvent*) {
         }
         painter.setPen(ink);
         painter.setFont(Font(font().pixelSize(), selected ? 600 : 500));
-        painter.drawText(segment, Qt::AlignCenter, options[i]);
+        painter.drawText(segment, Qt::AlignCenter,
+                         painter.fontMetrics().elidedText(options[i], Qt::ElideRight,
+                                                          qMax(0, segment.width() - 8)));
     }
 }
 
 void SegmentedControl::mousePressEvent(QMouseEvent* event) {
+    if (event->button() != Qt::LeftButton) {
+        event->ignore();
+        return;
+    }
     const int index = SegmentAt(event->position().toPoint());
-    if (index >= 0 && enabled[index]) {
+    if (index >= 0 && index != current && enabled[index]) {
         SetCurrentIndex(index);
+        Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::Tab);
     }
 }
 
@@ -444,22 +467,24 @@ void SegmentedControl::keyPressEvent(QKeyEvent* event) {
         QWidget::keyPressEvent(event);
         return;
     }
-    for (int i = current + step; i >= 0 && i < options.size(); i += step) {
-        if (enabled[i]) {
-            SetCurrentIndex(i);
-            break;
-        }
-    }
+    Step(step);
 }
 
 ToggleSwitch::ToggleSwitch(QWidget* parent) : QAbstractButton(parent) {
     setCheckable(true);
+    setProperty(Lichii::UiFeedback::PointerFeedbackManagedProperty, true);
     setCursor(Qt::PointingHandCursor);
     setFocusPolicy(Qt::TabFocus);
     setFixedSize(sizeHint());
     knob.setDuration(Motion::Slide);
     knob.setEasingCurve(QEasingCurve::OutCubic);
     connect(&knob, &QVariantAnimation::valueChanged, this, qOverload<>(&QWidget::update));
+    connect(this, &QAbstractButton::clicked, this, [this](bool checked) {
+        if (!property("spotlightBound").toBool()) {
+            using Lichii::UiFeedback::Cue;
+            Lichii::UiFeedback::Play(checked ? Cue::ToggleOn : Cue::ToggleOff);
+        }
+    });
 }
 
 void ToggleSwitch::nextCheckState() {

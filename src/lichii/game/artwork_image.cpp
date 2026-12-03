@@ -64,7 +64,9 @@ QImage RoundedIcon(const QImage& source, QSize pixels, qreal radius, qreal ratio
         QPainter canvas(&rounded);
         canvas.setRenderHint(QPainter::Antialiasing);
         canvas.setPen(Qt::NoPen);
-        canvas.setBrush(source.scaled(pixels, Qt::IgnoreAspectRatio, Qt::SmoothTransformation));
+        auto texture = source.scaled(pixels, Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+        texture.setDevicePixelRatio(1.0);
+        canvas.setBrush(texture);
         canvas.drawRoundedRect(QRectF(rounded.rect()), radius * ratio, radius * ratio);
     }
     rounded.setDevicePixelRatio(ratio);

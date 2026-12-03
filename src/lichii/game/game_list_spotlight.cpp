@@ -19,8 +19,8 @@ void GameList::SetSpotlightSearch(QLineEdit* editor) {
     });
 }
 
-void GameList::SetSpotlightLayout(Settings::GameListMode mode) {
-    spotlight_layout = mode;
+void GameList::SetSpotlightTreeLayout(bool enabled) {
+    spotlight_tree_layout = enabled;
     if (spotlight_active) {
         ResetViewMode();
         RestoreFocus();

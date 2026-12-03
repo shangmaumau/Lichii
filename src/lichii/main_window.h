@@ -91,7 +91,6 @@ class ConfigurePostProcessing;
 #endif
 enum class GameListOpenTarget;
 enum class DumpRomFSTarget;
-class GameListPlaceholder;
 
 class QtAmiiboSettingsDialog;
 class QtControllerSelectorDialog;
@@ -661,7 +660,6 @@ private:
     ConfigurePostProcessing* post_processing_dialog = nullptr;
 #endif
 
-    GameListPlaceholder* game_list_placeholder = nullptr;
 
     std::vector<VkDeviceInfo::Record> vk_device_records;
 

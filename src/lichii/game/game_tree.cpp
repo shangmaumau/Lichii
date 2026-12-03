@@ -30,6 +30,11 @@
 
 namespace {
 
+int GameRowPadding(const QStyleOptionViewItem& item) {
+    const int dpi = item.widget ? item.widget->logicalDpiY() : 96;
+    return 2 * qRound(12.0 * dpi / 72.0);
+}
+
 bool IsFolder(const QModelIndex& index) {
     if (!index.isValid()) {
         return false;
@@ -62,6 +67,9 @@ public:
         item.text.clear();
 
         const auto decoration_picture = index.data(Qt::DecorationRole).value<QPixmap>();
+        if (type == GameListItemType::Game) {
+            item.decorationSize = option.decorationSize;
+        }
         const auto decoration_size = PrepareDecoration(item, decoration_picture, type);
 
         const QWidget* widget = item.widget;
@@ -73,8 +81,7 @@ public:
             painter->drawPixmap(target, decoration_picture);
         }
 
-        const int text_left =
-            style->subElementRect(QStyle::SE_ItemViewItemText, &item, widget).left() + 4;
+        const int text_left = target.isEmpty() ? item.rect.left() + 4 : target.right() + 9;
         int badge_width = 0;
         if (index.data(GameListItemPath::SuspendedRole).toBool()) {
             const auto badge_area = item.rect.adjusted((text_left - item.rect.left() + item.rect.width()) / 2,
@@ -161,9 +168,9 @@ public:
         QSize size = QStyledItemDelegate::sizeHint(option, index);
         const auto type = index.data(GameListItem::TypeRole).value<GameListItemType>();
         if (type == GameListItemType::Game) {
-            const int icon = static_cast<int>(UISettings::values.game_icon_size.GetValue());
-            const int text_height = QFontMetrics(option.font).lineSpacing() * 3 + 12;
-            size.setHeight(std::max({size.height(), icon + 18, text_height}));
+            const int text_height = QFontMetrics(option.font).lineSpacing() * 2;
+            size.setHeight(std::max(option.decorationSize.height(), text_height) +
+                           GameRowPadding(option));
         } else if (IsLichiiTheme()) {
             size.setHeight(std::max(size.height(), 42));
         }
@@ -179,6 +186,7 @@ public:
         initStyleOption(&item, index);
         item.text.clear();
         const auto picture = index.data(Qt::DecorationRole).value<QPixmap>();
+        item.decorationSize = option.decorationSize;
         const auto decoration_size = PrepareDecoration(item, picture, type);
         const QStyle* style = item.widget != nullptr ? item.widget->style() : QApplication::style();
         return DecorationRect(item, decoration_size, *style);
@@ -192,13 +200,14 @@ private:
         }
         QSize size;
         if (type == GameListItemType::Game) {
-            const int icon_size = static_cast<int>(UISettings::values.game_icon_size.GetValue());
-            const int side = std::min({icon_size, item.rect.height() - 2, item.rect.width() - 8});
+            const int side = std::min({item.decorationSize.width(),
+                                       item.rect.height() - GameRowPadding(item),
+                                       item.rect.width() - 8});
             size = QSize(side, side);
         } else {
             const qreal dpr = picture.devicePixelRatio() > 0.0 ? picture.devicePixelRatio() : 1.0;
             size = QSize(qRound(picture.width() / dpr), qRound(picture.height() / dpr));
-            const int max_side = std::max(0, item.rect.height() - 2);
+            const int max_side = std::clamp(item.rect.height() - 2, 0, 20);
             if (max_side > 0 && (size.width() > max_side || size.height() > max_side)) {
                 size.scale(QSize(max_side, max_side), Qt::KeepAspectRatio);
             }
@@ -229,10 +238,38 @@ private:
     }
 };
 
+class AddOnsDelegate final : public QStyledItemDelegate {
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override {
+        auto size = QStyledItemDelegate::sizeHint(option, index);
+        size.setHeight(option.fontMetrics.height());
+        return size;
+    }
+
+    void paint(QPainter* painter, const QStyleOptionViewItem& option,
+               const QModelIndex& index) const override {
+        auto item = option;
+        initStyleOption(&item, index);
+        item.text.replace(QLatin1Char('\n'), QChar::LineSeparator);
+        const auto lines = item.text.split(QChar::LineSeparator);
+        const int visible_lines = std::max(
+            1, (item.rect.height() - 12) / item.fontMetrics.lineSpacing());
+        if (lines.size() > visible_lines) {
+            item.text = lines.first(visible_lines).join(QChar::LineSeparator);
+            item.text += QChar(0x2026);
+        }
+        const auto* style = item.widget ? item.widget->style() : QApplication::style();
+        style->drawControl(QStyle::CE_ItemViewItem, &item, painter, item.widget);
+    }
+};
+
 } // namespace
 
 GameTree::GameTree(QWidget* parent) : QTreeView{parent} {
     setItemDelegateForColumn(GameListModel::COLUMN_NAME, new LichiiNameDelegate(this));
+    setItemDelegateForColumn(GameListModel::COLUMN_ADD_ONS, new AddOnsDelegate(this));
     setObjectName(QStringLiteral("spotlightTree"));
     setIndentation(28);
     setSelectionMode(QHeaderView::SingleSelection);
@@ -259,10 +296,20 @@ void GameTree::SetModel(GameListModel* model) {
         connect(model, &QAbstractItemModel::modelReset, this, &GameTree::ClearArrowAnimations,
                 Qt::UniqueConnection);
     }
-    const int icon_size = static_cast<int>(UISettings::values.game_icon_size.GetValue());
-    setIconSize(QSize(icon_size, icon_size));
     LoadInterfaceLayout();
+    UpdateIconSize();
     UpdateColumnVisibility(model);
+}
+
+void GameTree::UpdateIconSize() {
+    const int side = static_cast<int>(UISettings::values.game_icon_size.GetValue());
+    setIconSize(QSize(side, side));
+    if (side > 0) {
+        const int width = side + 2 * indentation() + 100;
+        if (header()->sectionSize(GameListModel::COLUMN_NAME) < width) {
+            header()->resizeSection(GameListModel::COLUMN_NAME, width);
+        }
+    }
 }
 
 QModelIndex GameTree::ControllerRow(bool forward, bool from_edge) {
@@ -370,7 +417,8 @@ QRect GameTree::CoverRect(const QModelIndex& index) const {
 void GameTree::drawRow(QPainter* painter, const QStyleOptionViewItem& option,
                        const QModelIndex& index) const {
     const auto type = index.data(GameListItem::TypeRole).value<GameListItemType>();
-    const bool selected = option.state.testFlag(QStyle::State_Selected);
+    const bool selected = option.state.testFlag(QStyle::State_Selected) &&
+                          (type != GameListItemType::Game || iconSize().isEmpty());
     const bool hovered = option.state.testFlag(QStyle::State_MouseOver);
     if (selected || hovered || type != GameListItemType::Game) {
         const auto fill = selected ? Spotlight::Color::AccentSoft()
@@ -384,6 +432,10 @@ void GameTree::drawRow(QPainter* painter, const QStyleOptionViewItem& option,
         painter->restore();
     }
     QTreeView::drawRow(painter, option, index);
+    if (type == GameListItemType::Game) {
+        const auto row = option.rect.adjusted(10, 0, -10, 0);
+        painter->fillRect(row.left(), row.bottom(), row.width(), 1, Spotlight::Color::StrokeSubtle());
+    }
 }
 
 void GameTree::drawBranches(QPainter* painter, const QRect& rect,

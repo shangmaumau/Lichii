@@ -31,6 +31,7 @@
 #include "lichii/configuration/configure_dialog.h"
 #include "lichii/configuration/configure_per_game.h"
 #include "lichii/game/game_list.h"
+#include "lichii/game/game_tree.h"
 #include "lichii/util/controller_focus.h"
 #include "lichii/util/controller_navigation.h"
 #include "lichii/util/controller_ui_navigation.h"
@@ -65,8 +66,10 @@ void ObserveFeedbackControl(QWidget* widget) {
         return;
     }
     if (auto* check = qobject_cast<QCheckBox*>(widget)) {
-        QObject::connect(check, &QCheckBox::clicked, check, [](bool checked) {
-            Feedback::Play(checked ? Cue::ToggleOn : Cue::ToggleOff);
+        QObject::connect(check, &QCheckBox::clicked, check, [check](bool checked) {
+            if (!check->property("spotlightBound").toBool()) {
+                Feedback::Play(checked ? Cue::ToggleOn : Cue::ToggleOff);
+            }
         });
     } else if (auto* group = qobject_cast<QGroupBox*>(widget)) {
         QObject::connect(group, &QGroupBox::clicked, group, [](bool checked) {
@@ -82,8 +85,12 @@ void ObserveFeedbackControl(QWidget* widget) {
             }
         });
     } else if (auto* slider = qobject_cast<QSlider*>(widget)) {
-        QObject::connect(slider, &QSlider::actionTriggered, slider, [slider] {
-            if (slider->sliderPosition() != slider->value()) {
+        QObject::connect(slider, &QSlider::actionTriggered, slider,
+                         [slider, last_tick = QElapsedTimer{}]() mutable {
+            constexpr int TickIntervalMs = 95;
+            if (slider->sliderPosition() != slider->value() &&
+                (!last_tick.isValid() || last_tick.elapsed() >= TickIntervalMs)) {
+                last_tick.start();
                 Feedback::Play(Cue::SliderTick);
             }
         });
@@ -191,7 +198,16 @@ ControllerUiNavigation::ControllerUiNavigation(Core::System& system_, QMainWindo
             repeat.stop();
             return;
         }
-        const int interval = repeat_keyboard ? 70 : 75;
+        int interval = repeat_keyboard ? 70 : 75;
+        if (!repeat_keyboard && !popup) {
+            if (const auto* slider = qobject_cast<QSlider*>(QApplication::focusWidget());
+                slider && IsDirection(held_key) &&
+                ((held_key == Qt::Key_Left || held_key == Qt::Key_Right) ==
+                 (slider->orientation() == Qt::Horizontal))) {
+                const auto elapsed = held_duration.elapsed();
+                interval = elapsed >= 1200 ? 25 : elapsed >= 650 ? 45 : 75;
+            }
+        }
         if (repeat.interval() != interval) {
             repeat.setInterval(interval);
         }
@@ -272,6 +288,7 @@ void ControllerUiNavigation::SetHeldNavigation(Qt::Key direction, Qt::Key should
     repeat_target = target;
     repeat_keyboard = keyboard_open;
     if (window && key != Qt::Key_unknown) {
+        held_duration.start();
         repeat.start(repeat_keyboard ? 400 : 325);
     }
 }
@@ -515,6 +532,13 @@ void ControllerUiNavigation::UpdateFocusHalo() {
                view && (window != main_window || view->property("controllerHighlightItem").toBool())) {
         widget = view->viewport();
         area = view->visualRect(view->currentIndex()).adjusted(6, 3, -6, -3);
+        if (auto* tree = qobject_cast<GameTree*>(view)) {
+            const QRect cover = tree->CoverRect(tree->currentIndex());
+            if (!cover.isEmpty()) {
+                area = cover;
+                radius = std::max<qreal>(6, cover.width() * 0.055);
+            }
+        }
     } else if (widget && !qobject_cast<QAbstractItemView*>(widget) && Focus::IsControl(*widget)) {
         area = Focus::ControlRect(*widget);
         if (qobject_cast<QCheckBox*>(widget) || qobject_cast<QRadioButton*>(widget)) {
@@ -626,9 +650,16 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
             const auto current = selection();
             if (current.state.widget && current != previous) {
                 navigation_boundary.Reset();
-                feedback.Fallback(current.state.tab >= 0 && current.state.tab != previous.state.tab
-                                      ? Cue::Tab
-                                      : Feedback::FocusCue(*current.state.widget));
+                const bool adjusted_slider =
+                    current.state.widget == previous.state.widget &&
+                    qobject_cast<QSlider*>(current.state.widget.data()) &&
+                    current.state.value != previous.state.value;
+                if (!adjusted_slider) {
+                    feedback.Fallback(
+                        current.state.tab >= 0 && current.state.tab != previous.state.tab
+                            ? Cue::Tab
+                            : Feedback::FocusCue(*current.state.widget));
+                }
             } else if (!defer_boundary_feedback && (IsDirection(key) || shoulder) &&
                        current.state.widget && ActiveWindow() == window &&
                        (current.action || qobject_cast<QMenu*>(current.state.widget.data()) ||
@@ -660,6 +691,13 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
     }
     if (shoulder) {
         if (!popup && window == main_window) {
+            auto* focus = QApplication::focusWidget();
+            if (auto* launcher = main_window->findChild<Spotlight::Launcher*>();
+                launcher && launcher->HandleControllerNavigation(focus ? *focus : *window, key,
+                                                                    repeated)) {
+                activate_controller();
+                return;
+            }
             if (const auto* focus = QApplication::focusWidget(); focus && focus->window() == window) {
                 for (auto* parent = focus->parentWidget(); parent; parent = parent->parentWidget()) {
                     if (auto* library = qobject_cast<GameList*>(parent)) {
@@ -677,7 +715,6 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
                 if (auto* page = window->findChild<Spotlight::SettingsPage*>();
                     page && page->StepCategory(IsPreviousShoulder(key) ? -1 : 1)) {
                     activate_controller();
-                    Feedback::Play(Cue::Tab);
                     return;
                 }
             }

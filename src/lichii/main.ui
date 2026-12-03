@@ -110,8 +110,6 @@
       <string>&amp;Game List Mode</string>
      </property>
      <addaction name="action_Tree_View"/>
-     <addaction name="action_Grid_View"/>
-     <addaction name="action_Carousel_View"/>
     </widget>
     <widget class="QMenu" name="menuGame_Icon_Size">
      <property name="title">
@@ -620,14 +618,6 @@
     <string>&amp;Tree View</string>
    </property>
   </action>
-  <action name="action_Grid_View">
-   <property name="checkable">
-    <bool>true</bool>
-   </property>
-   <property name="text">
-    <string>&amp;Grid View</string>
-   </property>
-  </action>
   <action name="action_Show_Game_Name">
    <property name="checkable">
     <bool>true</bool>
@@ -647,14 +637,6 @@
   <action name="action_Post_Processing_Shaders">
    <property name="text">
     <string>Post-Processing &amp;Shaders...</string>
-   </property>
-  </action>
-  <action name="action_Carousel_View">
-   <property name="checkable">
-    <bool>true</bool>
-   </property>
-   <property name="text">
-    <string>&amp;Carousel View</string>
    </property>
   </action>
  </widget>

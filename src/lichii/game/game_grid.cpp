@@ -10,8 +10,7 @@
 #include "lichii/spotlight/nextendo_live.h"
 #include "qt_common/game_list/model.h"
 
-GameGrid::GameGrid(QWidget* parent, Mode mode_)
-    : QListView(parent), m_gameCard(new SpotlightCard(this)), mode(mode_) {
+GameGrid::GameGrid(QWidget* parent) : QListView(parent), m_gameCard(new SpotlightCard(this)) {
     setItemDelegate(m_gameCard);
     setViewMode(QListView::IconMode);
     setMovement(QListView::Static);
@@ -21,16 +20,13 @@ GameGrid::GameGrid(QWidget* parent, Mode mode_)
     setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
-    if (mode == Mode::Grid) {
-        setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    }
+    setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     setEditTriggers(QAbstractItemView::NoEditTriggers);
     setContextMenuPolicy(Qt::CustomContextMenu);
     setFlow(QListView::LeftToRight);
-    setWrapping(mode == Mode::Grid);
+    setWrapping(true);
     setViewportMargins(0, 0, 32, 0);
-    setObjectName(mode == Mode::Grid ? QStringLiteral("spotlightGrid")
-                                     : QStringLiteral("spotlightCarousel"));
+    setObjectName(QStringLiteral("spotlightGrid"));
     UpdateIconSize();
     connect(&Spotlight::NextendoLive::Instance(), &Spotlight::NextendoLive::Changed, viewport(),
             qOverload<>(&QWidget::update));
@@ -73,13 +69,8 @@ QModelIndex GameGrid::ControllerRow(bool forward) {
     return moveCursor(forward ? MoveDown : MoveUp, Qt::NoModifier);
 }
 
-void GameGrid::SetHeaderOverlap(bool enabled) {
-    header_overlap = enabled;
-    ClipUnderHeader();
-}
-
 void GameGrid::UpdateIconSize() {
-    const QSize cell = m_gameCard->UpdateSize(viewport()->size(), mode == Mode::Carousel);
+    const QSize cell = m_gameCard->UpdateSize(viewport()->size());
     if (gridSize() != cell) {
         setGridSize(cell);
     }
@@ -177,10 +168,7 @@ void GameGrid::scrollContentsBy(int dx, int dy) {
 // Once scrolled, tiles stop at the header's bottom edge instead of sliding under its text; at the
 // top the first row's glow still reaches up under the header.
 void GameGrid::ClipUnderHeader() {
-    if (mode != Mode::Grid) {
-        return;
-    }
-    const int top = header_overlap ? std::min(verticalOffset(), HeaderOverlap) : 0;
+    const int top = std::min(verticalOffset(), HeaderOverlap);
     viewport()->setMask(QRegion(0, top, viewport()->width(), viewport()->height() - top));
 }
 

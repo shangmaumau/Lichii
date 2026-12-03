@@ -386,6 +386,22 @@ void QtConfig::ReadUIGamelistValues() {
 
     ReadCategory(Settings::Category::UiGameList);
 
+    auto& library_mode = UISettings::values.game_list_mode;
+    const auto saved_mode = static_cast<u32>(library_mode.GetValue());
+    if (saved_mode == 1 || saved_mode == 2) {
+        library_mode.SetValue(library_mode.GetDefault());
+    }
+
+    auto& tree_cover_size = UISettings::values.game_icon_size;
+    if (ReadStringSetting(tree_cover_size.GetLabel()).empty() &&
+        !ReadBooleanSetting("game_icon_size\\default", true)) {
+        // Upgrade the old Large preset while keeping other explicit sizes, including None.
+        const auto previous =
+            ReadUnsignedIntegerSetting("game_icon_size", tree_cover_size.GetDefault());
+        tree_cover_size.SetValue(previous == 128 ? tree_cover_size.GetDefault()
+                                                 : static_cast<u32>(std::min<u64>(previous, 512)));
+    }
+
     const int favorites_size = BeginArray("favorites");
     for (int i = 0; i < favorites_size; i++) {
         SetArrayIndex(i);

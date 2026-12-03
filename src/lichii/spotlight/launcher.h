@@ -26,6 +26,7 @@ namespace Spotlight {
 
 class Hero;
 class LibraryHeader;
+class TopBar;
 
 struct LauncherActions {
     QAction* load_file;
@@ -81,6 +82,7 @@ private:
     LibraryHeader* library;
     QVBoxLayout* library_body = nullptr;
     SpotlightSearchField* search = nullptr;
+    TopBar* top = nullptr;
     QWidget* top_bar = nullptr;
     bool spotlight_active = false;
     bool library_available = false;

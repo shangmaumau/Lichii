@@ -102,6 +102,7 @@ public:
            QWidget* parent = nullptr);
 
     QSize minimumSizeHint() const override;
+    SegmentedControl& PlatformSelector() const { return *platforms; }
 
 signals:
     void PlatformChanged(Lichii::LibraryPlatform platform);

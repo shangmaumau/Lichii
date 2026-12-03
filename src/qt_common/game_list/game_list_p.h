@@ -113,11 +113,6 @@ static QPixmap RoundedIcon(const QPixmap& picture) {
 static QPixmap ThemeIcon(const char* name) {
     if (IsLichiiTheme()) {
         const std::string_view icon{name};
-        if (icon == "folder") {
-            QPixmap pixmap(QStringLiteral(":/lichii/icons/tree_folder@2x.png"));
-            pixmap.setDevicePixelRatio(2.0);
-            return pixmap;
-        }
         const char* lichii_name = icon == "sd_card"    ? "sd"
                                   : icon == "chip"     ? "cpu"
                                   : icon == "list-add" ? "plus"
@@ -276,8 +271,6 @@ public:
 
                 return QStringLiteral("%1\n    %2").arg(row1, row2);
             }
-            case Settings::GameListMode::GridView:
-            case Settings::GameListMode::CarouselView:
             case Settings::GameListMode::HomeView:
             case Settings::GameListMode::ShowcaseView:
             case Settings::GameListMode::SpotlightView:

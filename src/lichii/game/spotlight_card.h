@@ -36,7 +36,7 @@ public:
     /// artwork keep a row for it.
     void SetFolderRow(bool shown);
     QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override;
-    QSize UpdateSize(QSize available, bool carousel);
+    QSize UpdateSize(QSize available);
 
 private:
     /// The smallest artwork that shows the folder badge on itself.

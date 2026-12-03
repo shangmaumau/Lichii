@@ -51,7 +51,6 @@
 #include "qt_common/game_list/model.h"
 #include "qt_common/qt_common.h"
 #include "qt_common/util/game.h"
-#include "lichii/game/carousel.h"
 #include "lichii/game/game_grid.h"
 #include "lichii/game/game_home.h"
 #include "lichii/game/game_list.h"
@@ -170,9 +169,7 @@ GameList::GameList(FileSys::VirtualFilesystem vfs_, FileSys::ManualContentProvid
     connect(grid_view, &QListView::activated, this, &GameList::ValidateEntry);
     connect(grid_view, &QListView::customContextMenuRequested, this, &GameList::PopupContextMenu);
 
-    connect(carousel_view, &QListView::activated, this, &GameList::ValidateEntry);
-    connect(carousel_view, &QListView::customContextMenuRequested, this, &GameList::PopupContextMenu);
-    for (auto* view : std::array<QAbstractItemView*, 3>{tree_view, grid_view, carousel_view}) {
+    for (auto* view : std::array<QAbstractItemView*, 2>{tree_view, grid_view}) {
         connect(view, &QAbstractItemView::clicked, this, [this](const QModelIndex& index) {
             const auto game = index.siblingAtColumn(0);
             if (isEnabled() && game.data(GameListItemPath::SuspendedRole).toBool()) {
@@ -216,7 +213,6 @@ GameList::GameList(FileSys::VirtualFilesystem vfs_, FileSys::ManualContentProvid
                              m_currentView->verticalScrollBar()->value()};
     });
 
-    // The grid and the carousel report theirs from OnTextChanged.
     connect(tree_view, &GameTree::FilterResultReady, search_field,
             [this](int visible, int total) {
                 spotlight_count = visible;
@@ -268,7 +264,6 @@ void GameList::SetupViews() {
     tree_view = new GameTree(this);
     grid_view = new GameGrid(this);
     connect(grid_view, &GameGrid::PlayRequested, this, &GameList::ValidateEntry);
-    carousel_view = new GameCarousel(this);
     classic_home = new GameHome(item_model, system, play_time_manager, *library_artwork, this);
     showcase_home = new GameHome(item_model, system, play_time_manager, *library_artwork, this,
                                  GameHome::Presentation::Showcase);
@@ -277,13 +272,12 @@ void GameList::SetupViews() {
 
     tree_view->SetModel(item_model);
     grid_view->SetModel(item_model);
-    carousel_view->SetModel(item_model);
     for (auto* view : std::array<QAbstractItemView*, 2>{tree_view, grid_view}) {
         connect(view->selectionModel(), &QItemSelectionModel::currentChanged, this,
                 &GameList::UpdateSpotlightSelection);
     }
     for (auto* page :
-         std::array<QWidget*, 5>{tree_view, grid_view, carousel_view, classic_home, showcase_home}) {
+         std::array<QWidget*, 4>{tree_view, grid_view, classic_home, showcase_home}) {
         page->hide();
     }
 }
@@ -319,8 +313,7 @@ bool GameList::IsEntryHidden(const QModelIndex& index) const {
         return tree_view->isRowHidden(index.row(), parent) ||
                (parent.isValid() && tree_view->isRowHidden(parent.row(), parent.parent()));
     }
-    return (current_page == grid_view && grid_view->isRowHidden(index.row())) ||
-           (current_page == carousel_view && carousel_view->isRowHidden(index.row()));
+    return current_page == grid_view && grid_view->isRowHidden(index.row());
 }
 
 void GameList::ClearFilter() {
@@ -383,16 +376,15 @@ void GameList::OnPopulate() {
 
     switch (game_list_mode) {
     case Settings::GameListMode::SpotlightView:
+        if (m_isTreeMode) {
+            tree_view->UpdateColumnVisibility(item_model);
+        } else {
+            grid_view->UpdateIconSize();
+        }
         emit ShowList(true);
         break;
     case Settings::GameListMode::TreeView:
         tree_view->UpdateColumnVisibility(item_model);
-        break;
-    case Settings::GameListMode::GridView:
-        grid_view->UpdateIconSize();
-        break;
-    case Settings::GameListMode::CarouselView:
-        carousel_view->UpdateIconSize();
         break;
     case Settings::GameListMode::HomeView:
     case Settings::GameListMode::ShowcaseView:
@@ -469,14 +461,7 @@ GameList::ControllerNavigation GameList::HandleControllerNavigation(const QWidge
                 return ControllerNavigation::Handled;
             }
             QModelIndex target;
-            if (current_page == carousel_view) {
-                target = carousel_view->currentIndex();
-                if (!target.isValid() || carousel_view->isRowHidden(target.row())) {
-                    target = VisibleListBoundary(*carousel_view, true);
-                }
-            } else if (current_page == grid_view) {
-                target = VisibleListBoundary(*grid_view, false);
-            } else if (current_page == tree_view) {
+            if (current_page == tree_view) {
                 target = tree_view->ControllerRow(false, true);
             }
             if (target.isValid()) {
@@ -502,13 +487,6 @@ GameList::ControllerNavigation GameList::HandleControllerNavigation(const QWidge
     }
 
     const bool forward = key == Qt::Key_Down;
-    if (current_page == carousel_view) {
-        if (!forward) {
-            return ControllerNavigation::Unhandled;
-        }
-        FocusFilterFromController();
-        return ControllerNavigation::Handled;
-    }
     const auto current = m_currentView->currentIndex();
     QModelIndex next;
     if (current_page == tree_view) {
@@ -523,8 +501,8 @@ GameList::ControllerNavigation GameList::HandleControllerNavigation(const QWidge
         m_currentView->scrollTo(next);
     } else if (!repeated) {
         if (!forward) {
-            if (spotlight_active && spotlight_search && spotlight_search->isVisible()) {
-                spotlight_search->setFocus(Qt::BacktabFocusReason);
+            if (spotlight_active) {
+                emit SpotlightPlatformFocusRequested();
                 return ControllerNavigation::Handled;
             }
             return ControllerNavigation::FocusMenu;
@@ -554,12 +532,8 @@ bool GameList::OpenSelectedGameMenu() {
 }
 
 void GameList::ResetViewMode() {
-    auto mode = UISettings::values.game_list_mode.GetValue();
+    const auto mode = UISettings::values.game_list_mode.GetValue();
     spotlight_active = mode == Settings::GameListMode::SpotlightView;
-    grid_view->SetHeaderOverlap(spotlight_active);
-    if (spotlight_active) {
-        mode = spotlight_layout;
-    }
     const bool is_home = mode == Settings::GameListMode::HomeView ||
                          mode == Settings::GameListMode::ShowcaseView;
     game_list_mode = mode;
@@ -570,17 +544,16 @@ void GameList::ResetViewMode() {
         current_page->setEnabled(false);
     }
 
-    const bool is_tree = mode == Settings::GameListMode::TreeView;
+    const bool is_tree = mode == Settings::GameListMode::TreeView ||
+                         (spotlight_active && spotlight_tree_layout);
 
     switch (mode) {
     case Settings::GameListMode::TreeView:
         m_currentView = tree_view;
         break;
-    case Settings::GameListMode::GridView:
-        m_currentView = grid_view;
-        break;
-    case Settings::GameListMode::CarouselView:
-        m_currentView = carousel_view;
+    case Settings::GameListMode::SpotlightView:
+        m_currentView = spotlight_tree_layout ? static_cast<QAbstractItemView*>(tree_view)
+                                             : grid_view;
         break;
     case Settings::GameListMode::HomeView:
     case Settings::GameListMode::ShowcaseView:
@@ -644,9 +617,7 @@ void GameList::OnTextChanged(const QString& new_text) {
     } else if (m_isTreeMode) {
         tree_view->ApplyFilter(edit_filter_text, item_model, platform);
     } else {
-        const int shown = current_page == carousel_view
-                              ? carousel_view->ApplyFilter(edit_filter_text, item_model)
-                              : grid_view->ApplyFilter(edit_filter_text, item_model, platform);
+        const int shown = grid_view->ApplyFilter(edit_filter_text, item_model, platform);
         spotlight_count = shown;
         search_field->setFilterResult(shown, item_model->rowCount());
     }
@@ -1126,29 +1097,10 @@ void GameList::RefreshExternalContent() {
 }
 
 void GameList::UpdateIconSizes() {
-    switch (spotlight_active ? spotlight_layout : game_list_mode) {
-    case Settings::GameListMode::GridView:
+    if (current_page == grid_view) {
         grid_view->UpdateIconSize();
-        break;
-    case Settings::GameListMode::CarouselView:
-        carousel_view->UpdateIconSize();
-        break;
-    case Settings::GameListMode::HomeView:
-    case Settings::GameListMode::ShowcaseView:
-    case Settings::GameListMode::SpotlightView:
-        break;
-    case Settings::GameListMode::TreeView: {
-        const int size = static_cast<int>(UISettings::values.game_icon_size.GetValue());
-        tree_view->setIconSize(QSize(size, size));
-        if (size > 0) {
-            auto* header = tree_view->header();
-            const int needed = size + 16;
-            if (header->sectionSize(GameListModel::COLUMN_NAME) < needed) {
-                header->resizeSection(GameListModel::COLUMN_NAME, needed);
-            }
-        }
-        break;
-    }
+    } else if (current_page == tree_view) {
+        tree_view->UpdateIconSize();
     }
 }
 
@@ -1732,51 +1684,5 @@ bool GameList::eventFilter(QObject* obj, QEvent* event) {
         return true;
     }
 
-    if (obj == carousel_view->viewport() && event->type() == QEvent::Resize) {
-        carousel_view->UpdateIconSize();
-        return true;
-    }
-
     return QWidget::eventFilter(obj, event);
-}
-
-GameListPlaceholder::GameListPlaceholder(MainWindow* parent) : QWidget{parent} {
-    layout = new QVBoxLayout;
-    image = new QLabel;
-    add_directory = new QPushButton(this);
-    connect(add_directory, &QPushButton::clicked, this, &GameListPlaceholder::AddDirectory);
-    setFocusProxy(add_directory);
-    layout->setAlignment(Qt::AlignCenter);
-    QPixmap placeholder =
-        QIcon::fromTheme(QStringLiteral("plus_folder"))
-            .pixmap(QSize(200, 200), image->devicePixelRatioF());
-    if (placeholder.isNull()) {
-        placeholder = GetDefaultIcon(200);
-    }
-    image->setPixmap(placeholder);
-
-    RetranslateUI();
-    image->setAlignment(Qt::AlignHCenter);
-
-    layout->addWidget(image);
-    layout->addWidget(add_directory, 0, Qt::AlignHCenter);
-    setLayout(layout);
-}
-
-GameListPlaceholder::~GameListPlaceholder() = default;
-
-void GameListPlaceholder::mouseDoubleClickEvent(QMouseEvent* event) {
-    emit GameListPlaceholder::AddDirectory();
-}
-
-void GameListPlaceholder::changeEvent(QEvent* event) {
-    if (event->type() == QEvent::LanguageChange) {
-        RetranslateUI();
-    }
-
-    QWidget::changeEvent(event);
-}
-
-void GameListPlaceholder::RetranslateUI() {
-    add_directory->setText(tr("Add New Game Directory"));
 }

@@ -61,12 +61,12 @@ void PaintShadow(QPainter& painter, const QRectF& rect, qreal radius, int blur, 
 
 SpotlightCard::SpotlightCard(QObject* parent) : QStyledItemDelegate(parent) {}
 
-QSize SpotlightCard::UpdateSize(QSize available, bool carousel) {
+QSize SpotlightCard::UpdateSize(QSize available) {
     const auto setting = UISettings::values.game_cover_size.GetValue();
     show_name = UISettings::values.show_game_name.GetValue();
     // Automatic artwork keeps one size, like the chrome around it, so a larger window shows more
     // games instead of larger ones.
-    const int preferred = setting == UISettings::AutomaticGameIconSize ? (carousel ? 240 : 192)
+    const int preferred = setting == UISettings::AutomaticGameIconSize ? 192
                                                                        : static_cast<int>(setting);
     const int max_width = available.width() - TileOffset - 8;
     const auto fit = [&](int badge_row) {
@@ -81,8 +81,7 @@ QSize SpotlightCard::UpdateSize(QSize available, bool carousel) {
     }
     tile_size = icon_size == 0 ? 132 : icon_size + 8;
     const int width = tile_size + 20;
-    cell_size = {BadgeBelow() ? std::max(width, BadgeCell) : width,
-                 std::max(carousel ? available.height() : 0, ContentHeight())};
+    cell_size = {BadgeBelow() ? std::max(width, BadgeCell) : width, ContentHeight()};
     return cell_size;
 }
 

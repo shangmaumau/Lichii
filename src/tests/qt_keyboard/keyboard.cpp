@@ -666,6 +666,39 @@ private slots:
         QCOMPARE(selected.takeLast().first().toInt(), 2);
     }
 
+    void shouldersMoveEditorCursorWithoutCandidates() {
+        namespace Feedback = Lichii::UiFeedback;
+        using Feedback::Cue;
+        QList<Cue> cues;
+        Feedback::SetPlayer([&cues](Feedback::Playback playback) { cues.append(playback.cue); });
+        const auto reset = qScopeGuard([] { Feedback::SetPlayer({}); });
+        KeyboardController keyboard(this, [] { return Settings::Language::ChineseSimplified; });
+        QLineEdit editor;
+        editor.resize(780, 500);
+        editor.setText(QStringLiteral("用户"));
+        editor.show();
+        editor.setFocus();
+        QVERIFY(QTest::qWaitForWindowActive(&editor));
+        QVERIFY(keyboard.HandleControllerKey(&editor, Qt::Key_Enter));
+        editor.end(false);
+        cues.clear();
+
+        QVERIFY(keyboard.HandleControllerKey(&editor, Qt::Key_Backtab));
+        QCOMPARE(editor.cursorPosition(), 1);
+        QVERIFY(keyboard.HandleControllerKey(&editor, Qt::Key_Tab));
+        QCOMPARE(editor.cursorPosition(), 2);
+        QCOMPARE(editor.text(), QStringLiteral("用户"));
+        QCOMPARE(cues, (QList{Cue::CursorMove, Cue::CursorMove}));
+
+        editor.clear();
+        cues.clear();
+        QVERIFY(keyboard.HandleControllerKey(&editor, Qt::Key_Backtab));
+        QVERIFY(keyboard.HandleControllerKey(&editor, Qt::Key_Backtab, true));
+        QCOMPARE(editor.cursorPosition(), 0);
+        QVERIFY(editor.text().isEmpty());
+        QCOMPARE(cues, QList{Cue::CursorError});
+    }
+
     void switchKeyboardControls() {
         KeyboardController keyboard(this, AmericanEnglish);
         QDialog window;

@@ -103,6 +103,7 @@ signals:
 
 private:
     void changeEvent(QEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
     void reject() override;
     struct PresetSources {
         QComboBox* resolution = nullptr;
@@ -147,7 +148,8 @@ private:
     const std::vector<VkDeviceInfo::Record>& devices;
     InputCommon::InputSubsystem* input_subsystem;
     int mapping_page = -1;
-    int profile_page = -1;
+    int system_category = -1;
+    QWidget* profile_cards = nullptr;
     QVBoxLayout* profile_rows = nullptr;
     QAbstractButton* add_profile = nullptr;
     bool input_initialized = false;
@@ -162,6 +164,7 @@ private:
         T* get() {
             if (!tab) {
                 tab = std::exchange(make, {})();
+                tab->hide();
             }
             return tab.get();
         }

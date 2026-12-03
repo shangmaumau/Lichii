@@ -976,8 +976,6 @@ std::unique_ptr<ComboboxTranslationMap> ComboboxEnumeration(QObject* parent) {
     translations->insert({Settings::EnumMetadata<Settings::GameListMode>::Index(),
                           {
                               PAIR(GameListMode, TreeView, tr("Tree View")),
-                              PAIR(GameListMode, GridView, tr("Grid View")),
-                              PAIR(GameListMode, CarouselView, tr("Carousel View")),
                               PAIR(GameListMode, HomeView, QStringLiteral("Switch Exp")),
                               PAIR(GameListMode, ShowcaseView, QStringLiteral("PS Exp")),
                               PAIR(GameListMode, SpotlightView, tr("New Design")),

@@ -511,7 +511,11 @@ bool KeyboardPanel::HandleControllerKey(Qt::Key key, bool repeated) {
         return true;
     case Qt::Key_Backtab:
     case Qt::Key_Tab:
-        MoveCandidateFocus(key == Qt::Key_Tab ? 1 : -1);
+        if (candidates.isEmpty() || !candidate_strip->isVisible()) {
+            emit CursorMoveRequested(key == Qt::Key_Tab ? Qt::Key_Right : Qt::Key_Left);
+        } else {
+            MoveCandidateFocus(key == Qt::Key_Tab ? 1 : -1);
+        }
         return true;
     case Qt::Key_PageUp:
     case Qt::Key_PageDown:
@@ -519,6 +523,15 @@ bool KeyboardPanel::HandleControllerKey(Qt::Key key, bool repeated) {
         return true;
     default:
         return false;
+    }
+}
+
+void KeyboardPanel::ReportCursorMove(bool moved) {
+    if (moved) {
+        navigation_boundary.Reset();
+        Play(Cue::CursorMove);
+    } else if (navigation_boundary.Arrive()) {
+        Play(Cue::CursorError);
     }
 }
 
@@ -1062,11 +1075,10 @@ void KeyboardPanel::UpdateCandidateIcons() {
     const bool dark = QApplication::palette().color(QPalette::Window).lightness() < 128;
     const QSize size = ScaledIconSize(16);
     const auto scale = devicePixelRatioF();
-    const bool enabled = !candidates.isEmpty();
     candidate_step_icons[0]->setPixmap(
-        KeyIconPixmap(OverlayIcon(u"button_L", dark), size, scale, enabled));
+        KeyIconPixmap(OverlayIcon(u"button_L", dark), size, scale, true));
     candidate_step_icons[1]->setPixmap(
-        KeyIconPixmap(OverlayIcon(u"button_R", dark), size, scale, enabled));
+        KeyIconPixmap(OverlayIcon(u"button_R", dark), size, scale, true));
 }
 
 void KeyboardPanel::SetCharacter(int row, int column, const QString& text) {

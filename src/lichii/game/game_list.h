@@ -35,7 +35,6 @@
 
 class QVariantAnimation;
 
-class GameCard;
 class GameListModel;
 class QLineEdit;
 class GameTree;
@@ -49,7 +48,6 @@ class MainWindow;
 enum class AmLaunchType;
 enum class StartGameType;
 
-class GameCarousel;
 
 class QAbstractItemView;
 namespace Core {
@@ -117,7 +115,7 @@ public:
 
     void ResetViewMode();
     void SetSpotlightSearch(QLineEdit* editor);
-    void SetSpotlightLayout(Settings::GameListMode mode);
+    void SetSpotlightTreeLayout(bool enabled);
     bool UsesTreeLayout() const;
     void SetPlatform(Lichii::LibraryPlatform platform);
     void SetLibrarySort(Lichii::LibrarySort sort);
@@ -144,6 +142,7 @@ signals:
     void LibraryChanged(const QModelIndex& game, int count);
     void LibrarySortChanged(const QString& column_name);
     void LibraryEnabledChanged(bool enabled);
+    void SpotlightPlatformFocusRequested();
     void ProfileRequested();
     void ArtworkUpdated(u64 program_id);
     void ResumeGameRequested();
@@ -243,11 +242,10 @@ private:
     GameHome* home_view = nullptr;
     GameHome* classic_home = nullptr;
     GameHome* showcase_home = nullptr;
-    GameCarousel* carousel_view = nullptr;
     GameListModel* item_model = nullptr;
     LibraryArtwork* library_artwork = nullptr;
     Settings::GameListMode game_list_mode;
-    Settings::GameListMode spotlight_layout = Settings::GameListMode::GridView;
+    bool spotlight_tree_layout = false;
     std::optional<Lichii::LibrarySort> spotlight_sort;
     Lichii::LibraryPlatform spotlight_platform = Lichii::LibraryPlatform::All;
     QLineEdit* spotlight_search = nullptr;
@@ -303,25 +301,4 @@ private:
     /// Lookups wait on the network: their own threads keep them from holding up a library scan
     /// on the global pool.
     QThreadPool artwork_pool;
-};
-
-class GameListPlaceholder : public QWidget {
-    Q_OBJECT
-public:
-    explicit GameListPlaceholder(MainWindow* parent = nullptr);
-    ~GameListPlaceholder();
-
-signals:
-    void AddDirectory();
-
-protected:
-    void mouseDoubleClickEvent(QMouseEvent* event) override;
-
-private:
-    void changeEvent(QEvent* event) override;
-    void RetranslateUI();
-
-    QVBoxLayout* layout = nullptr;
-    QLabel* image = nullptr;
-    QPushButton* add_directory = nullptr;
 };

@@ -5,6 +5,7 @@
 
 #include <functional>
 #include <memory>
+#include <QElapsedTimer>
 #include <QObject>
 #include <QPoint>
 #include <QPointer>
@@ -82,6 +83,7 @@ private:
     QList<QPointer<QMenu>> outlined_menus;
     QTimer focus_update;
     QTimer repeat;
+    QElapsedTimer held_duration;
     Lichii::UiFeedback::NavigationBoundary navigation_boundary;
     QPointer<QWidget> repeat_window;
     QPointer<QWidget> repeat_target;
