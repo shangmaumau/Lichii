@@ -365,6 +365,7 @@ private:
     void resizeEvent(QResizeEvent* event) override;
     void moveEvent(QMoveEvent* event) override;
 #ifdef Q_OS_WIN
+    bool event(QEvent* event) override;
     bool nativeEvent(const QByteArray& event_type, void* message, qintptr* result) override;
 #endif
 

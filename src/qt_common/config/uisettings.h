@@ -87,8 +87,8 @@ struct Values {
     QByteArray chat_room_splitter_state;
 
     Setting<bool> single_window_mode{linkage, true, "singleWindowMode", Category::Ui};
-    Setting<bool> preserve_window_size{linkage, false, "preserveWindowSize", Category::Ui};
     Setting<bool> fullscreen{linkage, false, "fullscreen", Category::Ui};
+    Setting<bool> preserve_window_size{linkage, true, "preserveWindowSize", Category::Ui};
     Setting<bool> show_filter_bar{linkage, true, "showFilterBar", Category::Ui};
     Setting<bool> show_status_bar{linkage, true, "showStatusBar", Category::Ui};
     Setting<bool> show_menu_bar{linkage, false, "showMenuBar", Category::Ui};
