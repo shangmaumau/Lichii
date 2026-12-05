@@ -2,12 +2,17 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
+#include <cstdlib>
+#include <utility>
+#include <QApplication>
 #include <QMouseEvent>
+#include <QStyle>
 #include <QToolTip>
 
 #include "lichii/game/spotlight_card.h"
 #include "lichii/game/game_grid.h"
 #include "lichii/spotlight/nextendo_live.h"
+#include "lichii/util/controller_focus.h"
 #include "qt_common/game_list/model.h"
 
 GameGrid::GameGrid(QWidget* parent) : QListView(parent), m_gameCard(new SpotlightCard(this)) {
@@ -26,6 +31,8 @@ GameGrid::GameGrid(QWidget* parent) : QListView(parent), m_gameCard(new Spotligh
     setFlow(QListView::LeftToRight);
     setWrapping(true);
     setViewportMargins(0, 0, 32, 0);
+    setMouseTracking(true);
+    viewport()->setAttribute(Qt::WA_Hover);
     setObjectName(QStringLiteral("spotlightGrid"));
     UpdateIconSize();
     connect(&Spotlight::NextendoLive::Instance(), &Spotlight::NextendoLive::Changed, viewport(),
@@ -41,6 +48,9 @@ int GameGrid::ApplyFilter(const QString& edit_filter_text, GameListModel* model,
                           Lichii::LibraryPlatform platform) {
     int row_count = model->rowCount();
     int shown = 0;
+    const auto current = currentIndex();
+    const int origin = std::max(0, current.row());
+    int nearest = -1;
 
     for (int i = 0; i < row_count; ++i) {
         QStandardItem* item = model->item(i, 0);
@@ -50,23 +60,42 @@ int GameGrid::ApplyFilter(const QString& edit_filter_text, GameListModel* model,
         const bool matches = Lichii::FilterMatches(edit_filter_text, item, platform);
         setRowHidden(i, !matches);
         shown += matches ? 1 : 0;
+        if (matches && (nearest < 0 || std::abs(i - origin) <= std::abs(nearest - origin))) {
+            nearest = i;
+        }
     }
 
     // Return activates the current game, so don't leave it on one the search hid.
-    if (currentIndex().isValid() && isRowHidden(currentIndex().row())) {
-        QModelIndex first_shown;
-        for (int i = 0; i < row_count && !first_shown.isValid(); ++i) {
-            if (!isRowHidden(i)) {
-                first_shown = model->index(i, 0);
-            }
+    if (current.isValid() ? isRowHidden(current.row()) : hasFocus()) {
+        const auto replacement = nearest >= 0 ? model->index(nearest, 0) : QModelIndex{};
+        setCurrentIndex(replacement);
+        if (hasFocus() && replacement.isValid()) {
+            scrollTo(replacement);
         }
-        setCurrentIndex(first_shown);
     }
     return shown;
 }
 
-QModelIndex GameGrid::ControllerRow(bool forward) {
-    return moveCursor(forward ? MoveDown : MoveUp, Qt::NoModifier);
+QModelIndex GameGrid::ControllerNeighbor(Qt::Key key) {
+    const bool horizontal = key == Qt::Key_Left || key == Qt::Key_Right;
+    const bool forward = key == Qt::Key_Right || key == Qt::Key_Down;
+    const auto next = moveCursor(horizontal ? (forward ? MoveRight : MoveLeft)
+                                            : (forward ? MoveDown : MoveUp),
+                                 Qt::NoModifier);
+    const auto current = currentIndex();
+    if (!next.isValid() || next == current || !current.isValid()) {
+        return {};
+    }
+    const auto delta = visualRect(next).center() - visualRect(current).center();
+    const int distance = horizontal ? delta.x() : delta.y();
+    if ((forward ? distance <= 0 : distance >= 0) || (horizontal && delta.y() != 0)) {
+        return {};
+    }
+    return next;
+}
+
+QRect GameGrid::CoverFocusRect(const QModelIndex& index, qreal& radius) const {
+    return isRowHidden(index.row()) ? QRect{} : m_gameCard->ArtworkRect(visualRect(index), radius);
 }
 
 void GameGrid::UpdateIconSize() {
@@ -101,16 +130,18 @@ void GameGrid::UpdateEffects(const QModelIndex& index) {
     }
 }
 
+void GameGrid::UpdateHover(const QModelIndex& index) {
+    if (index != hovered) {
+        UpdateEffects(hovered);
+        hovered = index;
+        UpdateEffects(hovered);
+    }
+}
+
 void GameGrid::dataChanged(const QModelIndex& top_left, const QModelIndex& bottom_right,
                            const QList<int>& roles) {
     QListView::dataChanged(top_left, bottom_right, roles);
     viewport()->update();
-}
-
-void GameGrid::currentChanged(const QModelIndex& current, const QModelIndex& previous) {
-    QListView::currentChanged(current, previous);
-    UpdateEffects(previous);
-    UpdateEffects(current);
 }
 
 bool GameGrid::viewportEvent(QEvent* event) {
@@ -136,13 +167,14 @@ bool GameGrid::viewportEvent(QEvent* event) {
             event->type() == QEvent::HoverEnter || event->type() == QEvent::HoverMove
                 ? indexAt(static_cast<QHoverEvent*>(event)->position().toPoint())
                 : QModelIndex{};
-        if (index != hovered) {
-            UpdateEffects(hovered);
-            UpdateEffects(index);
-            hovered = index;
-        }
+        UpdateHover(index);
         break;
     }
+    case QEvent::Scroll:
+    case QEvent::UngrabMouse:
+    case QEvent::Hide:
+        pointer_press = QPersistentModelIndex{};
+        break;
     default:
         break;
     }
@@ -163,30 +195,78 @@ void GameGrid::resizeEvent(QResizeEvent* event) {
 void GameGrid::scrollContentsBy(int dx, int dy) {
     QListView::scrollContentsBy(dx, dy);
     ClipUnderHeader();
+    if (!Lichii::ControllerFocus::IsControllerMode() && viewport()->underMouse()) {
+        UpdateHover(indexAt(viewport()->mapFromGlobal(QCursor::pos())));
+    }
 }
 
 // Once scrolled, tiles stop at the header's bottom edge instead of sliding under its text; at the
-// top the first row's glow still reaches up under the header.
+// top the first row's outline still reaches up under the header.
 void GameGrid::ClipUnderHeader() {
     const int top = std::min(verticalOffset(), HeaderOverlap);
     viewport()->setMask(QRegion(0, top, viewport()->width(), viewport()->height() - top));
 }
 
 void GameGrid::mousePressEvent(QMouseEvent* event) {
-    const auto index = indexAt(event->pos());
-    if (event->button() == Qt::LeftButton && index.isValid() &&
-        m_gameCard->PlayRect(visualRect(index)).contains(event->pos())) {
-        pending_play = index;
+    if (event->button() != Qt::LeftButton) {
+        QListView::mousePressEvent(event);
+        return;
     }
-    QListView::mousePressEvent(event);
+    pointer_press_position = event->position().toPoint();
+    pointer_press = indexAt(pointer_press_position);
+    UpdateHover(pointer_press);
+    pending_play = pointer_press.isValid() &&
+                   m_gameCard->PlayRect(visualRect(pointer_press)).contains(pointer_press_position);
+    event->accept();
+}
+
+void GameGrid::mouseMoveEvent(QMouseEvent* event) {
+    const auto point = event->position().toPoint();
+    if (event->buttons().testFlag(Qt::LeftButton)) {
+        if ((point - pointer_press_position).manhattanLength() >= QApplication::startDragDistance()) {
+            pointer_press = QPersistentModelIndex{};
+        }
+        return;
+    }
+    UpdateHover(indexAt(point));
+    QListView::mouseMoveEvent(event);
 }
 
 void GameGrid::mouseReleaseEvent(QMouseEvent* event) {
-    const QModelIndex index = pending_play;
-    pending_play = QModelIndex{};
-    QListView::mouseReleaseEvent(event);
-    if (event->button() == Qt::LeftButton && index.isValid() && index == indexAt(event->pos()) &&
-        m_gameCard->PlayRect(visualRect(index)).contains(event->pos())) {
-        emit PlayRequested(index);
+    if (event->button() != Qt::LeftButton) {
+        QListView::mouseReleaseEvent(event);
+        return;
     }
+    const QModelIndex pressed = std::exchange(pointer_press, QPersistentModelIndex{});
+    const bool play = std::exchange(pending_play, false);
+    const auto point = event->position().toPoint();
+    if (pressed.isValid() && pressed == indexAt(point) && pressed.flags().testFlag(Qt::ItemIsEnabled)) {
+        setCurrentIndex(pressed);
+        setFocus(Qt::MouseFocusReason);
+        UpdateHover(pressed);
+        if (play && m_gameCard->PlayRect(visualRect(pressed)).contains(point)) {
+            emit PlayRequested(pressed);
+        } else {
+            emit clicked(pressed);
+            if (style()->styleHint(QStyle::SH_ItemView_ActivateItemOnSingleClick, nullptr, this) &&
+                !pressed.data(GameListItemPath::SuspendedRole).toBool()) {
+                emit activated(pressed);
+            }
+        }
+    }
+    event->accept();
+}
+
+void GameGrid::mouseDoubleClickEvent(QMouseEvent* event) {
+    if (event->button() != Qt::LeftButton) {
+        QListView::mouseDoubleClickEvent(event);
+        return;
+    }
+    const auto index = indexAt(event->position().toPoint());
+    if (index.isValid() && index == currentIndex() && index.flags().testFlag(Qt::ItemIsEnabled) &&
+        !style()->styleHint(QStyle::SH_ItemView_ActivateItemOnSingleClick, nullptr, this)) {
+        emit doubleClicked(index);
+        emit activated(index);
+    }
+    event->accept();
 }

@@ -25,6 +25,7 @@
 #include "lichii/util/focus_halo.h"
 #include "lichii/util/keyboard_panel.h"
 #include "lichii/util/interaction_feedback.h"
+#include "lichii/util/input_repeat.h"
 
 namespace Lichii {
 using UiFeedback::Cue;
@@ -119,8 +120,6 @@ void SetKeyIcon(QPushButton* button, QIcon icon, const QSize& size) {
     button->setIconSize(size);
 }
 
-constexpr int RepeatDelay = 400;
-constexpr int RepeatInterval = 70;
 constexpr int CandidateGap = 5;
 constexpr int CandidatePadding = 14;
 constexpr int CandidateMinWidth = 24;
@@ -260,7 +259,9 @@ KeyboardPanel::KeyboardPanel(QWidget* parent) : QWidget(parent) {
             return;
         }
         pointer_repeated = true;
-        pointer_repeat.setInterval(RepeatInterval);
+        if (pointer_repeat.interval() != UiRepeat::IntervalMs) {
+            pointer_repeat.setInterval(UiRepeat::IntervalMs);
+        }
         // Send the repeat without changing the button's physical pressed state.
         pointer_key->clicked(false);
     });
@@ -620,26 +621,23 @@ bool KeyboardPanel::eventFilter(QObject* watched, QEvent* event) {
                     Play(Cue::KeyDown);
                 }
                 pointer_key = button;
-                pointer_repeat.start(RepeatDelay);
+                button->setDown(true);
+                pointer_repeat.start(UiRepeat::DelayMs);
+                button->clicked(false);
+                return true;
             }
         }
         break;
     case QEvent::MouseMove:
         if (pointer_key == button &&
             !button->rect().contains(static_cast<QMouseEvent*>(event)->position().toPoint())) {
-            pointer_repeat.stop();
+            StopPointerRepeat();
         }
         break;
     case QEvent::MouseButtonRelease:
         if (pointer_key == button && static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton) {
-            const bool repeated = pointer_repeated;
-            if (!repeated) {
-                pointer_key = nullptr;
-            }
             StopPointerRepeat();
-            if (repeated) {
-                return true;
-            }
+            return true;
         }
         break;
     case QEvent::UngrabMouse:
@@ -1389,8 +1387,7 @@ void KeyboardPanel::UpdateFocusHalo() {
         return;
     }
     if (key && key->isVisibleTo(this) && key->isEnabled()) {
-        halo->ShowAround(QRect(key->mapTo(this, QPoint{}), key->size()), 6,
-                         FocusHalo::Weight::Thin);
+        halo->ShowAround(QRect(key->mapTo(this, QPoint{}), key->size()), 6);
     } else {
         halo->hide();
     }

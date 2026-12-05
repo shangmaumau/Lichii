@@ -13,11 +13,14 @@
 #include "lichii/spotlight/menu.h"
 #include "lichii/spotlight/theme.h"
 #include "lichii/spotlight/widgets.h"
+#include "lichii/util/focus_halo.h"
 
 SpotlightSearchField::SpotlightSearchField(QWidget* parent)
     : QLineEdit(parent), keycap(new Spotlight::KeyCap(QStringLiteral("Ctrl F"), this)),
       clear_button(new QToolButton(this)) {
     setFixedHeight(40);
+    FocusHalo::SetRadius(*this, FocusHalo::Pill);
+    FocusHalo::SetRadius(*clear_button, FocusHalo::Pill);
     setMinimumWidth(145);
     setMaximumWidth(300);
     setFont(Spotlight::Font(14));
@@ -26,7 +29,7 @@ SpotlightSearchField::SpotlightSearchField(QWidget* parent)
                                  "border: none; padding: 0; }"));
     keycap->setAttribute(Qt::WA_TransparentForMouseEvents);
     clear_button->setFixedSize(26, 26);
-    clear_button->setFocusPolicy(Qt::NoFocus);
+    clear_button->setFocusPolicy(Qt::ClickFocus);
     clear_button->setIcon(Spotlight::Icon(u"x", Spotlight::Color::TextSecondary, 16));
     clear_button->setIconSize({16, 16});
     clear_button->setCursor(Qt::PointingHandCursor);
@@ -98,7 +101,7 @@ void SpotlightSearchField::paintEvent(QPaintEvent* event) {
     {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(hasFocus() ? Spotlight::Color::Accent() : Spotlight::Color::Stroke());
+        painter.setPen(Spotlight::Color::Stroke());
         painter.setBrush(Spotlight::Color::Control());
         painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 20, 20);
         auto ink = Spotlight::Color::Text();

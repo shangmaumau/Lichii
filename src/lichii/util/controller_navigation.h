@@ -30,7 +30,7 @@ public:
 
 signals:
     void TriggerKeyboardEvent(Qt::Key key);
-    void HeldNavigationChanged(Qt::Key direction, Qt::Key shoulder, bool backspace);
+    void HeldNavigationChanged(Qt::Key direction, Qt::Key shoulder, bool backspace, bool confirm);
 
 private:
     void TriggerButton(Settings::NativeButton::Values native_button, Qt::Key key);
@@ -49,6 +49,7 @@ private:
     Qt::Key held_direction = Qt::Key_unknown;
     Qt::Key held_shoulder = Qt::Key_unknown;
     bool held_backspace = false;
+    bool held_confirm = false;
 
     int player1_callback_key{};
     int handheld_callback_key{};

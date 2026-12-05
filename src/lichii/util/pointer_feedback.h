@@ -8,15 +8,21 @@
 #include <QPointer>
 
 class QAction;
+class QMenuBar;
 
 namespace Lichii::UiFeedback {
 
 class ActionScope;
 
 class PointerFeedbackApplication final : public QApplication {
+    Q_OBJECT
+
 public:
     using QApplication::QApplication;
     bool notify(QObject* receiver, QEvent* event) override;
+
+signals:
+    void MenuBarPointerActivity(QMenuBar* bar, QPoint global, bool clicked);
 
 private:
     QPointer<QWidget> pressed_widget;

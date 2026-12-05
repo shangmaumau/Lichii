@@ -140,7 +140,7 @@ inline QLabel* Header(QDialog& dialog, QVBoxLayout& layout, const QString& title
         auto* close = new CircleButton(QStringLiteral("x"), 32);
         close->setAccessibleName(QDialog::tr("Close"));
         close->setToolTip(QDialog::tr("Close"));
-        close->setFocusPolicy(Qt::NoFocus);
+        close->setFocusPolicy(Qt::ClickFocus);
         header->addWidget(close, 0, Qt::AlignTop);
         QObject::connect(close, &QAbstractButton::clicked, &dialog, &QDialog::reject);
     }

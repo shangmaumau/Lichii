@@ -156,7 +156,10 @@ public:
     QLabel* AddAdvancedRow(int category, const QString& key, const QString& title,
                            const QString& description, QWidget* control);
     void SetCategory(int category);
-    bool StepCategory(int step);
+    void PreviewBackgroundTone(bool active);
+    bool HasShoulderTabRow(bool lower) const;
+    bool HandleControllerNavigation(QWidget* focus, Qt::Key key);
+    QWidget* ControllerScope(const QWidget& focus) const;
     void ShowAdvancedPage(int category, QWidget* page);
     void SetFooter(QWidget* widget);
     /// The banner shows only on the given categories and their subpages.
@@ -275,6 +278,7 @@ private:
     QString SearchContext(const Category& entry, const QWidget* row, bool advanced) const;
     bool ShowsAdvanced(int category) const;
     void UpdateMode();
+    void FocusContentEntry(bool reveal = false);
     bool RefreshCategory(int category);
     void UpdateAdvanced();
     void UpdateSearch();
@@ -282,6 +286,7 @@ private:
     QWidget* navigation;
     QWidget* edges = nullptr;
     QWidget* banner = nullptr;
+    QWidget* footer = nullptr;
     QList<int> banner_categories;
     QVBoxLayout* sidebar;
     QVBoxLayout* content;

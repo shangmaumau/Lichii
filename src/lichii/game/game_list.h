@@ -106,7 +106,8 @@ public:
     QStandardItemModel* GetModel() const;
 
     QWidget* NavigationTarget() const;
-    enum class ControllerNavigation { Unhandled, Handled, FocusMenu };
+    bool UsesFastDirectionalRepeat(const QWidget& focus) const;
+    enum class ControllerNavigation { Unhandled, Handled, FocusMenu, FocusAbove, FocusBelow };
     ControllerNavigation HandleControllerNavigation(const QWidget& focus, Qt::Key key,
                                                     bool repeated);
     bool ReturnFromCollection();
@@ -146,7 +147,6 @@ signals:
     void LibraryChanged(const QModelIndex& game, int count);
     void LibrarySortChanged(const QString& column_name);
     void LibraryEnabledChanged(bool enabled);
-    void SpotlightPlatformFocusRequested();
     void ProfileRequested();
     void ArtworkUpdated(u64 program_id);
     void ResumeGameRequested();

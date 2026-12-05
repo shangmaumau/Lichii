@@ -12,8 +12,14 @@
 
 class QWidget;
 class QTabBar;
+class QSlider;
+class QAction;
+class QMenuBar;
 
 namespace Lichii::ControllerFocus {
+
+inline constexpr auto ControllerInputProperty = "lichiiControllerInput";
+bool IsControllerMode();
 
 struct NavigationState {
     explicit NavigationState(QWidget* widget = nullptr);
@@ -36,6 +42,7 @@ struct RowStep {
 RowStep StepAcrossRow(int current, int count, int step, bool repeated);
 
 QWidget* ResolveWindow(QWidget* active, QWidget* modal, QWidget* popup);
+QMenuBar* MenuBarForPopup(const QWidget* popup, QAction** root = nullptr);
 bool IsControl(const QWidget& widget);
 QList<QWidget*> Controls(const QWidget& scope);
 QRect ControlRect(const QWidget& widget);
@@ -43,6 +50,7 @@ QWidget* DirectionalTarget(const QWidget& scope, const QWidget& current, Qt::Key
                            bool aligned_only = false);
 QTabBar* ShoulderTabBar(QWidget& window, bool secondary);
 bool StepTab(QTabBar& tabs, int step);
+void StepSlider(QSlider& slider, bool increase);
 void Focus(QWidget& widget, Qt::FocusReason reason = Qt::OtherFocusReason);
 bool Move(QWidget& window, QWidget* current, Qt::Key key);
 bool MoveInControl(QWidget& widget, Qt::Key key, bool repeated);

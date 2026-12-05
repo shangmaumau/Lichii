@@ -76,6 +76,9 @@
 #include "lichii/spotlight/theme.h"
 #include "lichii/spotlight/top_bar.h"
 #include "lichii/spotlight/widgets.h"
+#include "lichii/util/controller_focus.h"
+#include "lichii/util/focus_halo.h"
+#include "lichii/util/input_repeat.h"
 #include "lichii/util/interaction_feedback.h"
 #include "qt_common/config/qt_config.h"
 #include "qt_common/config/uisettings.h"
@@ -368,6 +371,7 @@ public:
         setFocusPolicy(Qt::StrongFocus);
         setAttribute(Qt::WA_Hover);
         setAccessibleName(current ? tr("%1, playing as").arg(name) : tr("Switch to %1").arg(name));
+        FocusHalo::SetRadius(*this, Spotlight::Radius::Inset);
     }
 
     std::function<void(const QPoint&)> menu;
@@ -387,9 +391,8 @@ protected:
         painter.setBrush(add                          ? QColor(Qt::transparent)
                          : underMouse() || hasFocus() ? Color::Fill()
                                                       : Color::FillFaint());
-        painter.setPen(current      ? QPen(Color::Accent(), 2)
-                       : hasFocus() ? QPen(Color::Text(), 1)
-                                    : QPen(add ? Color::Stroke() : Color::StrokeSubtle(), 1));
+        painter.setPen(current ? QPen(Color::Accent(), 2)
+                               : QPen(add ? Color::Stroke() : Color::StrokeSubtle(), 1));
         painter.drawRoundedRect(frame, 18, 18);
         const QRectF circle(43, 16, 64, 64);
         if (add) {
@@ -797,7 +800,12 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_,
     Settings::SetConfiguringGlobal(true);
 
     ui->setupUi(this);
-    Spotlight::FadeInOnShow(this);
+    Spotlight::FadeInOnShow(this, Spotlight::Motion::Fade, [this] {
+        if (std::exchange(profile_arrival_pending, false) &&
+            profile_cards && profile_cards->isVisible()) {
+            Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::ProfileShown);
+        }
+    });
 
     web_tab->SetWebServiceConfigEnabled(enable_web_config);
     game_dirs = UISettings::values.game_dirs;
@@ -829,22 +837,27 @@ ConfigureDialog::~ConfigureDialog() = default;
 
 void ConfigureDialog::SelectProfiles() {
     settings_page->SetCategory(system_category);
-    if (profile_cards) {
-        profile_cards->installEventFilter(this);
+    profile_arrival_pending = true;
+    if (current_profile_card) {
+        current_profile_card->setFocus(Qt::OtherFocusReason);
     }
 }
 
-bool ConfigureDialog::eventFilter(QObject* watched, QEvent* event) {
-    if (watched == profile_cards && event->type() == QEvent::Paint) {
-        profile_cards->removeEventFilter(this);
-        constexpr int RevealSettleMs = 250;
-        QTimer::singleShot(RevealSettleMs, Qt::PreciseTimer, this, [this] {
-            if (profile_cards->isVisible() && windowHandle() && windowHandle()->isExposed()) {
-                Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::ProfileShown);
+void ConfigureDialog::hideEvent(QHideEvent* event) {
+    profile_arrival_pending = false;
+    QDialog::hideEvent(event);
+}
+
+void ConfigureDialog::showEvent(QShowEvent* event) {
+    QDialog::showEvent(event);
+    if (profile_arrival_pending) {
+        QTimer::singleShot(0, this, [this] {
+            if (current_profile_card && current_profile_card->isVisible()) {
+                Lichii::ControllerFocus::Focus(*current_profile_card);
+                current_profile_card->setProperty(FocusHalo::RevealProperty, true);
             }
         });
     }
-    return QDialog::eventFilter(watched, event);
 }
 
 void ConfigureDialog::ApplyConfiguration() {
@@ -1628,6 +1641,9 @@ void ConfigureDialog::BuildSystem(int system_page) {
             auto* card = new ProfileCard(name, user->data(Qt::DecorationRole).value<QPixmap>(),
                                          row == current,
                                          Color::FriendAvatar(row + 3));
+            if (row == current) {
+                current_profile_card = card;
+            }
             card->menu = [this, card, row](const QPoint& at) {
                 auto* menu = new QMenu(card);
                 menu->setAttribute(Qt::WA_DeleteOnClose);
@@ -2033,15 +2049,19 @@ void ConfigureDialog::BuildGeneral(int general, int library, int controls) {
     show_tone(background_tone->value());
     auto* preview = new QTimer(background_tone);
     preview->setSingleShot(true);
-    preview->setInterval(50);
-    connect(preview, &QTimer::timeout, this, &ConfigureDialog::BackgroundTonePreviewed);
+    // The settings backdrop updates during the hold. Repolish the application once input settles.
+    preview->setTimerType(Qt::PreciseTimer);
+    preview->setInterval(Lichii::UiRepeat::DelayMs + Lichii::UiRepeat::IntervalMs);
+    connect(preview, &QTimer::timeout, this, [this] {
+        settings_page->PreviewBackgroundTone(false);
+        emit BackgroundTonePreviewed();
+    });
     connect(background_tone, &QSlider::valueChanged, this,
-            [show_tone, preview, tone_sign](int value) {
+            [this, show_tone, preview, tone_sign](int value) {
                 show_tone(value);
                 Spotlight::SetBackgroundTone(value * tone_sign);
-                if (!preview->isActive()) {
-                    preview->start();
-                }
+                settings_page->PreviewBackgroundTone(true);
+                preview->start();
             });
     auto* tone_control = new QWidget;
     tone_control->setProperty("spotlightTransparent", true);

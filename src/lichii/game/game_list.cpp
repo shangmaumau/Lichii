@@ -27,6 +27,7 @@
 #include <QScrollBar>
 #include <QScroller>
 #include <QScrollerProperties>
+#include <QStyle>
 #include <QToolButton>
 #include <QFutureWatcher>
 #include <QVariantAnimation>
@@ -164,6 +165,14 @@ GameList::GameList(FileSys::VirtualFilesystem vfs_, FileSys::ManualContentProvid
     SetupScrollAnimation();
 
     connect(tree_view, &QTreeView::activated, this, &GameList::ValidateEntry);
+    connect(tree_view, &QTreeView::clicked, this, [this](const QModelIndex& index) {
+        if (!tree_view->style()->styleHint(QStyle::SH_ItemView_ActivateItemOnSingleClick, nullptr,
+                                          tree_view) &&
+            index.siblingAtColumn(0).data(GameListItem::TypeRole).value<GameListItemType>() ==
+            GameListItemType::AddDir) {
+            ValidateEntry(index);
+        }
+    });
     connect(tree_view, &QTreeView::customContextMenuRequested, this, &GameList::PopupContextMenu);
 
     connect(grid_view, &QListView::activated, this, &GameList::ValidateEntry);
@@ -423,8 +432,24 @@ QWidget* GameList::NavigationTarget() const {
     return current_page == home_view ? home_view->NavigationTarget() : m_currentView;
 }
 
+bool GameList::UsesFastDirectionalRepeat(const QWidget& focus) const {
+    return &focus == m_currentView && focus.isVisible() && focus.isEnabled() &&
+           (current_page != home_view || home_view->IsCollectionVisible());
+}
+
 GameList::ControllerNavigation GameList::HandleControllerNavigation(const QWidget& focus,
                                                                     Qt::Key key, bool repeated) {
+    if (current_page == tree_view && &focus == tree_view->header()) {
+        if (key == Qt::Key_Up) {
+            if (repeated) {
+                return ControllerNavigation::Handled;
+            }
+            return spotlight_active ? ControllerNavigation::FocusAbove
+                                    : ControllerNavigation::FocusMenu;
+        }
+        return tree_view->HandleSortHeader(key) ? ControllerNavigation::Handled
+                                               : ControllerNavigation::Unhandled;
+    }
     if (key == Qt::Key_Menu && !suspended_game_path.isEmpty()) {
         if (&focus == resume_unlisted_game) {
             emit StopGameRequested();
@@ -440,11 +465,6 @@ GameList::ControllerNavigation GameList::HandleControllerNavigation(const QWidge
                 return ControllerNavigation::Handled;
             }
         }
-    }
-    if (spotlight_active && &focus == spotlight_search && key == Qt::Key_Down && !repeated &&
-        m_currentView->isEnabled()) {
-        RestoreFocus();
-        return ControllerNavigation::Handled;
     }
     if (search_field->isAncestorOf(&focus)) {
         if (key == Qt::Key_Up) {
@@ -474,11 +494,14 @@ GameList::ControllerNavigation GameList::HandleControllerNavigation(const QWidge
         vertical_scroll->stop();
         return ControllerNavigation::Handled;
     }
-    if (key != Qt::Key_Up && key != Qt::Key_Down) {
+    const bool vertical = key == Qt::Key_Up || key == Qt::Key_Down;
+    const bool grid_horizontal = current_page == grid_view &&
+                                 (key == Qt::Key_Left || key == Qt::Key_Right);
+    if (!vertical && !grid_horizontal) {
         return ControllerNavigation::Unhandled;
     }
 
-    const bool forward = key == Qt::Key_Down;
+    const bool forward = key == Qt::Key_Down || key == Qt::Key_Right;
     const auto current = m_currentView->currentIndex();
     QModelIndex next;
     if (current_page == tree_view) {
@@ -486,17 +509,19 @@ GameList::ControllerNavigation GameList::HandleControllerNavigation(const QWidge
     } else if (!current.isValid() || grid_view->isRowHidden(current.row())) {
         next = VisibleListBoundary(*grid_view, forward);
     } else {
-        next = grid_view->ControllerRow(forward);
+        next = grid_view->ControllerNeighbor(key);
     }
     if (next.isValid() && next != current) {
         m_currentView->setCurrentIndex(next);
         m_currentView->scrollTo(next);
-    } else if (!repeated) {
+    } else if (!repeated && vertical) {
+        if (!forward && current_page == tree_view && tree_view->FocusSortHeader()) {
+            return ControllerNavigation::Handled;
+        }
+        if (spotlight_active) {
+            return forward ? ControllerNavigation::FocusBelow : ControllerNavigation::FocusAbove;
+        }
         if (!forward) {
-            if (spotlight_active) {
-                emit SpotlightPlatformFocusRequested();
-                return ControllerNavigation::Handled;
-            }
             return ControllerNavigation::FocusMenu;
         }
         FocusFilterFromController();
@@ -1659,6 +1684,9 @@ bool GameList::eventFilter(QObject* obj, QEvent* event) {
 
     if (obj == m_currentView->viewport() && event->type() == QEvent::MouseButtonPress) {
         QMouseEvent* mouseEvent = static_cast<QMouseEvent*>(event);
+        if (m_currentView == tree_view && tree_view->IsFolderBlankAt(mouseEvent->pos())) {
+            return true;
+        }
 
         QModelIndex index = m_currentView->indexAt(mouseEvent->pos());
         if (!index.isValid()) {

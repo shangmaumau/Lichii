@@ -12,10 +12,14 @@
 #include <QGroupBox>
 #include <QKeyEvent>
 #include <QLineEdit>
+#include <QMenu>
+#include <QMenuBar>
 #include <QPersistentModelIndex>
 #include <QPointer>
 #include <QScrollArea>
 #include <QScrollBar>
+#include <QSet>
+#include <QSlider>
 #include <QStyleOptionGroupBox>
 #include <QTabBar>
 #include <QTabWidget>
@@ -32,6 +36,10 @@ QRect InScope(const QWidget& widget, const QWidget& scope) {
 }
 
 } // namespace
+
+bool IsControllerMode() {
+    return qApp && qApp->property(ControllerInputProperty).toBool();
+}
 
 RowStep StepAcrossRow(int current, int count, int step, bool repeated) {
     if (count == 0) {
@@ -83,9 +91,33 @@ QWidget* ResolveWindow(QWidget* active, QWidget* modal, QWidget* popup) {
     return front;
 }
 
+QMenuBar* MenuBarForPopup(const QWidget* popup, QAction** root) {
+    const auto* menu = qobject_cast<const QMenu*>(popup);
+    QSet<const QMenu*> visited;
+    while (menu && !visited.contains(menu)) {
+        visited.insert(menu);
+        auto* action = menu->menuAction();
+        const auto owners = action->associatedObjects();
+        const QMenu* parent_menu = nullptr;
+        for (auto* owner : owners) {
+            if (auto* bar = qobject_cast<QMenuBar*>(owner); bar && bar->isVisible()) {
+                if (root) {
+                    *root = action;
+                }
+                return bar;
+            }
+            if (auto* parent = qobject_cast<QMenu*>(owner); parent && parent != menu) {
+                parent_menu = parent;
+            }
+        }
+        menu = parent_menu ? parent_menu : qobject_cast<const QMenu*>(menu->parentWidget());
+    }
+    return nullptr;
+}
+
 bool IsControl(const QWidget& widget) {
     if (widget.isWindow() || !widget.isVisible() || !widget.isEnabled() ||
-        !(widget.focusPolicy() & Qt::TabFocus) || widget.focusProxy() ||
+        widget.focusPolicy() == Qt::NoFocus || widget.focusProxy() ||
         qobject_cast<const QScrollArea*>(&widget)) {
         return false;
     }
@@ -189,29 +221,31 @@ void Focus(QWidget& widget, Qt::FocusReason reason) {
     }
 }
 
-bool Move(QWidget& window, QWidget* current, Qt::Key key) {
-    const auto controls = Controls(window);
+bool Move(QWidget& scope, QWidget* current, Qt::Key key) {
+    const auto controls = Controls(scope);
     if (controls.isEmpty()) {
         return false;
     }
+    const bool in_scope = current && current->window() == scope.window() &&
+                          (current == &scope || scope.isAncestorOf(current));
     if (key == Qt::Key_Tab || key == Qt::Key_Backtab) {
         const bool forward = key == Qt::Key_Tab;
-        auto* next = current && current->window() == &window ? current : &window;
+        auto* next = in_scope ? current : &scope;
         do {
             next = forward ? next->nextInFocusChain() : next->previousInFocusChain();
             if (controls.contains(next)) {
                 Focus(*next, forward ? Qt::TabFocusReason : Qt::BacktabFocusReason);
                 return true;
             }
-        } while (next != current && next != &window);
+        } while (next != current && next != &scope);
         Focus(*(forward ? controls.front() : controls.back()));
         return true;
     }
-    if (!current || current == &window || current->window() != &window) {
+    if (!in_scope || current == &scope) {
         Focus(*controls.front());
         return true;
     }
-    if (auto* best = DirectionalTarget(window, *current, key)) {
+    if (auto* best = DirectionalTarget(scope, *current, key)) {
         Focus(*best);
         return true;
     }
@@ -257,14 +291,43 @@ QWidget* DirectionalTarget(const QWidget& scope, const QWidget& current, Qt::Key
     return best;
 }
 
+void StepSlider(QSlider& slider, bool increase) {
+    const int value = slider.value();
+    if (value == (increase ? slider.maximum() : slider.minimum())) {
+        return;
+    }
+    const bool tracking = slider.hasTracking();
+    slider.setTracking(false);
+    slider.setSliderPosition(value + (increase ? 1 : -1));
+    slider.setTracking(tracking);
+    slider.triggerAction(QAbstractSlider::SliderMove);
+}
+
 bool MoveInControl(QWidget& widget, Qt::Key key, bool repeated) {
     const bool horizontal = key == Qt::Key_Left || key == Qt::Key_Right;
     if (widget.property("controllerNativeDirection").toBool() ||
         (horizontal && widget.property("controllerHorizontalDirection").toBool())) {
         return SendKey(&widget, key, repeated);
     }
-    if (qobject_cast<QTabBar*>(&widget)) {
-        return horizontal && SendKey(&widget, key, repeated);
+    if (auto* tabs = qobject_cast<QTabBar*>(&widget)) {
+        if (!horizontal) {
+            return false;
+        }
+        const NavigationState previous(tabs);
+        const QPointer<QTabBar> guard(tabs);
+        SendKey(tabs, key, repeated);
+        return !guard || NavigationState(guard) != previous;
+    }
+    if (auto* slider = qobject_cast<QSlider*>(&widget)) {
+        if (horizontal != (slider->orientation() == Qt::Horizontal)) {
+            return false;
+        }
+        bool increase = key == Qt::Key_Right || key == Qt::Key_Up;
+        if (horizontal && slider->isRightToLeft()) {
+            increase = !increase;
+        }
+        StepSlider(*slider, increase != slider->invertedControls());
+        return true;
     }
     if (auto* slider = qobject_cast<QAbstractSlider*>(&widget)) {
         return horizontal == (slider->orientation() == Qt::Horizontal) &&

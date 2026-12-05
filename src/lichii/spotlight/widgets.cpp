@@ -11,6 +11,8 @@
 #include <QPropertyAnimation>
 
 #include "lichii/spotlight/theme.h"
+#include "lichii/util/controller_focus.h"
+#include "lichii/util/focus_halo.h"
 #include "lichii/util/interaction_feedback.h"
 
 namespace Spotlight {
@@ -25,7 +27,8 @@ void FillRounded(QPainter& painter, const QRectF& rect, qreal radius, const QCol
 
 class ShowFade final : public QObject {
 public:
-    ShowFade(QWidget* window, int duration_) : QObject(window), duration(duration_) {
+    ShowFade(QWidget* window, int duration_, std::function<void()> revealed_)
+        : QObject(window), duration(duration_), revealed(std::move(revealed_)) {
         window->installEventFilter(this);
     }
 
@@ -39,6 +42,13 @@ protected:
             animation->setStartValue(0.0);
             animation->setEndValue(1.0);
             animation->setEasingCurve(QEasingCurve::OutCubic);
+            if (revealed) {
+                connect(animation, &QAbstractAnimation::finished, window, [this, window] {
+                    if (window->isVisible()) {
+                        revealed();
+                    }
+                });
+            }
             animation->start(QAbstractAnimation::DeleteWhenStopped);
         }
         return false;
@@ -46,6 +56,7 @@ protected:
 
 private:
     int duration;
+    std::function<void()> revealed;
 };
 
 // QGraphicsOpacityEffect resamples the widget's pixmap when the scale is fractional; this copies
@@ -123,12 +134,13 @@ void FadeIn(QWidget* widget, int duration) {
     animation->start(QAbstractAnimation::DeleteWhenStopped);
 }
 
-void FadeInOnShow(QWidget* window, int duration) {
-    new ShowFade(window, duration);
+void FadeInOnShow(QWidget* window, int duration, std::function<void()> revealed) {
+    new ShowFade(window, duration, std::move(revealed));
 }
 
 bool HasKeyboardFocus(const QWidget* widget) {
-    return widget->hasFocus() && widget->window()->testAttribute(Qt::WA_KeyboardFocusChange);
+    return !Lichii::ControllerFocus::IsControllerMode() && widget->hasFocus() &&
+           widget->window()->testAttribute(Qt::WA_KeyboardFocusChange);
 }
 
 HoverFade::HoverFade(QWidget* owner) {
@@ -148,11 +160,12 @@ void HoverFade::SetHovered(bool hovered) {
 }
 
 qreal HoverFade::Value() const {
-    return animation.currentValue().toReal();
+    return Lichii::ControllerFocus::IsControllerMode() ? 0.0 : animation.currentValue().toReal();
 }
 
 CircleButton::CircleButton(QString icon, int diameter_, QWidget* parent)
     : QAbstractButton(parent), icon_name(std::move(icon)), diameter(diameter_) {
+    FocusHalo::SetRadius(*this, FocusHalo::Pill);
     setCursor(Qt::PointingHandCursor);
     setFocusPolicy(Qt::TabFocus);
     setFixedSize(diameter, diameter);
@@ -208,6 +221,7 @@ void CircleButton::leaveEvent(QEvent*) {
 
 PillButton::PillButton(const QString& text, QString icon, Kind kind_, int height_, QWidget* parent)
     : QAbstractButton(parent), icon_name(std::move(icon)), kind(kind_), height(height_) {
+    FocusHalo::SetRadius(*this, FocusHalo::Pill);
     setText(text);
     setCursor(Qt::PointingHandCursor);
     setFocusPolicy(Qt::TabFocus);
@@ -386,6 +400,11 @@ QRectF SegmentedControl::SelectionRect() const {
                                                         : QRectF(SegmentRect(current));
 }
 
+QRect SegmentedControl::FocusSegment(const std::optional<QPoint>& pointer) const {
+    const int index = pointer ? SegmentAt(*pointer) : current;
+    return index >= 0 && index < enabled.size() && enabled[index] ? SegmentRect(index) : QRect{};
+}
+
 int SegmentedControl::SegmentAt(const QPoint& point) const {
     for (int i = 0; i < options.size(); ++i) {
         if (SegmentRect(i).contains(point)) {
@@ -416,13 +435,13 @@ void SegmentedControl::paintEvent(QPaintEvent*) {
         QColor ink = Color::Text();
         if (selected) {
             ink = kind == Kind::Light ? Color::InverseInk() : Color::OnAccent();
-        } else if (i == hovered && enabled[i]) {
+        } else if (!Lichii::ControllerFocus::IsControllerMode() && i == hovered && enabled[i]) {
             FillRounded(painter, segment, segment.height() / 2.0, Color::Fill());
         }
         if (!enabled[i]) {
             ink = Color::TextFaint();
         }
-        if (hasFocus() && selected) {
+        if (HasKeyboardFocus(this) && selected) {
             painter.setPen(QPen(Color::Text(), 1));
             painter.setBrush(Qt::NoBrush);
             painter.drawRoundedRect(QRectF(segment).adjusted(-1.5, -1.5, 1.5, 1.5),
@@ -467,10 +486,11 @@ void SegmentedControl::keyPressEvent(QKeyEvent* event) {
         QWidget::keyPressEvent(event);
         return;
     }
-    Step(step);
+    event->setAccepted(Step(step));
 }
 
 ToggleSwitch::ToggleSwitch(QWidget* parent) : QAbstractButton(parent) {
+    FocusHalo::SetRadius(*this, FocusHalo::Pill);
     setCheckable(true);
     setProperty(Lichii::UiFeedback::PointerFeedbackManagedProperty, true);
     setCursor(Qt::PointingHandCursor);
@@ -509,7 +529,8 @@ void ToggleSwitch::paintEvent(QPaintEvent*) {
     if (!isEnabled()) {
         track.setAlphaF(track.alphaF() * 0.4f);
     }
-    FillRounded(painter, rect(), height() / 2.0, track, hasFocus() ? Color::Text() : QColor{});
+    FillRounded(painter, rect(), height() / 2.0, track,
+                HasKeyboardFocus(this) ? Color::Text() : QColor{});
     const int diameter = height() - 6;
     const qreal x = 3 + (width() - diameter - 6) * on;
     painter.setPen(Qt::NoPen);

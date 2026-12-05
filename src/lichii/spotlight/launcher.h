@@ -56,6 +56,7 @@ public:
     void SetActive(bool active);
     void SetHeaderVisible(bool visible);
     bool IsEditingSearch(const QWidget* widget) const;
+    bool HasControllerPlatformFilter() const;
     bool HandleControllerNavigation(const QWidget& focus, Qt::Key key, bool repeated);
 
 signals:

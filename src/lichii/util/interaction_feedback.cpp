@@ -58,7 +58,10 @@ Cue FocusCue(const QWidget& widget) {
     return Cue::Move;
 }
 
-Cue ButtonDecisionCue(QAbstractButton& button) {
+std::optional<Cue> ButtonDecisionCue(QAbstractButton& button) {
+    if (button.property(DeferredButtonDecisionProperty).toBool()) {
+        return std::nullopt;
+    }
     const auto* box = qobject_cast<const QDialogButtonBox*>(button.parentWidget());
     return button.property("controllerBackButton").toBool() ||
                    (box && box->buttonRole(&button) == QDialogButtonBox::RejectRole)

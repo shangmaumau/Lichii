@@ -28,6 +28,8 @@
 #include "lichii/spotlight/theme.h"
 #include "lichii/spotlight/top_bar.h"
 #include "lichii/spotlight/widgets.h"
+#include "lichii/util/controller_focus.h"
+#include "lichii/util/focus_halo.h"
 #include "qt_common/config/uisettings.h"
 
 namespace Spotlight {
@@ -80,6 +82,7 @@ public:
     enum class Kind { Minimize, Maximize, Close };
 
     WindowButton(Kind kind_, QWidget* parent) : QAbstractButton(parent), kind(kind_) {
+        FocusHalo::SetRadius(*this, 7);
         setFixedSize(28, 28);
         setFocusPolicy(Qt::TabFocus);
         setMouseTracking(true);
@@ -113,7 +116,8 @@ protected:
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        const bool hover = underMouse() || native_hover;
+        const bool hover = !Lichii::ControllerFocus::IsControllerMode() &&
+                           (underMouse() || native_hover);
         const bool focused = HasKeyboardFocus(this);
         const bool close_hover = hover && kind == Kind::Close;
         const auto ink = close_hover ? Color::OnClose() : hover ? Color::Text() : Color::TextSoft();
@@ -170,6 +174,7 @@ private:
 class TitleMenuButton final : public QAbstractButton {
 public:
     TitleMenuButton(const QString& name, QWidget* parent) : QAbstractButton(parent) {
+        FocusHalo::SetRadius(*this, FocusHalo::Pill);
         setText(name);
         setAccessibleName(name);
         setCheckable(true);
@@ -189,7 +194,7 @@ protected:
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(hasFocus() || isChecked() ? QPen(Color::Accent()) : Qt::NoPen);
+        painter.setPen(isChecked() ? QPen(Color::Accent()) : Qt::NoPen);
         const bool hovered = rect().contains(mapFromGlobal(QCursor::pos()));
         painter.setBrush(isChecked()           ? Color::AccentSoft()
                          : hovered || isDown() ? Color::ControlHover()
@@ -599,6 +604,7 @@ TopBar::TopBar(SpotlightSearchField* search, QMenu* add, QAction* settings, QMen
     row->addSpacing(21);
 
     platforms->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    platforms->setFocusPolicy(Qt::NoFocus);
     platforms->setAccessibleName(tr("Filter by console"));
     connect(platforms, &SegmentedControl::CurrentChanged, this, [this](int index) {
         emit PlatformChanged(static_cast<Lichii::LibraryPlatform>(index));

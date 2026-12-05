@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
+#include <cstdlib>
 #include <utility>
 
 #include <QAbstractItemModel>
@@ -10,6 +11,7 @@
 #include <QEasingCurve>
 #include <QHeaderView>
 #include <QImage>
+#include <QMouseEvent>
 #include <QPainter>
 #include <QScrollBar>
 #include <QScroller>
@@ -23,11 +25,12 @@
 #include "qt_common/game_list/game_list_p.h"
 #include "qt_common/game_list/model.h"
 #include "lichii/util/interaction_feedback.h"
+#include "lichii/util/controller_focus.h"
 #include "lichii/game/common.h"
+#include "lichii/game/artwork_image.h"
 #include "lichii/spotlight/theme.h"
 #include "lichii/game/game_tree.h"
 #include "lichii/util/util.h"
-#include "lichii/game/artwork_image.h"
 
 namespace {
 
@@ -44,6 +47,12 @@ bool IsFolder(const QModelIndex& index) {
     return type == GameListItemType::CustomDir || type == GameListItemType::SdmcDir ||
            type == GameListItemType::UserNandDir || type == GameListItemType::SysNandDir ||
            type == GameListItemType::Favorites;
+}
+
+QString FolderGameCount(const QModelIndex& index) {
+    const int games = index.model()->rowCount(index);
+    return games == 1 ? QCoreApplication::translate("GameList", "1 game")
+                      : QCoreApplication::translate("GameList", "%1 games").arg(games);
 }
 
 // Draws the name column the way Lichii Dark lays it out: a game's title over a muted
@@ -116,15 +125,12 @@ public:
             const QString title =
                 title_metrics.elidedText(lines.value(0), Qt::ElideRight, rect.width());
             painter->drawText(rect, Qt::AlignVCenter | Qt::AlignLeft, title);
-            const int games = index.model()->rowCount(index);
             const int x = rect.left() + title_metrics.horizontalAdvance(title) + 10;
             painter->setFont(item.font);
             painter->setPen(Spotlight::Color::TextSecondary());
             painter->drawText(QRect(x, rect.top(), std::max(0, rect.right() - x), rect.height()),
                               Qt::AlignVCenter | Qt::AlignLeft,
-                              games == 1
-                                  ? QCoreApplication::translate("GameList", "1 game")
-                                  : QCoreApplication::translate("GameList", "%1 games").arg(games));
+                              FolderGameCount(index));
             painter->restore();
             return;
         }
@@ -198,6 +204,40 @@ public:
         const auto decoration_size = PrepareDecoration(item, picture, type);
         const QStyle* style = item.widget != nullptr ? item.widget->style() : QApplication::style();
         return DecorationRect(item, decoration_size, *style);
+    }
+
+    QRect FolderContentsRect(const QStyleOptionViewItem& option, const QModelIndex& index) const {
+        QStyleOptionViewItem item(option);
+        initStyleOption(&item, index);
+        const QString label = item.text.section(QChar::LineSeparator, 0, 0);
+        const auto picture = index.data(Qt::DecorationRole).value<QPixmap>();
+        const auto type = index.data(GameListItem::TypeRole).value<GameListItemType>();
+        const auto decoration = PrepareDecoration(item, picture, type);
+        const auto* style = item.widget ? item.widget->style() : QApplication::style();
+        item.text.clear();
+        const auto icon = DecorationRect(item, decoration, *style);
+        const int text_left = icon.isEmpty() ? item.rect.left() + 4 : icon.right() + 9;
+        QFont font = item.font;
+        if (IsLichiiTheme()) {
+            font.setWeight(QFont::DemiBold);
+        }
+        const int count_width = IsLichiiTheme() ? QFontMetrics(item.font).horizontalAdvance(
+                                                    FolderGameCount(index)) + 10 : 0;
+        const int right = std::min(item.rect.right(), text_left +
+            QFontMetrics(font).horizontalAdvance(label) + count_width);
+        const int left = icon.isEmpty() ? text_left : icon.left();
+        return {QPoint(left, item.rect.top()), QPoint(right, item.rect.bottom())};
+    }
+
+    QRect AddDirectoryContentsRect(QStyleOptionViewItem item, const QModelIndex& index) const {
+        initStyleOption(&item, index);
+        const auto* style = item.widget ? item.widget->style() : QApplication::style();
+        const auto icon = style->subElementRect(QStyle::SE_ItemViewItemDecoration, &item, item.widget);
+        auto text = style->subElementRect(QStyle::SE_ItemViewItemText, &item, item.widget);
+        const int inset = style->pixelMetric(QStyle::PM_FocusFrameHMargin, &item, item.widget) + 1;
+        text.setWidth(std::min(text.width(), QFontMetrics(item.font).horizontalAdvance(item.text) +
+                                                 2 * inset));
+        return icon.united(text);
     }
 
 private:
@@ -282,10 +322,10 @@ GameTree::GameTree(QWidget* parent) : QTreeView{parent} {
     setIndentation(28);
     setSelectionMode(QHeaderView::SingleSelection);
     setSelectionBehavior(QHeaderView::SelectRows);
-    setProperty("controllerHighlightItem", true);
     setVerticalScrollMode(QHeaderView::ScrollPerPixel);
     setHorizontalScrollMode(QHeaderView::ScrollPerPixel);
     setSortingEnabled(true);
+    header()->setFocusPolicy(Qt::ClickFocus);
     setEditTriggers(QHeaderView::NoEditTriggers);
     setContextMenuPolicy(Qt::CustomContextMenu);
     setAttribute(Qt::WA_AcceptTouchEvents, true);
@@ -329,17 +369,97 @@ QModelIndex GameTree::ControllerRow(bool forward, bool from_edge) {
                     ? moveCursor(forward ? MoveHome : MoveEnd, Qt::NoModifier).siblingAtColumn(0)
                     : adjacent(current);
     for (; next.isValid(); next = adjacent(next)) {
-        if (next.flags().testFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable) &&
-            next.data(GameListItem::TypeRole).value<GameListItemType>() != GameListItemType::AddDir) {
+        if (next.flags().testFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable)) {
             return next;
         }
     }
     return {};
 }
 
+QRect GameTree::SortSectionRect(int section) const {
+    const auto* columns = header();
+    if (section < 0 || section >= columns->count() || columns->isSectionHidden(section)) {
+        return {};
+    }
+    return {columns->sectionViewportPosition(section), 0, columns->sectionSize(section),
+            columns->viewport()->height()};
+}
+
+int GameTree::FocusedSortSection() const {
+    return SortSectionRect(sort_section).isEmpty() ? header()->sortIndicatorSection() : sort_section;
+}
+
+void GameTree::RevealSortSection() {
+    const auto area = SortSectionRect(sort_section);
+    auto* scroll = horizontalScrollBar();
+    const int overflow = area.right() - header()->viewport()->width() + 1;
+    const int offset = area.left() < 0 ? area.left() : std::max(0, overflow);
+    scroll->setValue(scroll->value() + offset);
+}
+
+bool GameTree::FocusSortHeader() {
+    auto* columns = header();
+    if (!columns->isVisible() || !columns->sectionsClickable()) {
+        return false;
+    }
+    sort_section = GameListModel::COLUMN_NAME;
+    if (SortSectionRect(sort_section).isEmpty()) {
+        sort_section = -1;
+        for (int visual = 0; visual < columns->count(); ++visual) {
+            const int section = columns->logicalIndex(visual);
+            if (!SortSectionRect(section).isEmpty()) {
+                sort_section = section;
+                break;
+            }
+        }
+    }
+    if (sort_section < 0) {
+        return false;
+    }
+    RevealSortSection();
+    columns->setFocus(Qt::BacktabFocusReason);
+    return true;
+}
+
+bool GameTree::HandleSortHeader(Qt::Key key) {
+    auto* columns = header();
+    sort_section = FocusedSortSection();
+    if (key == Qt::Key_Down) {
+        setFocus(Qt::TabFocusReason);
+        return true;
+    }
+    if (key == Qt::Key_Enter && !SortSectionRect(sort_section).isEmpty()) {
+        const bool reverse = sort_section == columns->sortIndicatorSection() &&
+                             columns->sortIndicatorOrder() == Qt::AscendingOrder;
+        sortByColumn(sort_section, reverse ? Qt::DescendingOrder : Qt::AscendingOrder);
+        Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::Confirm);
+        return true;
+    }
+    if (key != Qt::Key_Left && key != Qt::Key_Right) {
+        return false;
+    }
+    const int step = key == Qt::Key_Right ? 1 : -1;
+    int position = SortSectionRect(sort_section).isEmpty() ? -1 : columns->visualIndex(sort_section);
+    if (position < 0) {
+        position = step > 0 ? -1 : columns->count();
+    }
+    for (int i = position + step; i >= 0 && i < columns->count(); i += step) {
+        const int section = columns->logicalIndex(i);
+        const auto area = SortSectionRect(section);
+        if (area.isEmpty()) {
+            continue;
+        }
+        sort_section = section;
+        RevealSortSection();
+        Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::Move);
+        break;
+    }
+    return true;
+}
+
 bool GameTree::HandleControllerFolder(Qt::Key key, bool repeated) {
-    const bool left = key == Qt::Key_Left || key == Qt::Key_Backtab || key == Qt::Key_PageUp;
-    const bool right = key == Qt::Key_Right || key == Qt::Key_Tab || key == Qt::Key_PageDown;
+    const bool left = key == Qt::Key_Left;
+    const bool right = key == Qt::Key_Right;
     const bool confirm = key == Qt::Key_Enter;
     if (!left && !right && !confirm && key != Qt::Key_Escape) {
         return false;
@@ -355,9 +475,6 @@ bool GameTree::HandleControllerFolder(Qt::Key key, bool repeated) {
     }
     const bool expand = right || (confirm && !isExpanded(folder));
     if (isExpanded(folder) == expand) {
-        if (!repeated && (left || right) && key != Qt::Key_Left && key != Qt::Key_Right) {
-            Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::CursorError);
-        }
         return true;
     }
     if (QScroller::hasScroller(viewport())) {
@@ -394,12 +511,85 @@ bool GameTree::HandleControllerFolder(Qt::Key key, bool repeated) {
 
 bool GameTree::viewportEvent(QEvent* event) {
     const auto type = event->type();
+    if (type == QEvent::MouseButtonDblClick) {
+        const auto* mouse = static_cast<QMouseEvent*>(event);
+        if (mouse->button() == Qt::LeftButton &&
+            indexAt(mouse->position().toPoint())
+                    .siblingAtColumn(0)
+                    .data(GameListItem::TypeRole)
+                    .value<GameListItemType>() == GameListItemType::AddDir) {
+            return true;
+        }
+    }
     if (type == QEvent::MouseButtonPress || type == QEvent::MouseButtonRelease ||
         type == QEvent::MouseButtonDblClick) {
+        if (IsFolderBlankAt(static_cast<QMouseEvent*>(event)->position().toPoint())) {
+            return true;
+        }
         const QScopedValueRollback guard(pointer_folder_action, true);
         return QTreeView::viewportEvent(event);
     }
     return QTreeView::viewportEvent(event);
+}
+
+QModelIndex GameTree::indexAt(const QPoint& point) const {
+    return IsFolderBlankAt(point) ? QModelIndex{} : QTreeView::indexAt(point);
+}
+
+bool GameTree::IsFolderBlankAt(const QPoint& point) const {
+    auto index = QTreeView::indexAt(point).siblingAtColumn(GameListModel::COLUMN_NAME);
+    if (!index.isValid()) {
+        const int name_right = header()->sectionViewportPosition(GameListModel::COLUMN_NAME) +
+                               header()->sectionSize(GameListModel::COLUMN_NAME) - 1;
+        index = QTreeView::indexAt(QPoint(name_right, point.y()));
+    }
+    if (!IsFolder(index)) {
+        return false;
+    }
+    auto area = FolderRect(index);
+    if (model()->hasChildren(index)) {
+        area.setLeft(std::min(area.left(), visualRect(index).left() - indentation()));
+    }
+    return !area.contains(point);
+}
+
+QRect GameTree::FolderRect(const QModelIndex& index) const {
+    const auto name = index.siblingAtColumn(GameListModel::COLUMN_NAME);
+    if (!IsFolder(name)) {
+        return {};
+    }
+    QStyleOptionViewItem option;
+    initViewItemOption(&option);
+    option.rect = visualRect(name);
+    if (option.rect.isEmpty()) {
+        return {};
+    }
+    const auto* delegate =
+        static_cast<const LichiiNameDelegate*>(itemDelegateForColumn(GameListModel::COLUMN_NAME));
+    const int padding = qRound(6.0 * logicalDpiX() / 72.0);
+    return delegate->FolderContentsRect(option, name).adjusted(-padding, 3, padding, -3)
+        .intersected(QRect(header()->sectionViewportPosition(GameListModel::COLUMN_NAME),
+                           option.rect.top(), header()->sectionSize(GameListModel::COLUMN_NAME),
+                           option.rect.height()));
+}
+
+QRect GameTree::AddDirectoryRect(const QModelIndex& index) const {
+    const auto name = index.siblingAtColumn(GameListModel::COLUMN_NAME);
+    if (name.data(GameListItem::TypeRole).value<GameListItemType>() != GameListItemType::AddDir) {
+        return {};
+    }
+    QStyleOptionViewItem option;
+    initViewItemOption(&option);
+    option.rect = visualRect(name);
+    if (option.rect.isEmpty()) {
+        return {};
+    }
+    const auto* delegate =
+        static_cast<const LichiiNameDelegate*>(itemDelegateForColumn(GameListModel::COLUMN_NAME));
+    const auto contents = delegate->AddDirectoryContentsRect(option, name);
+    const int padding = qRound(6.0 * logicalDpiX() / 72.0);
+    return QRect(contents.left() - padding, option.rect.top() + 3,
+                 contents.width() + 2 * padding, option.rect.height() - 6);
 }
 
 void GameTree::currentChanged(const QModelIndex& current, const QModelIndex& previous) {
@@ -427,7 +617,9 @@ void GameTree::drawRow(QPainter* painter, const QStyleOptionViewItem& option,
     const auto type = index.data(GameListItem::TypeRole).value<GameListItemType>();
     const bool selected = option.state.testFlag(QStyle::State_Selected) &&
                           (type != GameListItemType::Game || iconSize().isEmpty());
-    const bool hovered = option.state.testFlag(QStyle::State_MouseOver);
+    const bool hovered = !Lichii::ControllerFocus::IsControllerMode() &&
+                         option.state.testFlag(QStyle::State_MouseOver);
+    const bool folder = IsFolder(index);
     if (selected || hovered || type != GameListItemType::Game) {
         const auto fill = selected ? Spotlight::Color::AccentSoft()
                                    : hovered ? Spotlight::Color::RowHover()
@@ -436,10 +628,16 @@ void GameTree::drawRow(QPainter* painter, const QStyleOptionViewItem& option,
         painter->setRenderHint(QPainter::Antialiasing);
         painter->setPen(Qt::NoPen);
         painter->setBrush(fill);
-        painter->drawRoundedRect(option.rect.adjusted(2, 2, -2, -2), 10, 10);
+        painter->drawRoundedRect(folder ? FolderRect(index) : option.rect.adjusted(2, 2, -2, -2),
+                                 10, 10);
         painter->restore();
     }
-    QTreeView::drawRow(painter, option, index);
+    auto row_option = option;
+    if (folder) {
+        row_option.state &= ~(QStyle::State_Selected | QStyle::State_MouseOver |
+                              QStyle::State_HasFocus);
+    }
+    QTreeView::drawRow(painter, row_option, index);
     if (type == GameListItemType::Game) {
         const auto row = option.rect.adjusted(10, 0, -10, 0);
         painter->fillRect(row.left(), row.bottom(), row.width(), 1, Spotlight::Color::StrokeSubtle());
@@ -655,6 +853,9 @@ void GameTree::ApplyFilter(const QString& edit_filter_text, GameListModel* model
     }
 
     setRowHidden(0, model->invisibleRootItem()->index(), true);
+    const auto current = currentIndex().siblingAtColumn(0);
+    const auto folder_before = current.parent();
+    QModelIndex nearest;
 
     for (int i = 1; i < model->rowCount() - 1; ++i) {
         auto* folder = model->item(i, 0);
@@ -669,9 +870,23 @@ void GameTree::ApplyFilter(const QString& edit_filter_text, GameListModel* model
             if (Lichii::FilterMatches(edit_filter_text, child, platform)) {
                 setRowHidden(j, folder_index, false);
                 ++result_count;
+                if (folder_index == folder_before &&
+                    (!nearest.isValid() || std::abs(j - current.row()) <=
+                                               std::abs(nearest.row() - current.row()))) {
+                    nearest = child->index();
+                }
             } else {
                 setRowHidden(j, folder_index, true);
             }
+        }
+    }
+    if (folder_before.isValid() &&
+        (isRowHidden(current.row(), folder_before) || isRowHidden(folder_before.row(), {}))) {
+        const auto replacement = nearest.isValid() ? nearest : folder_before;
+        setCurrentIndex(isRowHidden(folder_before.row(), {}) ? ControllerRow(true, true)
+                                                            : replacement);
+        if (hasFocus() && currentIndex().isValid()) {
+            scrollTo(currentIndex());
         }
     }
 

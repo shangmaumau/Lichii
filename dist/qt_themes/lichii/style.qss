@@ -76,16 +76,12 @@ QToolButton[spotlightView="true"]:checked {
     background: @controlHover@;
 }
 
-QToolButton[spotlightView="true"]:focus {
-    border-color: @accent@;
-}
-
 /* Menus ----------------------------------------------------------------- */
 
 QMenuBar {
     background-color: @menu@;
     border-bottom: 1px solid @menuStroke@;
-    padding: 3px 13px;
+    padding: 5px 13px;
     font-weight: 500;
 }
 
@@ -436,16 +432,8 @@ QComboBox:hover {
     background-color: @control@;
 }
 
-QLineEdit:focus,
-QAbstractSpinBox:focus,
-QPlainTextEdit:focus,
-QTextEdit:focus,
 QComboBox:on {
     border-color: @accent@;
-}
-
-QComboBox:focus {
-    border-color: @accent179@;
 }
 
 QLineEdit:disabled,
@@ -1025,10 +1013,6 @@ QAbstractItemView {
     selection-background-color: @accentSoft@;
     selection-color: @text@;
     show-decoration-selected: 1;
-}
-
-QAbstractItemView:focus {
-    border-color: @ink36@;
 }
 
 QAbstractItemView::item {

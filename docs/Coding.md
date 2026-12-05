@@ -21,14 +21,69 @@ Keep your code simple, efficient, and readable.
 
 Use ordinary Qt focus policies and enabled states for controls. `ControllerFocus` resolves the
 foreground window, discovers controls in that window or a given group, and reveals the selected
-control inside scroll areas. Plain forms use directional movement between controls. Lists and other
-widgets that navigate their own content get the direction first. Give nested dialogs an owning
+control inside scroll areas. Give actionable buttons `Qt::ClickFocus` if they belong in directional
+navigation but should stay out of the Tab order. Plain forms use directional movement between
+controls. Lists and other widgets that navigate their own content get the direction first. Give nested dialogs an owning
 widget so input follows the active dialog. Give horizontal movement priority within a visual
-row, allowing small vertical offsets across columns. Use the interactive header as the focus
-rectangle for checkable groups. Route L/R to the first selectable tab row and ZL/ZR to the tab
-row inside the active page. An unassigned shoulder press leaves the focus unchanged. Handle
-view-specific shortcuts at the view level and leave standard movement and actions to the
-shared dispatcher.
+row, including each enabled option of a segmented control. Use the interactive header as the focus
+rectangle for checkable groups.
+
+The shared dispatcher owns input mode. Controller input hides the pointer and clears pointer hover
+across the application. All screens share one visible focus outline. The outline follows the latest
+valid target across controls, covers, menus, dialogs and the on-screen keyboard. Pointer motion,
+clicks and wheel input restore pointer mode and end controller
+hold. Keep the last valid focus outline when the pointer crosses empty space or a control temporarily
+loses focus. Track a retained item outline with the item as its view scrolls. Custom hover painters
+must honor the shared mode and preserve committed
+selection. Keep focus and selection separate so directional movement can reach an unchecked tab
+before Confirm activates it.
+
+When controller navigation starts over a focusable control, initialize focus from the last
+pointer position in the active window. Settings sidebar highlight follows controller focus or
+pointer hover for the outline, while the active category keeps its selected fill. Use the same
+outline for both input modes. Custom-painted controls supply the outline radius from their
+visual shape, including the corner radius plus the outward distance of a cover outline. Confirm
+enters the active category at the first actionable control in the leftmost content column. Keep
+directional movement inside the sidebar or the content. Back from the controls or a nested page
+returns to its sidebar category, and Back from the sidebar closes Settings. The upper-right
+content control connects to the settings window buttons.
+
+The control or view owns committed selection. In the two home shelves, hovering moves the
+outline, clicking selects the game, and scrolling changes only the visible items. Controller
+navigation resumes from the selected game. A settings field wrapped in a painted surface gives
+the shared outline that surface as its target.
+
+Resolve an open menu through its owning actions. Left and Right move between top-level menus,
+and Right enters a submenu when the current item has one. Left returns from a submenu. Draw the
+outline around the menu item under the pointer or controller focus, including on the menu bar.
+Confirm on the menu bar opens the top-level menu and focuses its first item. A separate Confirm or
+Right on a focused submenu item opens the next level. Play one cue for each level opened.
+
+Give each launcher row a route into the adjacent rows. Keep the grid's repeated movement inside
+the grid. A fresh Up at the first row reaches the library toolbar. The launcher keeps search,
+actions and window controls in one directional order even when its header wraps. A fresh Up from
+the first row of a tree view reaches its sortable headers. Include action rows such as Add Game
+Directory in the same navigation as other selectable rows.
+
+Bind shoulder buttons explicitly. The new launcher uses L/R for its console filter. Settings
+with layered sections use L/R for the upper mode and L2/R2 for the lower section row. Keep these
+shoulder-only rows out of directional focus traversal while allowing pointer activation. Shoulder
+shortcuts change selection and preserve directional focus while the focused control is available.
+Use directional navigation for the standard top-level menus and window controls.
+
+Bind shoulder shortcuts at the screen that owns the row. Settings uses L/R for Everyday and
+Advanced and ZL/ZR for the visible section chips. The sidebar uses directional movement. An
+unbound shoulder or a step past the end of a settings row keeps focus and plays the cursor error
+cue. Screens with their own shoulder actions, including the launcher and on-screen keyboard,
+handle those shortcuts before the dispatcher reports an unbound press.
+
+Route held shoulder presses through the same bindings as the initial press. Repeat one action
+after 300 ms and every 50 ms thereafter. Use 150 ms and 30 ms for directions in the game grid or
+tree, including the All Games grids in PS Exp and Switch Exp. Keep the standard cadence for home
+shelves, settings and surrounding controls. Slider adjustments advance one unit per controller
+action. Held Confirm repeats on step buttons that opt in. Start one cue for each
+successful step. When another step in the same group arrives during playback, start the next
+cue and briefly fade the old tail. Let the final cue ring out.
 
 ### UI feedback
 

@@ -12,18 +12,18 @@ class SpotlightCard : public QStyledItemDelegate {
 public:
     explicit SpotlightCard(QObject* parent = nullptr);
 
-    static constexpr int GlowBlur = 32;
-    /// Where a tile starts in its cell, leaving the first row and column room for the glow. A tile
+    /// Where a tile starts in its cell, leaving room for the outline and hover shadow. A tile
     /// reaches up to HitShift past its cell's right and bottom edges.
     static constexpr int TileOffset = 36;
     static constexpr int HitShift = 20;
-    /// How far the glow and the hover shadow reach outside a cell.
+    /// How far the hover shadow reaches outside a cell.
     static constexpr int EffectMargin = 48 + TileOffset;
 
     void paint(QPainter* painter, const QStyleOptionViewItem& option,
                const QModelIndex& index) const override;
 
     QRect CardRect(const QRect& cell) const;
+    QRect ArtworkRect(const QRect& cell, qreal& radius) const;
     QRect PlayRect(const QRect& cell) const;
     bool HitTest(const QPoint& point, const QRect& cell) const;
     /// The Nextendo player pill in the tile's top-right corner; empty when it shows none.

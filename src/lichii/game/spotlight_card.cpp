@@ -11,6 +11,7 @@
 #include "lichii/game/spotlight_card.h"
 #include "lichii/spotlight/nextendo_live.h"
 #include "lichii/spotlight/theme.h"
+#include "lichii/util/controller_focus.h"
 #include "qt_common/config/uisettings.h"
 #include "qt_common/game_list/game_list_p.h"
 
@@ -171,13 +172,24 @@ bool SpotlightCard::HitTest(const QPoint& point, const QRect& cell) const {
     return target.contains(point);
 }
 
+QRect SpotlightCard::ArtworkRect(const QRect& cell, qreal& radius) const {
+    if (cell.isEmpty()) {
+        return {};
+    }
+    const QRect tile = CardRect(cell);
+    const QRect art = icon_size > 0 ? tile.adjusted(4, 4, -4, -4) : tile;
+    radius = std::min<qreal>(Radius::Tile, std::min(art.width(), art.height()) / 2.0);
+    return art;
+}
+
 void SpotlightCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
                      const QModelIndex& index) const {
-    const bool selected = option.state & QStyle::State_Selected;
-    const bool hover = option.state & QStyle::State_MouseOver;
-    const bool focused = option.state & QStyle::State_HasFocus;
+    const bool hover = !Lichii::ControllerFocus::IsControllerMode() &&
+                       option.state.testFlag(QStyle::State_MouseOver);
     const QRect tile = CardRect(option.rect);
-    const qreal radius = std::min<qreal>(22, tile.height() / 4.0);
+    qreal art_radius = 0;
+    const QRect art = ArtworkRect(option.rect, art_radius);
+    const qreal radius = art_radius + art.left() - tile.left();
     auto light = Color::Text();
     light.setAlpha(0xf2);
     auto shade = Color::Text();
@@ -186,31 +198,21 @@ void SpotlightCard::paint(QPainter* painter, const QStyleOptionViewItem& option,
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing);
     painter->setRenderHint(QPainter::SmoothPixmapTransform);
-    if (selected) {
-        auto glow = Color::Accent();
-        glow.setAlpha(0x8c);
-        PaintShadow(*painter, tile, radius, GlowBlur, 0, glow);
-        painter->setPen(QPen(Color::Accent(), 3));
-        painter->setBrush(light);
-        painter->drawRoundedRect(QRectF(tile).adjusted(-1.5, -1.5, 1.5, 1.5), radius, radius);
-    } else if (hover || focused) {
-        if (hover) {
-            PaintShadow(*painter, tile, radius, 30, 14,
-                        Color::WithAlpha(Color::Shadow(), IsLight() ? 0x4d : 0x8c));
-        }
-        painter->setPen(focused ? Color::Accent() : Qt::transparent);
+    if (hover) {
+        PaintShadow(*painter, tile, radius, 30, 14,
+                    Color::WithAlpha(Color::Shadow(), IsLight() ? 0x4d : 0x8c));
+        painter->setPen(Qt::NoPen);
         painter->setBrush(shade);
         painter->drawRoundedRect(tile, radius, radius);
     }
 
     const QString title = index.data(Qt::DisplayRole).toString();
     if (icon_size > 0) {
-        const QRect art = tile.adjusted(4, 4, -4, -4);
         if (index.data(GameListItemPath::HasIconRole).toBool()) {
             ArtworkImage::PaintIcon(*painter, art, index.data(Qt::DecorationRole).value<QPixmap>(),
-                                    Radius::Tile);
+                                    art_radius);
         } else {
-            ArtworkImage::PaintMissingArt(*painter, art, Radius::Tile);
+            ArtworkImage::PaintMissingArt(*painter, art, art_radius);
             if (!show_name && !hover) {
                 painter->setFont(Font(12, 600));
                 painter->setPen(Color::TextSecondary());

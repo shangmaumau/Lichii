@@ -1410,6 +1410,7 @@ bool IconSearch::AskForApiKey(bool missing) {
     auto* label = new QLabel(text, &dialog);
     label->setTextFormat(Qt::RichText);
     label->setOpenExternalLinks(true);
+    label->setTextInteractionFlags(Qt::TextBrowserInteraction);
     label->setWordWrap(true);
     auto* key_edit = new QLineEdit(
         QString::fromStdString(UISettings::values.steamgriddb_api_key.GetValue()), &dialog);

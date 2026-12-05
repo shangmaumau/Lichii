@@ -3,16 +3,29 @@
 
 #pragma once
 
+#include <algorithm>
+#include <optional>
+
 #include <QConicalGradient>
 #include <QPainter>
+#include <QPointer>
 #include <QVariantAnimation>
 #include <QWidget>
 
 class FocusHalo final : public QWidget {
 public:
-    enum class Weight { Standard, Thin };
+    static constexpr qreal Pill = -1.0;
+    static constexpr auto RadiusProperty = "focusHaloRadius";
+    static constexpr auto RevealProperty = "focusHaloReveal";
+    static constexpr auto TargetProperty = "focusHaloTarget";
+    static constexpr auto GapProperty = "focusHaloGap";
+
+    static void SetRadius(QWidget& widget, qreal radius) {
+        widget.setProperty(RadiusProperty, radius);
+    }
 
     explicit FocusHalo(QWidget* parent) : QWidget(parent) {
+        setObjectName(QStringLiteral("focusHalo"));
         setAttribute(Qt::WA_TransparentForMouseEvents);
         setAttribute(Qt::WA_NoSystemBackground);
         rotation.setStartValue(0.0);
@@ -23,14 +36,23 @@ public:
         hide();
     }
 
-    void ShowAround(const QRect& target, qreal radius, Weight weight = Weight::Standard) {
-        if (target.isEmpty()) {
+    void ShowAround(const QRect& target, qreal radius,
+                    std::optional<QRect> clip = std::nullopt, qreal gap = 2.0) {
+        if (target.isEmpty() || !parentWidget()->isVisible()) {
             hide();
             return;
         }
-        corner_radius = radius;
-        thin = weight == Weight::Thin;
+        const qreal limit = std::min(target.width(), target.height()) / 2.0;
+        corner_radius = radius == Pill ? limit : std::clamp(radius, 0.0, limit);
+        outline_gap = gap;
+        visible_area = clip;
         setGeometry(target.adjusted(-Margin, -Margin, Margin, Margin));
+        if (visible_halo != this) {
+            if (visible_halo) {
+                visible_halo->hide();
+            }
+            visible_halo = this;
+        }
         if (isHidden()) {
             show();
         }
@@ -44,15 +66,23 @@ protected:
     }
 
     void hideEvent(QHideEvent*) override {
+        if (visible_halo == this) {
+            visible_halo.clear();
+        }
         rotation.stop();
     }
 
     void paintEvent(QPaintEvent*) override {
+        if (visible_halo != this) {
+            return;
+        }
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
         painter.setBrush(Qt::NoBrush);
-        const qreal gap = thin ? 1.0 : 2.0;
-        const qreal inset = Margin - gap;
+        if (visible_area) {
+            painter.setClipRect(visible_area->translated(-pos()));
+        }
+        const qreal inset = Margin - outline_gap;
         const QRectF outline = QRectF(rect()).adjusted(inset, inset, -inset, -inset);
         static const QGradientStops stops{{0.00, QColor(85, 225, 255)},
                                           {0.17, QColor(123, 151, 255)},
@@ -66,14 +96,16 @@ protected:
         QBrush gradient(colors);
         gradient.setTransform(QTransform::fromTranslate(outline.center().x(), outline.center().y())
                                   .scale(outline.width() / 2, outline.height() / 2));
-        const qreal radius = corner_radius + gap;
-        painter.setPen(QPen(gradient, thin ? 1.75 : 3.5));
+        const qreal radius = corner_radius + outline_gap;
+        painter.setPen(QPen(gradient, 3.5));
         painter.drawRoundedRect(outline, radius, radius);
     }
 
 private:
+    inline static QPointer<FocusHalo> visible_halo;
     static constexpr int Margin = 9;
     qreal corner_radius = 0;
-    bool thin = false;
+    qreal outline_gap = 2.0;
+    std::optional<QRect> visible_area;
     QVariantAnimation rotation;
 };

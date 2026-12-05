@@ -14,7 +14,6 @@
 
 class QActionGroup;
 class CoverTitleBubble;
-class FocusHalo;
 class GameShowcaseDetails;
 class HomeStoreArtwork;
 class LibraryPageTransition;
@@ -48,9 +47,11 @@ class GameHome final : public QWidget {
              Presentation presentation = Presentation::Classic);
 
     QListView* View() const;
+    QRect CoverFocusRect(const QModelIndex& index, qreal& radius) const;
     QWidget* NavigationTarget() const;
     bool ReturnToShelf(bool animate = true);
     bool IsShelfVisible() const;
+    bool IsCollectionVisible() const;
     bool OpenSelectedGameMenu();
     QModelIndex SourceIndex(const QModelIndex& index) const;
     QModelIndex GetFilterResult();
@@ -71,6 +72,7 @@ class GameHome final : public QWidget {
     void FilterResultReady(int visible, int total);
     void ProfileRequested();
     void SearchFocusRequested();
+    void CoverFocusGeometryChanged();
 
   protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
@@ -126,8 +128,6 @@ class GameHome final : public QWidget {
     QWidget* loading_panel;
     QWidget* loading_covers;
     QLabel* loading_message;
-    FocusHalo* tile_halo;
-    FocusHalo* profile_hover_halo;
     CoverTitleBubble* title_bubble;
     LibraryPageTransition* transition_overlay;
     QPushButton* sort_button;

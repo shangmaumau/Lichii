@@ -2,10 +2,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
+#include <cstdlib>
+#include <tuple>
 
 #include <QFileInfo>
 #include <QFutureWatcher>
 #include <QGridLayout>
+#include <QHeaderView>
 #include <QMenu>
 #include <QPainter>
 #include <QPixmapCache>
@@ -17,6 +20,7 @@
 #include "lichii/game/artwork_image.h"
 #include "lichii/game/game_grid.h"
 #include "lichii/game/game_list.h"
+#include "lichii/game/game_tree.h"
 #include "lichii/spotlight/search_field.h"
 #include "lichii/spotlight/dither.h"
 #include "lichii/spotlight/hero.h"
@@ -28,8 +32,42 @@
 #include "lichii/spotlight/theme.h"
 #include "lichii/spotlight/top_bar.h"
 #include "lichii/spotlight/widgets.h"
+#include "lichii/util/controller_focus.h"
 
 namespace Spotlight {
+namespace {
+
+namespace Focus = Lichii::ControllerFocus;
+
+QRect ScreenRect(const QWidget& control) {
+    const auto rect = Focus::ControlRect(control);
+    return {control.mapToGlobal(rect.topLeft()), rect.size()};
+}
+
+QWidget* ClosestControl(const QWidget& row, const QRect& origin, bool aligned = false,
+                        Qt::Key vertical = Qt::Key_unknown) {
+    QWidget* nearest = nullptr;
+    std::tuple<int, int> distance;
+    for (auto* candidate : Focus::Controls(row)) {
+        if (candidate->parentWidget() && qobject_cast<QLineEdit*>(candidate->parentWidget())) {
+            continue; // Enter a search field before its clear button.
+        }
+        const auto rect = ScreenRect(*candidate);
+        if ((vertical == Qt::Key_Up && rect.bottom() >= origin.top()) ||
+            (vertical == Qt::Key_Down && rect.top() <= origin.bottom())) {
+            continue;
+        }
+        const int gap = std::max({0, rect.left() - origin.right(), origin.left() - rect.right()});
+        const auto score = std::tuple{gap, std::abs(rect.center().x() - origin.center().x())};
+        if ((!aligned || gap == 0) && (!nearest || score < distance)) {
+            nearest = candidate;
+            distance = score;
+        }
+    }
+    return nearest;
+}
+
+} // namespace
 
 // Everything a backdrop shows, captured on the GUI thread so it can be painted on another.
 struct Launcher::BackdropScene {
@@ -110,9 +148,6 @@ Launcher::Launcher(GameList* games_, const PlayTime::PlayTimeManager& playtime_,
     column->addWidget(new NextendoBar(games, this));
 
     connect(top, &TopBar::PlatformChanged, games, &GameList::SetPlatform);
-    connect(games, &GameList::SpotlightPlatformFocusRequested, this, [this] {
-        top->PlatformSelector().setFocus(Qt::BacktabFocusReason);
-    });
     connect(hero, &Hero::PlayRequested, games, &GameList::PlaySelected);
     connect(hero, &Hero::MenuRequested, games, &GameList::ShowSelectedGameMenu);
     connect(hero, &Hero::AddDirectoryRequested, games, &GameList::AddDirectory);
@@ -163,28 +198,115 @@ bool Launcher::IsEditingSearch(const QWidget* widget) const {
     return widget == search && !search->text().isEmpty();
 }
 
+bool Launcher::HasControllerPlatformFilter() const {
+    const auto& filter = top->PlatformSelector();
+    return spotlight_active && filter.isVisible() && filter.isEnabled();
+}
+
 bool Launcher::HandleControllerNavigation(const QWidget& focus, Qt::Key key, bool repeated) {
     if (!spotlight_active || !isVisible()) {
         return false;
     }
     auto& platforms = top->PlatformSelector();
-    const bool forward = key == Qt::Key_Tab || (&focus == &platforms && key == Qt::Key_Right);
-    const bool backward = key == Qt::Key_Backtab || (&focus == &platforms && key == Qt::Key_Left);
-    if (forward || backward) {
-        platforms.Step(forward ? 1 : -1);
-        return true;
+    if (key == Qt::Key_Tab || key == Qt::Key_Backtab) {
+        return HasControllerPlatformFilter() &&
+               platforms.Step(key == Qt::Key_Tab ? 1 : -1);
     }
-    if (&focus == search && key == Qt::Key_Up && !repeated) {
-        platforms.setFocus(Qt::BacktabFocusReason);
-        return true;
+    const bool horizontal = key == Qt::Key_Left || key == Qt::Key_Right;
+    const int step = key == Qt::Key_Right ? 1 : -1;
+    const bool up = key == Qt::Key_Up;
+    if (!horizontal && !up && key != Qt::Key_Down) {
+        return false;
     }
-    if ((&focus == search || &focus == &platforms) && key == Qt::Key_Down) {
-        if (!repeated && games->isVisible() && games->NavigationTarget()->isEnabled()) {
-            games->RestoreFocus();
+
+    const bool in_top = top->isAncestorOf(&focus);
+    if (in_top && horizontal) {
+        auto controls = Focus::Controls(*top);
+        const auto order = [&](const QWidget* control) {
+            // Search leads the directional row even when the header wraps.
+            const int group = control == search || search->isAncestorOf(control) ? 0 : 1;
+            return std::tuple{group, ScreenRect(*control).center().x()};
+        };
+        std::stable_sort(controls.begin(), controls.end(), [&](const auto* left, const auto* right) {
+            return order(left) < order(right);
+        });
+        const auto current = std::find(controls.cbegin(), controls.cend(), &focus);
+        const auto index = current - controls.cbegin();
+        const auto next = index + step;
+        if (current != controls.cend() && next >= 0 && next < controls.size()) {
+            Focus::Focus(*controls[next]);
+            return true;
         }
         return true;
     }
-    return false;
+
+    const bool in_hero = hero->isAncestorOf(&focus);
+    const bool in_tools = library->isAncestorOf(&focus);
+    if (horizontal && (in_hero || in_tools)) {
+        const auto& row = in_hero ? static_cast<const QWidget&>(*hero) : *library;
+        if (auto* next = Focus::DirectionalTarget(row, focus, key, true)) {
+            Focus::Focus(*next);
+        }
+        return true;
+    }
+
+    QRect origin = ScreenRect(focus);
+    QWidget* next = nullptr;
+    const auto* tree = qobject_cast<const GameTree*>(games->NavigationTarget());
+    const bool tree_header = tree && &focus == tree->header();
+    if (&focus == games->NavigationTarget() || tree_header) {
+        using Navigation = GameList::ControllerNavigation;
+        switch (games->HandleControllerNavigation(focus, key, repeated)) {
+        case Navigation::FocusAbove: {
+            const auto* view = qobject_cast<const QAbstractItemView*>(&focus);
+            const auto cell = tree_header ? tree->SortSectionRect(tree->FocusedSortSection())
+                                          : view->visualRect(view->currentIndex());
+            if (!cell.isEmpty()) {
+                origin = {view->viewport()->mapToGlobal(cell.topLeft()), cell.size()};
+            }
+            next = ClosestControl(*library, origin);
+            if (!next) {
+                next = ClosestControl(*hero, origin);
+            }
+            if (!next) {
+                next = ClosestControl(*top, origin);
+            }
+            break;
+        }
+        case Navigation::FocusBelow:
+            next = Focus::DirectionalTarget(*window(), focus, key);
+            break;
+        case Navigation::Handled:
+            return true;
+        default:
+            return false;
+        }
+    } else if (in_top || in_hero || in_tools) {
+        if (in_top) {
+            next = ClosestControl(*top, origin, false, key);
+        }
+        if (!next && (up ? in_tools : in_top)) {
+            next = ClosestControl(*hero, origin, true);
+        }
+        if (!next && !in_top && up) {
+            next = ClosestControl(*top, origin);
+        }
+        if (!next && !up && !in_tools) {
+            next = ClosestControl(*library, origin);
+            if (!next && in_top) {
+                next = ClosestControl(*hero, origin);
+            }
+        }
+        if (!next && !up) {
+            games->RestoreFocus();
+        }
+    } else {
+        return false;
+    }
+    if (next) {
+        Focus::Focus(*next, up ? Qt::BacktabFocusReason : Qt::TabFocusReason);
+    }
+    return next || !up;
 }
 
 void Launcher::UpdateSelection(const QModelIndex& game, int count) {
@@ -219,6 +341,7 @@ void Launcher::UpdateSelection(const QModelIndex& game, int count) {
 void Launcher::ShowArt(const QImage& image, const QColor& color) {
     art = image;
     tint = color;
+    hero->ShowCover(art.isNull() && !fallback_art.isNull());
     ++scene;
     // A hidden launcher renders when it paints again, with the hero laid out.
     if (!backdrop.isNull() && isVisible()) {
@@ -245,8 +368,7 @@ Launcher::BackdropScene Launcher::Scene(QSize pixels, qreal ratio) const {
     const auto cover = hero->CoverRect();
     if (!out.hero.isNull() && !cover.isEmpty()) {
         out.icon = fallback_art.toImage();
-        out.icon_target =
-            QRectF(width * 0.94 - side, out.hero.y() + (out.hero.height() - side) / 2, side, side);
+        out.icon_target = cover.translated(out.hero.topLeft());
     }
     return out;
 }
@@ -340,7 +462,6 @@ QImage Launcher::RenderBackdrop(const BackdropScene& scene) {
         painter.setOpacity(scene.light ? 0.76 : 0.88);
         ArtworkImage::PaintIcon(painter, scene.icon_target, scene.icon, Radius::Tile);
     }
-    hero->ShowCover(art.isNull() && !fallback_art.isNull());
     painter.end();
     return Dither(composite);
 }

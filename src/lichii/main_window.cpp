@@ -82,6 +82,7 @@
 #include "configuration/configure_tas.h"
 
 #include "util/clickable_label.h"
+#include "lichii/util/controller_focus.h"
 #include "lichii/util/controller_ui_navigation.h"
 #include "lichii/game/library_pages.h"
 #include "lichii/spotlight/confirm.h"
@@ -1336,7 +1337,7 @@ void MainWindow::InitializeWidgets() {
     volume_button = new VolumeButton();
     volume_button->setObjectName(QStringLiteral("TogglableStatusBarButton"));
     volume_button->setProperty("chip", QStringLiteral("volume"));
-    volume_button->setFocusPolicy(Qt::NoFocus);
+    volume_button->setFocusPolicy(Qt::ClickFocus);
     volume_button->setCheckable(true);
     UpdateVolumeUI();
     connect(volume_slider, &QSlider::valueChanged, this, [this](int percentage) {
@@ -1352,6 +1353,9 @@ void MainWindow::InitializeWidgets() {
         QPoint bottomLeft = statusBar()->mapToGlobal(rect.topLeft());
         bottomLeft.setY(bottomLeft.y() - volume_popup->geometry().height());
         volume_popup->setGeometry(QRect(bottomLeft, QSize(rect.width(), rect.height())));
+        if (volume_popup->isVisible() && Lichii::ControllerFocus::IsControllerMode()) {
+            volume_slider->setFocus(Qt::OtherFocusReason);
+        }
     });
     volume_button->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(volume_button, &QPushButton::customContextMenuRequested,
@@ -1378,7 +1382,7 @@ void MainWindow::InitializeWidgets() {
     frame_gen_status_button = new QPushButton();
     frame_gen_status_button->setObjectName(QStringLiteral("TogglableStatusBarButton"));
     frame_gen_status_button->setProperty("chip", QStringLiteral("fg"));
-    frame_gen_status_button->setFocusPolicy(Qt::NoFocus);
+    frame_gen_status_button->setFocusPolicy(Qt::ClickFocus);
     frame_gen_status_button->setCheckable(true);
     connect(frame_gen_status_button, &QPushButton::clicked, this, [this] {
         Settings::values.frame_gen.SetValue(!Settings::values.frame_gen.GetValue());
@@ -1446,7 +1450,7 @@ void MainWindow::InitializeWidgets() {
     post_shader_status_button = new QPushButton();
     post_shader_status_button->setObjectName(QStringLiteral("TogglableStatusBarButton"));
     post_shader_status_button->setProperty("chip", QStringLiteral("fx"));
-    post_shader_status_button->setFocusPolicy(Qt::NoFocus);
+    post_shader_status_button->setFocusPolicy(Qt::ClickFocus);
     post_shader_status_button->setCheckable(true);
     connect(post_shader_status_button, &QPushButton::clicked, this, [this] {
         const bool enabled = Settings::values.post_shader_enabled.GetValue();
@@ -1482,7 +1486,7 @@ void MainWindow::InitializeWidgets() {
     aa_status_button = new QPushButton();
     aa_status_button->setObjectName(QStringLiteral("TogglableStatusBarButton"));
     aa_status_button->setProperty("chip", QStringLiteral("aa"));
-    aa_status_button->setFocusPolicy(Qt::NoFocus);
+    aa_status_button->setFocusPolicy(Qt::ClickFocus);
     connect(aa_status_button, &QPushButton::clicked, [&] {
         auto aa_mode = Settings::values.anti_aliasing.GetValue();
         aa_mode = Settings::AntiAliasing(u32(aa_mode) + 1);
@@ -1516,7 +1520,7 @@ void MainWindow::InitializeWidgets() {
     filter_status_button = new QPushButton();
     filter_status_button->setObjectName(QStringLiteral("TogglableStatusBarButton"));
     filter_status_button->setProperty("chip", QStringLiteral("filter"));
-    filter_status_button->setFocusPolicy(Qt::NoFocus);
+    filter_status_button->setFocusPolicy(Qt::ClickFocus);
     connect(filter_status_button, &QPushButton::clicked, this, &MainWindow::OnToggleAdaptingFilter);
     UpdateFilterText();
     filter_status_button->setCheckable(true);
@@ -1542,7 +1546,7 @@ void MainWindow::InitializeWidgets() {
     dock_status_button = new QPushButton();
     dock_status_button->setObjectName(QStringLiteral("DockingStatusBarButton"));
     dock_status_button->setProperty("chip", QStringLiteral("dock"));
-    dock_status_button->setFocusPolicy(Qt::NoFocus);
+    dock_status_button->setFocusPolicy(Qt::ClickFocus);
     connect(dock_status_button, &QPushButton::clicked, this, &MainWindow::OnToggleDockedMode);
     dock_status_button->setCheckable(true);
     UpdateDockedButton();
@@ -1595,7 +1599,7 @@ void MainWindow::InitializeWidgets() {
     renderer_status_button = new QPushButton();
     renderer_status_button->setObjectName(QStringLiteral("RendererStatusBarButton"));
     renderer_status_button->setCheckable(true);
-    renderer_status_button->setFocusPolicy(Qt::NoFocus);
+    renderer_status_button->setFocusPolicy(Qt::ClickFocus);
     connect(renderer_status_button, &QPushButton::clicked, this, &MainWindow::OnToggleGraphicsAPI);
     UpdateAPIText();
     renderer_status_button->setCheckable(true);
@@ -1628,7 +1632,7 @@ void MainWindow::InitializeWidgets() {
     UpdateRefreshButtonIcon();
     refresh_button->setIconSize(QSize(16, 16));
     refresh_button->setObjectName(QStringLiteral("RefreshButton"));
-    refresh_button->setFocusPolicy(Qt::NoFocus);
+    refresh_button->setFocusPolicy(Qt::ClickFocus);
     connect(refresh_button, &QPushButton::clicked, this, &MainWindow::OnGameListRefresh);
 
     statusBar()->insertPermanentWidget(0, refresh_button);
@@ -4798,12 +4802,14 @@ auto CaptureGameListPresentation() {
 } // namespace
 
 void MainWindow::OnConfigure() {
+    controller_ui_navigation->DismissMainMenu();
     OpenConfiguration(false);
 }
 
 void MainWindow::OpenConfiguration(bool profiles) {
-    using Lichii::UiFeedback::Cue;
-    Lichii::UiFeedback::Play(profiles ? Cue::ProfileOpen : Cue::SettingsOpen);
+    if (!profiles) {
+        Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::SettingsOpen);
+    }
     const auto old_theme = UISettings::values.theme;
     const bool old_discord_presence = UISettings::values.enable_discord_presence.GetValue();
     const auto old_library = CaptureGameListScanSettings();

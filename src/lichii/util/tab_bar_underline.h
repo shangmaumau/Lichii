@@ -9,6 +9,7 @@
 #include <QTabBar>
 #include <QToolButton>
 
+#include "lichii/util/controller_focus.h"
 #include "qt_common/config/uisettings.h"
 
 class TabBarUnderline final : public QWidget {
@@ -16,13 +17,6 @@ public:
     static void Attach(QTabBar* tabs) {
         if (!tabs->findChild<QWidget*>(Name, Qt::FindDirectChildrenOnly)) {
             new TabBarUnderline(tabs);
-        }
-    }
-
-    static void SetControllerActive(QWidget* window, bool active) {
-        window->setProperty(ControllerInput, active);
-        for (auto* const underline : window->findChildren<QWidget*>(Name)) {
-            underline->update();
         }
     }
 
@@ -37,7 +31,7 @@ protected:
     void paintEvent(QPaintEvent*) override {
         const auto& theme = UISettings::values.theme;
         if ((!theme.empty() && theme != "lichii") ||
-            tabs->window()->property(ControllerInput).toBool()) {
+            Lichii::ControllerFocus::IsControllerMode()) {
             return;
         }
 
@@ -73,6 +67,5 @@ private:
     }
 
     inline static const QString Name = QStringLiteral("lichiiTabBarUnderline");
-    static constexpr auto ControllerInput = "lichiiControllerTabInput";
     QTabBar* const tabs;
 };

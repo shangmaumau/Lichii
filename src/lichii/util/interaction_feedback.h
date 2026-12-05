@@ -15,8 +15,8 @@ namespace Lichii::UiFeedback {
 enum class Cue {
     Move, Confirm, Back, MenuOpen, Tab, Finish,
     ToggleOn, ToggleOff, RadioSelect, SliderTick, SliderRelease,
-    GameFocus, GameScroll, AllGamesFocus, AllGamesOpen, SettingsOpen, ProfileOpen,
-    ProfileFocus, ProfileShown, HomeReturn, SettingsCategoryFocus,
+    GameFocus, GameScroll, AllGamesFocus, AllGamesOpen, SettingsOpen,
+    ProfileFocus, ProfileOpen, ProfileShown, HomeReturn, SettingsCategoryFocus,
     Launch, Resume, FavoriteOn, FavoriteOff, Expand, Collapse,
     AccountFocus, AccountSelect, SelectionFocus, AvatarSelect, Binding, Reset,
     Screenshot, AmiiboError, AmiiboComplete, NetworkError, NetworkJoined,
@@ -30,6 +30,7 @@ enum class Cue {
 
 inline constexpr std::array GameScrollPitchSteps{-5, 0, -3, 2, -5, -3, 0, -3, -7, -5, -3, 0, 2};
 inline constexpr auto PointerFeedbackManagedProperty = "lichiiPointerFeedbackManaged";
+inline constexpr auto DeferredButtonDecisionProperty = "lichiiDeferredButtonDecision";
 
 struct Playback {
     Cue cue;
@@ -41,7 +42,7 @@ void Play(Cue cue, int semitones = 0);
 void PlayGameScroll(unsigned step);
 void SetFocusCue(QWidget& widget, Cue cue);
 Cue FocusCue(const QWidget& widget);
-Cue ButtonDecisionCue(QAbstractButton& button);
+std::optional<Cue> ButtonDecisionCue(QAbstractButton& button);
 
 class NavigationBoundary {
 public:

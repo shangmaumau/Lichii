@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <map>
 #include <optional>
+#include <tuple>
 #include <utility>
 #include <vector>
 #include <QAbstractButton>
@@ -18,6 +19,7 @@
 #include <QFormLayout>
 #include <QGridLayout>
 #include <QGroupBox>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMouseEvent>
@@ -44,6 +46,9 @@
 #include "lichii/spotlight/dither.h"
 #include "lichii/spotlight/settings_page.h"
 #include "lichii/util/interaction_feedback.h"
+#include "lichii/util/controller_focus.h"
+#include "lichii/util/focus_halo.h"
+#include "lichii/util/input_repeat.h"
 #include "lichii/spotlight/theme.h"
 #include "lichii/spotlight/top_bar.h"
 #include "lichii/spotlight/widgets.h"
@@ -82,28 +87,12 @@ public:
         source = source_;
     }
 
-    /// Draws the accent ring along the surface's radius while `field` has focus. A style sheet
-    /// border on the field itself clips at the corners of a radius this large.
-    void RingOnFocus(QWidget* field) {
-        focus_field = field;
-        field->installEventFilter(this);
-    }
-
 protected:
-    bool eventFilter(QObject* watched, QEvent* event) override {
-        if (watched == focus_field &&
-            (event->type() == QEvent::FocusIn || event->type() == QEvent::FocusOut)) {
-            update();
-        }
-        return QWidget::eventFilter(watched, event);
-    }
-
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
         painter.setBrush(source ? source() : fill);
-        const QColor pen = focus_field && focus_field->hasFocus() ? Color::Accent() : border;
-        painter.setPen(pen.alpha() == 0 ? QPen(Qt::NoPen) : QPen(pen));
+        painter.setPen(border.alpha() == 0 ? QPen(Qt::NoPen) : QPen(border));
         painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), radius, radius);
     }
 
@@ -112,25 +101,36 @@ private:
     Color::Source source = nullptr;
     QColor border;
     int radius;
-    QWidget* focus_field = nullptr;
 };
 
 class SettingsBackdrop final : public QWidget {
+public:
+    void PreviewTone(bool active) {
+        tone_preview = active;
+        update();
+    }
+
 protected:
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
         const QColor top = Color::SettingsTop();
         const QColor bottom = Color::SettingsBottom();
-        backdrop.Draw(painter, {top, bottom}, [&](QPainter& image) {
+        const auto draw = [&](QPainter& image) {
             QLinearGradient fill(0, 0, width() * 0.3, height());
             fill.setColorAt(0, top);
             fill.setColorAt(1, bottom);
             image.fillRect(rect(), fill);
-        });
+        };
+        if (tone_preview) {
+            draw(painter);
+        } else {
+            backdrop.Draw(painter, {top, bottom}, draw);
+        }
     }
 
 private:
     DitheredBackdrop backdrop{this};
+    bool tone_preview = false;
 };
 
 class IconTile final : public QWidget {
@@ -180,7 +180,7 @@ protected:
         QPainter painter(this);
         if (underMouse() || KeyboardFocusWithin(this)) {
             painter.setRenderHint(QPainter::Antialiasing);
-            painter.setPen(QPen(Color::Accent(), 2));
+            painter.setPen(Qt::NoPen);
             painter.setBrush(Color::AccentSoft());
             painter.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), Radius::Panel,
                                     Radius::Panel);
@@ -222,35 +222,23 @@ public:
         setCursor(Qt::PointingHandCursor);
         setAttribute(Qt::WA_Hover);
         setFixedHeight(40);
+        FocusHalo::SetRadius(*this, Radius::Row);
     }
 
 protected:
-    void focusInEvent(QFocusEvent* event) override {
-        keyboard_focus = event->reason() != Qt::MouseFocusReason;
-        QAbstractButton::focusInEvent(event);
-    }
-
-    void mousePressEvent(QMouseEvent* event) override {
-        keyboard_focus = false;
-        QAbstractButton::mousePressEvent(event);
-        update();
-    }
-
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        const bool outlined = hasFocus() && keyboard_focus;
-        painter.setPen(outlined ? QPen(Color::Accent()) : QPen(Qt::NoPen));
-        if (isChecked() || underMouse() || outlined) {
-            painter.setBrush(isChecked()    ? Color::AccentSoft()
-                             : underMouse() ? Color::Fill()
-                                            : Qt::transparent);
+        const bool highlighted = isChecked();
+        painter.setPen(Qt::NoPen);
+        if (highlighted || underMouse()) {
+            painter.setBrush(highlighted ? Color::AccentSoft() : Color::Fill());
             painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), Radius::Row,
                                     Radius::Row);
         }
         painter.drawPixmap(12, (height() - 24) / 2,
                            IconPixmap(icon, 24, icon_color, devicePixelRatioF()));
-        painter.setFont(Font(14, isChecked() ? 600 : 500));
+        painter.setFont(Font(14, highlighted ? 600 : 500));
         painter.setPen(Color::Text());
         painter.drawText(rect().adjusted(48, 0, -8, 0), Qt::AlignVCenter | Qt::AlignLeft,
                          painter.fontMetrics().elidedText(text(), Qt::ElideRight, width() - 56));
@@ -259,7 +247,6 @@ protected:
 private:
     QString icon;
     QColor icon_color;
-    bool keyboard_focus = false;
 };
 
 class ManageButton final : public QAbstractButton {
@@ -271,13 +258,14 @@ public:
         setCursor(Qt::PointingHandCursor);
         setProperty("spotlightTransparent", true);
         setFixedSize(fontMetrics().horizontalAdvance(label) + (label.isEmpty() ? 32 : 46), 36);
+        FocusHalo::SetRadius(*this, Radius::Small);
     }
 
 protected:
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        if (hasFocus()) {
+        if (HasKeyboardFocus(this)) {
             painter.setPen(Color::Accent());
             painter.setBrush(Qt::NoBrush);
             painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 10, 10);
@@ -302,6 +290,7 @@ public:
         setCursor(Qt::PointingHandCursor);
         setProperty("spotlightTransparent", true);
         setProperty("spotlightComboPill", true);
+        FocusHalo::SetRadius(*this, Radius::Field);
         connect(this, &QComboBox::currentIndexChanged, this, [this] { Refresh(); });
     }
 
@@ -330,7 +319,7 @@ protected:
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(hasFocus() ? QPen(Color::Accent()) : QPen(Qt::NoPen));
+        painter.setPen(Qt::NoPen);
         painter.setBrush(underMouse() && isEnabled() ? Color::Control() : Color::Fill());
         painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 12, 12);
         const auto ink = isEnabled() ? Color::Text() : Color::TextFaint();
@@ -365,6 +354,8 @@ public:
         setProperty("spotlightTransparent", true);
         setFixedHeight(34);
         setAttribute(Qt::WA_Hover);
+        FocusHalo::SetRadius(*this, Radius::Field);
+        focus_target->setProperty(FocusHalo::TargetProperty, QVariant::fromValue<QObject*>(this));
         focus_target->installEventFilter(this);
     }
 
@@ -380,7 +371,7 @@ protected:
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(focus_target->hasFocus() ? QPen(Color::Accent()) : QPen(Qt::NoPen));
+        painter.setPen(HasKeyboardFocus(focus_target) ? QPen(Color::Accent()) : QPen(Qt::NoPen));
         painter.setBrush(underMouse() && isEnabled() ? Color::Control() : Color::Fill());
         painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 12, 12);
     }
@@ -405,8 +396,10 @@ QWidget* NumberField(QAbstractSpinBox* editor) {
     auto* minus = new CircleButton(QStringLiteral("minus"), 26);
     auto* plus = new CircleButton(QStringLiteral("plus"), 26);
     for (auto* step : {minus, plus}) {
-        step->setFocusPolicy(Qt::NoFocus);
+        step->setFocusPolicy(Qt::ClickFocus);
         step->setAutoRepeat(true);
+        step->setAutoRepeatDelay(Lichii::UiRepeat::DelayMs);
+        step->setAutoRepeatInterval(Lichii::UiRepeat::IntervalMs);
     }
     minus->setAccessibleName(SettingsPage::tr("Decrease"));
     plus->setAccessibleName(SettingsPage::tr("Increase"));
@@ -422,8 +415,8 @@ QWidget* NumberField(QAbstractSpinBox* editor) {
                                          "border; width: 0px; }")
                               .arg(type));
     editor->setMinimumWidth(56);
-    QObject::connect(minus, &QAbstractButton::clicked, editor, &QAbstractSpinBox::stepDown);
-    QObject::connect(plus, &QAbstractButton::clicked, editor, &QAbstractSpinBox::stepUp);
+    QObject::connect(minus, &QAbstractButton::pressed, editor, &QAbstractSpinBox::stepDown);
+    QObject::connect(plus, &QAbstractButton::pressed, editor, &QAbstractSpinBox::stepUp);
     layout->addWidget(minus);
     layout->addWidget(editor, 1);
     layout->addWidget(plus);
@@ -500,7 +493,7 @@ protected:
         painter.setBrush(Color::WithAlpha(Color::Shadow(), IsLight() ? 0x32 : 0x4d));
         painter.drawEllipse(knob + QPointF(0, 1), 8.5, 8.5);
         painter.setBrush(Color::Text());
-        painter.setPen(hasFocus() ? QPen(Color::Accent(), 2) : QPen(Qt::NoPen));
+        painter.setPen(Qt::NoPen);
         painter.drawEllipse(knob, 8, 8);
     }
 
@@ -816,14 +809,64 @@ public:
         setText(glyph);
         setFixedSize(24, 24);
         setCursor(Qt::PointingHandCursor);
-        setFocusPolicy(Qt::NoFocus);
-        setAutoRepeat(true);
-        setAutoRepeatInterval(125);
+        setFocusPolicy(Qt::ClickFocus);
         setAttribute(Qt::WA_Hover);
         setProperty("spotlightTransparent", true);
+        setProperty(Lichii::UiFeedback::DeferredButtonDecisionProperty, true);
+        setProperty(Lichii::UiRepeat::ConfirmRepeatProperty, true);
+        repeat.setTimerType(Qt::PreciseTimer);
+        connect(&repeat, &QTimer::timeout, this, [this] {
+            if (!isDown() || !isEnabled() || !isVisible()) {
+                repeat.stop();
+                return;
+            }
+            if (repeat.interval() != Lichii::UiRepeat::IntervalMs) {
+                repeat.setInterval(Lichii::UiRepeat::IntervalMs);
+            }
+            emit pressed();
+        });
     }
 
 protected:
+    void mousePressEvent(QMouseEvent* event) override {
+        QAbstractButton::mousePressEvent(event);
+        if (event->button() == Qt::LeftButton && isDown()) {
+            repeat.start(Lichii::UiRepeat::DelayMs);
+        }
+    }
+
+    void mouseMoveEvent(QMouseEvent* event) override {
+        const bool was_down = isDown();
+        QAbstractButton::mouseMoveEvent(event);
+        if (!isDown()) {
+            repeat.stop();
+        } else if (!was_down && event->buttons().testFlag(Qt::LeftButton)) {
+            repeat.start(Lichii::UiRepeat::DelayMs);
+        }
+    }
+
+    void mouseReleaseEvent(QMouseEvent* event) override {
+        if (event->button() == Qt::LeftButton) {
+            repeat.stop();
+        }
+        QAbstractButton::mouseReleaseEvent(event);
+    }
+
+    void keyPressEvent(QKeyEvent* event) override {
+        QAbstractButton::keyPressEvent(event);
+        if (event->spontaneous() && event->key() == Qt::Key_Space && !event->isAutoRepeat() &&
+            isDown()) {
+            repeat.start(Lichii::UiRepeat::DelayMs);
+        }
+    }
+
+    void keyReleaseEvent(QKeyEvent* event) override {
+        if (event->key() == Qt::Key_Space && !event->isAutoRepeat()) {
+            repeat.stop();
+        }
+        QAbstractButton::keyReleaseEvent(event);
+    }
+
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
         painter.setFont(Font(15, 600));
@@ -832,6 +875,9 @@ protected:
                                       : Color::TextSecondary());
         painter.drawText(rect(), Qt::AlignCenter, text());
     }
+
+private:
+    QTimer repeat;
 };
 
 class SwatchButton final : public QAbstractButton {
@@ -840,6 +886,8 @@ public:
         setFixedSize(34, 34);
         setCursor(Qt::PointingHandCursor);
         setAttribute(Qt::WA_Hover);
+        setFocusPolicy(Qt::StrongFocus);
+        FocusHalo::SetRadius(*this, Radius::Field);
         setProperty("spotlightTransparent", true);
     }
 
@@ -847,7 +895,7 @@ protected:
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
         painter.setRenderHints(QPainter::Antialiasing | QPainter::SmoothPixmapTransform);
-        painter.setPen(hasFocus() ? QPen(Color::Accent()) : QPen(Qt::NoPen));
+        painter.setPen(Qt::NoPen);
         painter.setBrush(underMouse() ? Color::Control() : Color::Fill());
         painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 12, 12);
         const QRectF swatch = QRectF(rect()).adjusted(8, 8, -8, -8);
@@ -905,6 +953,7 @@ public:
         setCursor(Qt::PointingHandCursor);
         setAttribute(Qt::WA_Hover);
         setFixedHeight(32);
+        FocusHalo::SetRadius(*this, FocusHalo::Pill);
         SetCount(0);
     }
 
@@ -942,7 +991,7 @@ protected:
             painter.setBrush(isChecked() ? Color::Text() : Color::FillFaint());
             painter.drawRoundedRect(frame, 16, 16);
         }
-        if (hasFocus() && keyboard_focus) {
+        if (HasKeyboardFocus(this) && keyboard_focus) {
             painter.setPen(QPen(Color::Accent(), 2));
             painter.setBrush(Qt::NoBrush);
             painter.drawRoundedRect(QRectF(rect()).adjusted(1, 1, -1, -1), 15, 15);
@@ -992,6 +1041,7 @@ public:
         setCursor(Qt::PointingHandCursor);
         setAttribute(Qt::WA_Hover);
         setFixedSize(QFontMetrics(Font(12, 600)).horizontalAdvance(label) + 26, 30);
+        FocusHalo::SetRadius(*this, FocusHalo::Pill);
     }
 
 protected:
@@ -999,7 +1049,7 @@ protected:
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
         const bool active = isChecked();
-        painter.setPen(hasFocus() ? QPen(Color::Accent())
+        painter.setPen(HasKeyboardFocus(this) ? QPen(Color::Accent())
                        : active   ? QPen(Color::WithAlpha(Color::Accent(), 0x66))
                                   : QPen(Color::StrokeSubtle()));
         painter.setBrush(active         ? Color::AccentSoft()
@@ -1024,6 +1074,7 @@ public:
     Chip* Add(const QString& label) {
         auto* chip = new Chip(label);
         chip->setParent(this);
+        chip->setFocusPolicy(Qt::NoFocus);
         chips.append(chip);
         return chip;
     }
@@ -1064,7 +1115,8 @@ protected:
 private:
     int Arrange(int width, bool apply) const {
         int x = 0;
-        int y = 0;
+        constexpr int inset = 6;
+        int y = inset;
         bool any = false;
         for (auto* chip : chips) {
             if (chip->isHidden()) {
@@ -1080,7 +1132,7 @@ private:
             x += chip->width() + 6;
             any = true;
         }
-        return any ? y + 30 : 0;
+        return any ? y + 30 + inset : 0;
     }
 
     QList<Chip*> chips;
@@ -1304,6 +1356,7 @@ QString PerformancePresetName(int index) {
 
 PresetCard::PresetCard(const QString& title, QString description_, QWidget* parent)
     : QAbstractButton(parent), description{std::move(description_)} {
+    FocusHalo::SetRadius(*this, Radius::Inset);
     setText(title);
     setCheckable(true);
     setProperty("spotlightTransparent", true);
@@ -1341,7 +1394,7 @@ void PresetCard::paintEvent(QPaintEvent*) {
     painter.setBrush(active         ? Color::Accent()
                      : underMouse() ? Color::Fill()
                                     : Color::FillFaint());
-    painter.setPen(hasFocus() ? Color::Text()
+    painter.setPen(HasKeyboardFocus(this) ? Color::Text()
                    : active   ? Color::Accent()
                               : Color::StrokeSubtle());
     painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 18, 18);
@@ -1435,7 +1488,9 @@ SettingsPage::SettingsPage(QWidget* parent, bool per_game) : QWidget(parent) {
             .arg(CssColor(Color::Text())));
     auto* search_pill = new Surface(Color::Fill(), 19);
     search_pill->setFixedHeight(38);
-    search_pill->RingOnFocus(search);
+    FocusHalo::SetRadius(*search_pill, FocusHalo::Pill);
+    search_pill->setProperty(FocusHalo::GapProperty, 1.25);
+    search->setProperty(FocusHalo::TargetProperty, QVariant::fromValue<QObject*>(search_pill));
     auto* search_layout = new QVBoxLayout(search_pill);
     search_layout->setContentsMargins(0, 0, 0, 0);
     search_layout->addWidget(search);
@@ -1516,6 +1571,8 @@ SettingsPage::SettingsPage(QWidget* parent, bool per_game) : QWidget(parent) {
     mode_layout->setSpacing(2);
     everyday_mode = new ModeSegment(tr("Everyday"), {});
     advanced_mode = new ModeSegment(tr("Advanced"), QStringLiteral("sliders-horizontal"));
+    everyday_mode->setFocusPolicy(Qt::NoFocus);
+    advanced_mode->setFocusPolicy(Qt::NoFocus);
     everyday_mode->setChecked(true);
     mode_layout->addWidget(everyday_mode);
     mode_layout->addWidget(advanced_mode);
@@ -1551,7 +1608,10 @@ int SettingsPage::AddCategory(const QString& title, const QString& subtitle_, co
     button->setVisible(!advanced_only || show_advanced);
     QWidget::setTabOrder(
         categories.isEmpty() ? static_cast<QWidget*>(search) : categories.back().button, button);
-    connect(button, &QAbstractButton::clicked, this, [this, index] { SetCategory(index); });
+    connect(button, &QAbstractButton::clicked, this, [this, index] {
+        SetCategory(index);
+        FocusContentEntry(true);
+    });
 
     auto* panel = new QWidget;
     panel->setProperty("spotlightTransparent", true);
@@ -2414,23 +2474,6 @@ void SettingsPage::BuildPage(int category, Page& page) {
     }
 }
 
-bool SettingsPage::StepCategory(int step) {
-    if (current_category < 0 || !search->text().isEmpty()) {
-        return false;
-    }
-    const int current = categories[current_category].parent >= 0
-                            ? categories[current_category].parent : current_category;
-    for (int index = current + step; index >= 0 && index < categories.size(); index += step) {
-        if (auto* button = categories[index].button; button && button->isVisible()) {
-            SetCategory(index);
-            button->setFocus(Qt::TabFocusReason);
-            Lichii::UiFeedback::Play(Lichii::UiFeedback::FocusCue(*button));
-            return true;
-        }
-    }
-    return false;
-}
-
 void SettingsPage::SetCategory(int category) {
     if (category < 0 || category >= categories.size()) {
         return;
@@ -2478,6 +2521,218 @@ void SettingsPage::SetCategory(int category) {
     scroll->verticalScrollBar()->setValue(0);
 }
 
+void SettingsPage::PreviewBackgroundTone(bool active) {
+    static_cast<SettingsBackdrop*>(main_column->parentWidget())->PreviewTone(active);
+    navigation->update();
+}
+
+bool SettingsPage::HasShoulderTabRow(bool lower) const {
+    if (!lower) {
+        return mode_switch->isVisible() && mode_switch->isEnabled();
+    }
+    const auto* chips = current_category >= 0 ? categories[current_category].chips : nullptr;
+    return chips && chips->isVisible() && chips->isEnabled();
+}
+
+namespace {
+
+QWidget* EdgeControl(QWidget& content, bool right) {
+    const auto controls = Lichii::ControllerFocus::Controls(content);
+    const auto rank = [&](const QWidget* control) {
+        const QWidget* section = control;
+        for (auto* parent = control->parentWidget(); parent && parent != &content;
+             parent = parent->parentWidget()) {
+            if (parent->objectName() == QStringLiteral("settingsGroup")) {
+                section = parent;
+                break;
+            }
+        }
+        const QRect bounds(section->mapTo(&content, QPoint{}), section->size());
+        const auto position = control->mapTo(&content, QPoint{});
+        return std::tuple{right ? -bounds.right() : bounds.left(), position.y(),
+                          right ? -position.x() : position.x()};
+    };
+    const auto first = std::min_element(controls.begin(), controls.end(),
+                                        [&](auto* a, auto* b) { return rank(a) < rank(b); });
+    return first != controls.end() ? *first : nullptr;
+}
+
+} // namespace
+
+QWidget* SettingsPage::ControllerScope(const QWidget& focus) const {
+    if (navigation->isAncestorOf(&focus)) {
+        return navigation;
+    }
+    if (scroll->widget()->isAncestorOf(&focus)) {
+        return scroll->widget();
+    }
+    if (footer && footer->isAncestorOf(&focus)) {
+        return footer;
+    }
+    auto* header = header_row->parentWidget();
+    return header->isAncestorOf(&focus) ? header : nullptr;
+}
+
+void SettingsPage::FocusContentEntry(bool reveal) {
+    if (current_category < 0) {
+        return;
+    }
+    layout()->activate();
+    auto* panel = categories[current_category].panel;
+    panel->layout()->activate();
+    if (auto* first = EdgeControl(*panel, false)) {
+        Lichii::ControllerFocus::Focus(*first);
+        if (reveal) {
+            first->setProperty(FocusHalo::RevealProperty, false);
+            first->setProperty(FocusHalo::RevealProperty, true);
+        }
+    }
+}
+
+bool SettingsPage::HandleControllerNavigation(QWidget* focus, Qt::Key key) {
+    namespace Focus = Lichii::ControllerFocus;
+    if (key == Qt::Key_Escape) {
+        if (current_category < 0) {
+            return false;
+        }
+        int root = current_category;
+        while (categories[root].parent >= 0) {
+            root = categories[root].parent;
+        }
+        if (root == current_category && focus && navigation->isAncestorOf(focus)) {
+            return false;
+        }
+        if (root == current_category && !focus) {
+            return false;
+        }
+        if (root != current_category || filtering) {
+            SetCategory(root);
+        }
+        auto* button = categories[root].button;
+        if (!button->isVisible() || !button->isEnabled()) {
+            return false;
+        }
+        Focus::Focus(*button);
+        return true;
+    }
+    if (key == Qt::Key_Enter) {
+        for (int index = 0; index < categories.size(); ++index) {
+            if (focus != categories[index].button) {
+                continue;
+            }
+            SetCategory(index);
+            FocusContentEntry();
+            Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::Confirm);
+            return true;
+        }
+        return false;
+    }
+    const bool upper = key == Qt::Key_Backtab || key == Qt::Key_Tab;
+    const bool lower = key == Qt::Key_PageUp || key == Qt::Key_PageDown;
+    auto* panel = current_category >= 0 ? categories[current_category].panel : nullptr;
+    auto* chips = current_category >= 0 ? static_cast<ChipBar*>(categories[current_category].chips)
+                                        : nullptr;
+    if (chips && !chips->isVisible()) {
+        chips = nullptr;
+    }
+
+    const auto buttons = [this, chips](bool top) {
+        QList<QAbstractButton*> row;
+        if (top) {
+            row = {everyday_mode, advanced_mode};
+        } else if (chips) {
+            for (auto* chip : chips->Chips()) {
+                row.append(chip);
+            }
+        }
+        row.removeIf([](const auto* button) { return !button->isVisible() || !button->isEnabled(); });
+        return row;
+    };
+    const auto selected = [](const QList<QAbstractButton*>& row) {
+        const auto it = std::find_if(row.cbegin(), row.cend(),
+                                     [](const auto* button) { return button->isChecked(); });
+        return it == row.cend() ? nullptr : *it;
+    };
+    if (upper || lower) {
+        const auto row = buttons(upper);
+        const int step = key == Qt::Key_Backtab || key == Qt::Key_PageUp ? -1 : 1;
+        const int current = row.indexOf(selected(row));
+        const int next = current < 0 && step < 0 ? row.size() - 1 : current + step;
+        if (next < 0 || next >= row.size()) {
+            return false;
+        }
+        const QPointer<QWidget> previous(focus);
+        const bool in_sidebar = focus && navigation->isAncestorOf(focus);
+        const bool in_content = focus && panel && panel->isAncestorOf(focus);
+        row[next]->click();
+        if (previous && Focus::IsControl(*previous)) {
+            if (!previous->hasFocus()) {
+                Focus::Focus(*previous);
+            }
+        } else if (current_category >= 0 && in_sidebar) {
+            Focus::Focus(*categories[current_category].button);
+        } else if (current_category >= 0 && in_content) {
+            FocusContentEntry();
+        }
+        Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::Tab);
+        return true;
+    }
+
+    if (!focus || !isAncestorOf(focus)) {
+        return false;
+    }
+    if (key != Qt::Key_Up && key != Qt::Key_Down) {
+        return false;
+    }
+    if (navigation->isAncestorOf(focus)) {
+        auto controls = Focus::Controls(*navigation);
+        const auto y = [&](const QWidget* control) {
+            return control->mapTo(navigation, control->rect().center()).y();
+        };
+        std::stable_sort(controls.begin(), controls.end(),
+                         [&](const auto* left, const auto* right) { return y(left) < y(right); });
+        const auto current = controls.indexOf(focus);
+        const auto next = current + (key == Qt::Key_Up ? -1 : 1);
+        if (current >= 0 && next >= 0 && next < controls.size()) {
+            Focus::Focus(*controls[next]);
+        }
+        return true;
+    }
+    if (!panel) {
+        return false;
+    }
+    auto* header = header_row->parentWidget();
+    auto* upper_right = EdgeControl(*panel, true);
+    if (key == Qt::Key_Up && upper_right == focus) {
+        const auto controls = Focus::Controls(*header);
+        const auto chrome = std::find_if(controls.begin(), controls.end(), [&](const auto* button) {
+            return !parent_link->isAncestorOf(button);
+        });
+        if (chrome != controls.end()) {
+            Focus::Focus(**chrome);
+            return true;
+        }
+    } else if (key == Qt::Key_Down && header->isAncestorOf(focus) && upper_right) {
+        Focus::Focus(*upper_right);
+        return true;
+    }
+    if (footer) {
+        if (key == Qt::Key_Down && panel->isAncestorOf(focus) &&
+            !Focus::DirectionalTarget(*panel, *focus, key)) {
+            if (auto* control = Focus::DirectionalTarget(*footer, *focus, key)) {
+                Focus::Focus(*control);
+                return true;
+            }
+        } else if (key == Qt::Key_Up && footer->isAncestorOf(focus)) {
+            if (auto* control = Focus::DirectionalTarget(*panel, *focus, key)) {
+                Focus::Focus(*control);
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 void SettingsPage::SetAdvancedSubtitle(int category, const QString& text) {
     categories[category].advanced_subtitle = text;
 }
@@ -2499,6 +2754,7 @@ void SettingsPage::ShowAdvancedPage(int category, QWidget* page) {
 }
 
 void SettingsPage::SetFooter(QWidget* widget) {
+    footer = widget;
     widget->setProperty("spotlightTransparent", true);
     main_column->addWidget(widget);
 }
@@ -3283,10 +3539,16 @@ QWidget* SettingsPage::BindSlider(QSlider* source) {
     auto* plus = new GlyphButton(QStringLiteral("+"));
     minus->setAccessibleName(tr("Decrease"));
     plus->setAccessibleName(tr("Increase"));
-    connect(minus, &QAbstractButton::clicked, proxy,
-            [proxy] { proxy->triggerAction(QAbstractSlider::SliderSingleStepSub); });
-    connect(plus, &QAbstractButton::clicked, proxy,
-            [proxy] { proxy->triggerAction(QAbstractSlider::SliderSingleStepAdd); });
+    const auto step = [proxy](bool increase) {
+        if (Lichii::ControllerFocus::IsControllerMode()) {
+            Lichii::ControllerFocus::StepSlider(*proxy, increase);
+        } else {
+            proxy->triggerAction(increase ? QAbstractSlider::SliderSingleStepAdd
+                                          : QAbstractSlider::SliderSingleStepSub);
+        }
+    };
+    connect(minus, &QAbstractButton::pressed, proxy, [step] { step(false); });
+    connect(plus, &QAbstractButton::pressed, proxy, [step] { step(true); });
     auto* control = new QWidget;
     control->setProperty("spotlightTransparent", true);
     auto* layout = new QHBoxLayout(control);

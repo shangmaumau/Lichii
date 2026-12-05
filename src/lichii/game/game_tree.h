@@ -25,7 +25,15 @@ public:
     void UpdateIconSize();
     QModelIndex ControllerRow(bool forward, bool from_edge = false);
     bool HandleControllerFolder(Qt::Key key, bool repeated);
+    bool FocusSortHeader();
+    bool HandleSortHeader(Qt::Key key);
+    QRect SortSectionRect(int section) const;
+    int FocusedSortSection() const;
+    QModelIndex indexAt(const QPoint& point) const override;
+    bool IsFolderBlankAt(const QPoint& point) const;
     QRect CoverRect(const QModelIndex& index) const;
+    QRect FolderRect(const QModelIndex& index) const;
+    QRect AddDirectoryRect(const QModelIndex& index) const;
 
     QModelIndex GetFilterResult() const;
     int FilterClosedResultCount(GameListModel* model);
@@ -54,10 +62,12 @@ private:
 
     void AnimateArrow(const QModelIndex& index, bool expanded);
     void ClearArrowAnimations();
+    void RevealSortSection();
 
     QHash<QPersistentModelIndex, qreal> arrow_angles;
     QHash<QPersistentModelIndex, QVariantAnimation*> arrow_animations;
     std::optional<FolderPosition> folded_position;
+    int sort_section = -1;
     bool pointer_folder_action = false;
 
 signals:

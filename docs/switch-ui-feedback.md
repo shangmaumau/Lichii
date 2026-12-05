@@ -14,7 +14,7 @@ the supplied 23.0.0 and 23.5.0 archives.
 | Settings (`RdtBtnSet`) | `SeAppletGrayBtnFocus` | Both decide events bind `StartupSet`. |
 | Settings primary categories | `SeSetNaviFocus` | The HOME executable selects the sound by name at text offset `0x477598` in 23.0.0. |
 | All games (`RdtBtnFullLauncher`) | `SeFullLancherBtnFocus` | Both decide events bind `StartupFlc`. |
-| Profile (`RdtBtnMyPage`) | `SeMypageBtnFocus` | Both decide events bind `qlaunch/StartupMypage`. The My Page applet starts `StartupMyPage` during launch and `StartupMyPageContent` when the first eligible content is ready. Lichii plays both applet samples back-to-back after the profile page's first paint and a 250 ms window reveal interval. |
+| Profile (`RdtBtnMyPage`) | `SeMypageBtnFocus` | Activation plays `qlaunch/StartupMypage` as Settings opens. Once the account page has appeared, the applet's `StartupMyPage` and `StartupMyPageContent` play back-to-back on a separate stream. |
 | Return to HOME (`RdtBase`) | | `SystemAppletOut` binds `StartupMenu_Applet` and `GameOut` binds `StartupMenu_Game`. Both archive entries resolve to the same PCM and gain. |
 | Controller screen (`RdtBtnCtrl`) | `SeAppletGrayBtnFocus` | Both decide events bind `StartupController`. All four directional limit events bind `SeKeyErrorCursor`. |
 | Navigation row (`BtnNav_Root`) | `SeNaviFocus` | `SeBtnDecide`. The horizontal navigation row uses `SeNaviDecide`, which has the same PCM and volume. |
@@ -43,9 +43,11 @@ from the 3.15 ms cue for a card gaining focus.
 
 Lichii plays the focus cue when selection moves. During user-initiated shelf scrolling it
 adds the scroll cue as a card enters the visible bounds, at the pitch for that card's position.
-Lichii's controller timer uses a 325 ms first-repeat delay and 75 ms intervals outside the
-keyboard, which uses 400 ms and 70 ms. The stock timing and the combined audible result need
-comparison on hardware.
+Lichii uses a 300 ms first-repeat delay and a 50 ms interval, based on the owner's PS5 recording
+of the home shelf and keyboard focus. Directional movement in game lists uses a 150 ms delay
+and a 30 ms interval. This includes Spotlight's grid and tree layouts, tree view, and both
+All Games grids. Each successful step starts a cue on that step. When cues in the same group
+overlap, the old tail fades over up to 8 ms while the new cue starts at full gain.
 
 The home shelf wraps only on a fresh press at an endpoint. Lichii plays one focus cue and
 spreads five scroll ticks across the wrap animation, following the owner's hardware comparison.
@@ -74,7 +76,8 @@ In 23.5.0 `swkbd_action.bksnd`, `SwkbdBtnEnter` binds `FocusTouch` to `SeSwkbdEn
 and `DecideTouch` to `SeSwkbdEnterUp`. Its `DecideKey` uses `SeSwkbdEnterDecide`.
 `SwkbdBtnBS` has a distinct press cue and keeps its delete and repeat sounds.
 
-Start a page's activation sound before constructing or switching to the new surface. Lichii's
+Start a page's activation sound before constructing or switching to the new surface. My Page
+plays a separate arrival cue once the profile view is visible. Lichii's
 short controls and long transition sounds use separate playback streams on the same device.
 Returning to either home shelf from All Games, another library view, a game, or an owned window
 uses `StartupMenu_Applet`. HOME stops the outgoing transition and queues its cue on the arrival

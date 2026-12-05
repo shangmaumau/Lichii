@@ -3,6 +3,9 @@
 
 #pragma once
 
+#include <functional>
+#include <optional>
+
 #include <QAbstractButton>
 #include <QColor>
 #include <QKeySequence>
@@ -32,7 +35,8 @@ QColor Mix(const QColor& from, const QColor& to, qreal t);
 /// Fades a shown widget in, such as a page that just replaced another.
 void FadeIn(QWidget* widget, int duration = Motion::Fade);
 /// Fades a top-level window in every time it is shown.
-void FadeInOnShow(QWidget* window, int duration = Motion::Fade);
+void FadeInOnShow(QWidget* window, int duration = Motion::Fade,
+                  std::function<void()> revealed = {});
 /// Whether the user moved focus to `widget` with the keyboard, so it shows a focus ring.
 bool HasKeyboardFocus(const QWidget* widget);
 
@@ -106,6 +110,7 @@ public:
     /// -1 selects no option.
     void SetCurrentIndex(int index);
     bool Step(int direction);
+    QRect FocusSegment(const std::optional<QPoint>& pointer) const;
     /// Selects no option, for a state none of the options describes.
     void ClearSelection();
     void SetOptions(QStringList options);

@@ -19,6 +19,7 @@
 #include <QTextEdit>
 
 #include "lichii/util/interaction_feedback.h"
+#include "lichii/util/controller_focus.h"
 
 namespace Lichii::UiFeedback {
 namespace {
@@ -39,15 +40,6 @@ bool HitsPopup(const QWidget* popup, QPoint global_position) {
         popup = parent ? parent->window() : nullptr;
     }
     return false;
-}
-
-QMenuBar* MenuBarForPopup(QWidget* popup) {
-    for (auto* parent = popup->parentWidget(); parent; parent = parent->parentWidget()) {
-        if (auto* bar = qobject_cast<QMenuBar*>(parent)) {
-            return bar;
-        }
-    }
-    return nullptr;
 }
 
 bool HitsButton(QAbstractButton& button, QPoint point) {
@@ -147,19 +139,21 @@ bool PointerFeedbackApplication::notify(QObject* receiver, QEvent* event) {
     }
     if (auto* popup = activePopupWidget(); !dispatching_popup_dismissal && popup &&
         !HitsPopup(popup, mouse.globalPosition().toPoint())) {
-        if (auto* bar = MenuBarForPopup(popup); bar && bar->isVisible()) {
+        if (auto* bar = ControllerFocus::MenuBarForPopup(popup)) {
             const auto point = bar->mapFromGlobal(mouse.globalPosition().toPoint());
             auto* action = bar->rect().contains(point) ? bar->actionAt(point) : nullptr;
             if (action && action->isEnabled() && action->menu()) {
                 if (type == QEvent::MouseMove) {
+                    emit MenuBarPointerActivity(bar, mouse.globalPosition().toPoint(), false);
                     return true;
                 }
                 if (type != QEvent::MouseButtonRelease && mouse.button() == Qt::LeftButton) {
+                    emit MenuBarPointerActivity(bar, mouse.globalPosition().toPoint(), true);
                     menu_bar_press = true;
                     const QPointer<QMenu> next(action->menu());
                     const bool close = next == popup || next->isAncestorOf(popup);
                     for (auto* active = activePopupWidget();
-                         active && MenuBarForPopup(active) == bar && active->isVisible();
+                         active && ControllerFocus::MenuBarForPopup(active) == bar && active->isVisible();
                          active = activePopupWidget()) {
                         if (!active->close() || activePopupWidget() == active) {
                             break;
