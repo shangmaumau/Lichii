@@ -14,6 +14,7 @@
 #include "common/settings.h"
 #include "core/frontend/framebuffer_layout.h"
 #include "core/loader/loader.h"
+#include "lichii/game/artwork_image.h"
 #include "lichii/spotlight/dither.h"
 #include "lichii/spotlight/hero_art.h"
 #include "lichii/spotlight/theme.h"
@@ -26,6 +27,33 @@ namespace {
 
 using VideoCore::LoadCallbackStage;
 using namespace Spotlight;
+
+constexpr QSize LoadingCoverSize{512, 512};
+
+QImage LoadCover(Loader::AppLoader& loader, u64 program_id) {
+    const auto decode = [](const std::vector<u8>& bytes) {
+        return ArtworkImage::Decode(
+            QByteArray::fromRawData(reinterpret_cast<const char*>(bytes.data()), bytes.size()),
+            LoadingCoverSize);
+    };
+    if (auto custom = decode(QtCommon::Game::ReadCustomArtwork(program_id)); !custom.isNull()) {
+        return custom;
+    }
+
+    auto cached = decode(QtCommon::Game::ReadCachedCover(program_id));
+    if (cached.size() == LoadingCoverSize) {
+        return cached;
+    }
+    std::vector<u8> bytes;
+    if (loader.ReadIcon(bytes) == Loader::ResultStatus::Success) {
+        auto packaged = decode(bytes);
+        if (std::min(packaged.width(), packaged.height()) >=
+            std::min(cached.width(), cached.height())) {
+            return packaged;
+        }
+    }
+    return cached;
+}
 
 QColor Secondary() {
     return Color::TextSoft();
@@ -172,27 +200,19 @@ QPixmap LoadingScreen::TransitionFrame(const QSize& size) const {
     return frame;
 }
 
-void LoadingScreen::Prepare(Loader::AppLoader& loader, QString game_title, QString game_version,
-                            bool match_transition_frame) {
+void LoadingScreen::Prepare(Loader::AppLoader& loader, u64 title_id, QString game_title,
+                            QString game_version, bool match_transition_frame) {
     fade.stop();
     match_transition = match_transition_frame;
-    icon = {};
+    program_id = title_id;
+    icon = QPixmap::fromImage(LoadCover(loader, program_id));
     precompile_requested = false;
-    u64 title_id = 0;
-    if (loader.ReadProgramId(title_id) == Loader::ResultStatus::Success && title_id != 0) {
-        const auto image = QtCommon::Game::ReadCustomArtwork(title_id);
-        if (!image.empty()) {
-            icon.loadFromData(image.data(), static_cast<uint>(image.size()));
-        }
+    if (program_id != 0) {
         if (game_title.isEmpty()) {
-            game_title = QString::fromStdString(QtCommon::Game::ReadCustomTitle(title_id));
+            game_title = QString::fromStdString(QtCommon::Game::ReadCustomTitle(program_id));
         }
         precompile_requested = VideoCommon::ShaderWarm::WarmRequested(
-            VideoCommon::ShaderWarm::ComputeWarmPath(title_id));
-    }
-    std::vector<u8> image;
-    if (icon.isNull() && loader.ReadIcon(image) == Loader::ResultStatus::Success) {
-        icon.loadFromData(image.data(), static_cast<uint>(image.size()));
+            VideoCommon::ShaderWarm::ComputeWarmPath(program_id));
     }
     if (game_title.isEmpty()) {
         std::string metadata;
@@ -204,8 +224,6 @@ void LoadingScreen::Prepare(Loader::AppLoader& loader, QString game_title, QStri
         loader.ReadDisplayVersion(metadata);
         game_version = QString::fromStdString(metadata);
     }
-    program_id = 0;
-    loader.ReadProgramId(program_id);
     HeroArt::Instance().Request(program_id, game_title);
     hero_art = HeroArt::Instance().Image(program_id);
     tint = HeroArt::Tint(icon);
@@ -322,9 +340,9 @@ void LoadingScreen::UpdateBackdrop() {
     }
     const qreal ratio = devicePixelRatioF();
     const int art_size = ContentRect().height();
+    const auto art_bounds = (QSize{art_size, art_size} * ratio).boundedTo(LoadingCoverSize);
     art = icon.isNull() ? QPixmap{}
-                        : icon.scaled(QSize{art_size, art_size} * ratio, Qt::KeepAspectRatio,
-                                      Qt::SmoothTransformation);
+                        : icon.scaled(art_bounds, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     art.setDevicePixelRatio(ratio);
 
     backdrop_settle.stop();
@@ -381,7 +399,10 @@ void LoadingScreen::paintEvent(QPaintEvent*) {
     const QRect content = ContentRect();
     const int margin = std::min(64, width() / 18);
     const int art_size = content.height();
+    painter.save();
+    painter.setRenderHint(QPainter::SmoothPixmapTransform);
     PaintWholeIcon(painter, QRect{margin, content.top(), art_size, art_size}, art, 22);
+    painter.restore();
 
     painter.translate(content.topLeft());
     const int available = content.width();

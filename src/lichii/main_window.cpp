@@ -2924,7 +2924,8 @@ void MainWindow::CompleteBootGame(const QString& filename,
             if (!emulation_running || game_suspended_to_library || close_pending) {
                 return;
             }
-            loading_screen->Prepare(QtCommon::system->GetAppLoader());
+            loading_screen->Prepare(QtCommon::system->GetAppLoader(),
+                                    QtCommon::system->GetApplicationProcessProgramID());
             render_window->hide();
             loading_screen->show();
         },
@@ -3000,7 +3001,8 @@ void MainWindow::CompleteBootGame(const QString& filename,
     const auto gpu_vendor = QtCommon::system->GPU().Renderer().GetDeviceVendor();
     UpdateWindowTitle(title_name, title_version, gpu_vendor);
 
-    loading_screen->Prepare(QtCommon::system->GetAppLoader(), current_game_title,
+    loading_screen->Prepare(QtCommon::system->GetAppLoader(),
+                            title_id != 0 ? title_id : report_program_id, current_game_title,
                             QString::fromStdString(title_version), match_loading_transition);
     const bool single_window = ui->action_Single_Window_Mode->isChecked();
     emulation_running = true;

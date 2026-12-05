@@ -29,8 +29,8 @@ public:
     explicit LoadingScreen(QWidget* parent = nullptr);
     ~LoadingScreen() override;
 
-    void Prepare(Loader::AppLoader& loader, QString game_title = {}, QString game_version = {},
-                 bool match_transition_frame = false);
+    void Prepare(Loader::AppLoader& loader, u64 title_id, QString game_title = {},
+                 QString game_version = {}, bool match_transition_frame = false);
     QPixmap TransitionFrame(const QSize& size) const;
     void SetCancelAction(QAction* action);
     void Clear();
