@@ -5584,6 +5584,13 @@ Ziehe die Punkte, um ihre Position zu ändern, oder doppelklicke auf Tabellenzel
         <comment>Screenshot width value</comment>
         <translation>Auto (%1 x %2, %3 x %4)</translation>
     </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_ui.cpp" line="190"></location>
+        <location filename="../../src/lichii/configuration/configure_ui.cpp" line="294"></location>
+        <source>Auto</source>
+        <comment>Screenshot height option</comment>
+        <translation>Automatisch</translation>
+    </message>
 </context>
 <context>
     <name>ConfigureVibration</name>
@@ -8111,6 +8118,52 @@ Möchtest du dies für zukünftige Starts erzwingen?</translation>
         <source>Starting another game will close the current game. Continue?</source>
         <translation>Beim Start eines anderen Spiels wird das aktuelle Spiel beendet. Fortfahren?</translation>
     </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="2570"></location>
+        <location filename="../../src/lichii/main_window.cpp" line="7289"></location>
+        <source>Any unsaved progress will be lost.</source>
+        <translation>Ungespeicherter Fortschritt geht verloren.</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7183"></location>
+        <source>Close</source>
+        <translation>Schließen</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7181"></location>
+        <source>Close Lichii?</source>
+        <translation>Lichii schließen?</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7300"></location>
+        <source>Exit anyway</source>
+        <translation>Trotzdem beenden</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7297"></location>
+        <source>Exit anyway?</source>
+        <translation>Trotzdem beenden?</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7290"></location>
+        <source>Stop</source>
+        <translation>Stoppen</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7289"></location>
+        <source>Stop the game?</source>
+        <translation>Spiel stoppen?</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7182"></location>
+        <source>The game is still running. Any unsaved progress will be lost.</source>
+        <translation>Das Spiel läuft noch. Ungespeicherter Fortschritt geht verloren.</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7298"></location>
+        <source>The running game asked Lichii not to exit. Any unsaved progress will be lost.</source>
+        <translation>Das laufende Spiel hat Lichii aufgefordert, sich nicht zu beenden. Ungespeicherter Fortschritt geht verloren.</translation>
+    </message>
 </context>
 <context>
     <name>ModSelectDialog</name>
@@ -10366,6 +10419,14 @@ Fehler-Code: %3</translation>
         <location filename="../../src/lichii/updater/update_dialog.cpp" line="173"/>
         <source>Successfully downloaded %1. Would you like to open it?</source>
         <translation>%1 wurde erfolgreich heruntergeladen. Möchtest du die Datei öffnen?</translation>
+    </message>
+</context>
+<context>
+    <name>Spotlight::ConfirmDialog</name>
+    <message>
+        <location filename="../../src/lichii/spotlight/confirm.cpp" line="49"></location>
+        <source>Cancel</source>
+        <translation>Abbrechen</translation>
     </message>
 </context>
 </TS>

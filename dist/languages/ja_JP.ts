@@ -5591,6 +5591,13 @@ Drag points to change position, or double-click table cells to edit values.</sou
         <comment>Screenshot width value</comment>
         <translation>自動 (%1 x %2, %3 x %4)</translation>
     </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_ui.cpp" line="190"></location>
+        <location filename="../../src/lichii/configuration/configure_ui.cpp" line="294"></location>
+        <source>Auto</source>
+        <comment>Screenshot height option</comment>
+        <translation>自動</translation>
+    </message>
 </context>
 <context>
     <name>ConfigureVibration</name>
@@ -8132,6 +8139,46 @@ Would you like to force it for future launches?</source>
         <source>End "%1"? Any unsaved progress will be lost.</source>
         <translation>「%1」を終了しますか？セーブしていない進行状況は失われます。</translation>
     </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7183"></location>
+        <source>Close</source>
+        <translation>閉じる</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7181"></location>
+        <source>Close Lichii?</source>
+        <translation>Lichii を閉じますか？</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7300"></location>
+        <source>Exit anyway</source>
+        <translation>それでも終了</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7297"></location>
+        <source>Exit anyway?</source>
+        <translation>それでも終了しますか？</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7290"></location>
+        <source>Stop</source>
+        <translation>停止</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7289"></location>
+        <source>Stop the game?</source>
+        <translation>ゲームを停止しますか？</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7182"></location>
+        <source>The game is still running. Any unsaved progress will be lost.</source>
+        <translation>ゲームはまだ実行中です。保存されていない進行状況は失われます。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7298"></location>
+        <source>The running game asked Lichii not to exit. Any unsaved progress will be lost.</source>
+        <translation>実行中のゲームは Lichii を終了しないよう要求しています。保存されていない進行状況は失われます。</translation>
+    </message>
 </context>
 <context>
     <name>ModSelectDialog</name>
@@ -10433,6 +10480,14 @@ Error code: %3</source>
     <message>
         <source>Space</source>
         <translation>スペース</translation>
+    </message>
+</context>
+<context>
+    <name>Spotlight::ConfirmDialog</name>
+    <message>
+        <location filename="../../src/lichii/spotlight/confirm.cpp" line="49"></location>
+        <source>Cancel</source>
+        <translation>キャンセル</translation>
     </message>
 </context>
 </TS>

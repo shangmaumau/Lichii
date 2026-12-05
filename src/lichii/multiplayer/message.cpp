@@ -53,10 +53,12 @@ const ConnectionError ErrorManager::NO_SUCH_USER(QT_TR_NOOP(
 const ConnectionError ErrorManager::NO_INTERFACE_SELECTED(QT_TR_NOOP(
     "No network adapter with an IPv4 address was found.\nConnect to a network and try again."));
 
-static bool WarnMessage(const std::string& title, const std::string& text) {
+static bool WarnMessage(const char* title, const char* text) {
     return QMessageBox::Ok ==
-           QMessageBox::warning(QApplication::activeWindow(), QObject::tr(title.c_str()),
-                                QObject::tr(text.c_str()), QMessageBox::Ok | QMessageBox::Cancel);
+           QMessageBox::warning(QApplication::activeWindow(),
+                                QCoreApplication::translate("NetworkMessage", title),
+                                QCoreApplication::translate("NetworkMessage", text),
+                                QMessageBox::Ok | QMessageBox::Cancel);
 }
 
 void ErrorManager::ShowError(const ConnectionError& e) {
@@ -64,22 +66,25 @@ void ErrorManager::ShowError(const ConnectionError& e) {
 }
 
 bool WarnGameRunning() {
-    return WarnMessage(
-        QT_TR_NOOP("Game already running"),
-        QT_TR_NOOP("Joining a room when the game is already running is discouraged "
-                   "and can cause the room feature not to work correctly.\nProceed anyway?"));
+    return WarnMessage(QT_TRANSLATE_NOOP("NetworkMessage", "Game already running"),
+                       QT_TRANSLATE_NOOP(
+                           "NetworkMessage",
+                           "Joining a room when the game is already running is discouraged "
+                           "and can cause the room feature not to work correctly.\nProceed anyway?"));
 }
 
 bool WarnCloseRoom() {
-    return WarnMessage(
-        QT_TR_NOOP("Leave Room"),
-        QT_TR_NOOP("You are about to close the room. Any network connections will be closed."));
+    return WarnMessage(QT_TRANSLATE_NOOP("NetworkMessage", "Leave Room"),
+                       QT_TRANSLATE_NOOP(
+                           "NetworkMessage",
+                           "You are about to close the room. Any network connections will be closed."));
 }
 
 bool WarnDisconnect() {
-    return WarnMessage(
-        QT_TR_NOOP("Disconnect"),
-        QT_TR_NOOP("You are about to leave the room. Any network connections will be closed."));
+    return WarnMessage(QT_TRANSLATE_NOOP("NetworkMessage", "Disconnect"),
+                       QT_TRANSLATE_NOOP(
+                           "NetworkMessage",
+                           "You are about to leave the room. Any network connections will be closed."));
 }
 
 } // namespace NetworkMessage

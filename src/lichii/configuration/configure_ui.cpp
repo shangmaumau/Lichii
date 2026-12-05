@@ -120,7 +120,7 @@ static float GetUpFactor(Settings::ResolutionSetup res_setup) {
     return info.up_factor;
 }
 
-static void PopulateResolutionComboBox(QComboBox* screenshot_height, QWidget* parent) {
+static void PopulateResolutionComboBox(QComboBox* screenshot_height, const QString& automatic) {
     screenshot_height->clear();
 
     const auto& enumeration =
@@ -134,7 +134,7 @@ static void PopulateResolutionComboBox(QComboBox* screenshot_height, QWidget* pa
         resolutions.emplace(height_docked);
     }
 
-    screenshot_height->addItem(parent->tr("Auto", "Screenshot height option"));
+    screenshot_height->addItem(automatic);
     for (const auto res : resolutions) {
         screenshot_height->addItem(QString::fromStdString(std::to_string(res)));
     }
@@ -187,7 +187,7 @@ ConfigureUi::ConfigureUi(Core::System& system_, QWidget* parent)
     InitializeIconSizeComboBox();
     InitializeRowComboBoxes();
 
-    PopulateResolutionComboBox(ui->screenshot_height, this);
+    PopulateResolutionComboBox(ui->screenshot_height, tr("Auto", "Screenshot height option"));
 
     SetConfiguration();
 
@@ -291,6 +291,7 @@ void ConfigureUi::changeEvent(QEvent* event) {
 void ConfigureUi::RetranslateUI() {
     ui->retranslateUi(this);
     ui->language_combobox->setItemText(0, tr("<System>"));
+    ui->screenshot_height->setItemText(0, tr("Auto", "Screenshot height option"));
 
     for (int i = 0; i < ui->folder_icon_size_combobox->count(); i++) {
         ui->folder_icon_size_combobox->setItemText(

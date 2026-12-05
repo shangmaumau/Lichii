@@ -6489,6 +6489,51 @@ Restore defaults</source>
         <source>Select game folder</source>
         <translation>選擇遊戲資料夾</translation>
     </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1145"></location>
+        <source>Advanced: Nextendo profile sync, custom servers and the public lobby.</source>
+        <translation>進階選項包括 Nextendo 個人資料同步、自訂伺服器及公開大廳。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2053"></location>
+        <source>Background brightness</source>
+        <translation>背景亮度</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1110"></location>
+        <source>Custom servers</source>
+        <translation>自訂伺服器</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1109"></location>
+        <source>Custom servers, lobby token and the Mod Store address are under Advanced.</source>
+        <translation>可在「進階」中設定自訂伺服器、大廳權杖及模組商店位址。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2029"></location>
+        <source>Default</source>
+        <translation>預設</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2054"></location>
+        <source>Lift the dark look towards grey, or soften the light look&apos;s white</source>
+        <translation>將深色主題的背景調亮至灰色，或柔化淺色主題的白色背景</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1039"></location>
+        <source>Locks game speed during online play. Stop the game to change this setting.</source>
+        <translation>連線遊玩時鎖定遊戲速度。請結束遊戲後再變更此設定。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1542"></location>
+        <source>Nextendo</source>
+        <translation>Nextendo</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1053"></location>
+        <source>Stop the game to change the adapter.</source>
+        <translation>請結束遊戲後再變更網路介面卡。</translation>
+    </message>
 </context>
 
 <context>
@@ -8710,6 +8755,26 @@ Current values are %1% and %2% respectively.</source>
         <source>nextendo.network refused the request (HTTP %1).</source>
         <translation>nextendo.network 拒絕了該請求（HTTP %1）。</translation>
     </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_network.cpp" line="210"></location>
+        <source>Automatic</source>
+        <translation>自動</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_network.cpp" line="210"></location>
+        <source>Automatic: %1</source>
+        <translation>自動：%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_network.cpp" line="193"></location>
+        <source>Which adapter online play uses</source>
+        <translation>選擇連線遊玩時使用的網路介面卡</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_network.cpp" line="195"></location>
+        <source>Which adapter online play uses. &quot;%1&quot; isn&apos;t available, so Automatic is used.</source>
+        <translation>選擇連線遊玩時使用的網路介面卡。「%1」無法使用，已切換為自動選擇。</translation>
+    </message>
 </context>
 
 <context>
@@ -10592,6 +10657,11 @@ Drag points to change position, or double-click table cells to edit values.</sou
 
 <context>
     <name>ConfigureUi</name>
+    <message>
+        <source>Auto</source>
+        <comment>Screenshot height option</comment>
+        <translation>自動</translation>
+    </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_ui.ui" line="14"></location>
         <source>Form</source>
@@ -15508,6 +15578,89 @@ Would you like to bypass this and exit anyway?</source>
         <source>Null</source>
         <translation>無</translation>
     </message>
+    <message numerus="yes">
+        <location filename="../../src/lichii/main_window.cpp" line="4154"></location>
+        <source>%n failed</source>
+        <translation>
+            <numerusform>%n 個失敗</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../src/lichii/main_window.cpp" line="4152"></location>
+        <source>%n new</source>
+        <translation>
+            <numerusform>%n 個新安裝</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../src/lichii/main_window.cpp" line="4153"></location>
+        <source>%n replaced</source>
+        <translation>
+            <numerusform>%n 個已取代</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7183"></location>
+        <source>Close</source>
+        <translation>關閉</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7181"></location>
+        <source>Close Lichii?</source>
+        <translation>關閉 Lichii？</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="4157"></location>
+        <source>Done</source>
+        <translation>完成</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7300"></location>
+        <source>Exit anyway</source>
+        <translation>仍要離開</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7297"></location>
+        <source>Exit anyway?</source>
+        <translation>仍要離開嗎？</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../src/lichii/main_window.cpp" line="4151"></location>
+        <source>Installed %n file(s)</source>
+        <translation>
+            <numerusform>已安裝 %n 個檔案</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="4150"></location>
+        <source>Nothing was installed</source>
+        <translation>未安裝任何檔案</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7078"></location>
+        <source>Speed locked to 100% for online play</source>
+        <translation>連線遊玩速度已鎖定為 100%</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7290"></location>
+        <source>Stop</source>
+        <translation>結束遊戲</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7289"></location>
+        <source>Stop the game?</source>
+        <translation>結束遊戲？</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7182"></location>
+        <source>The game is still running. Any unsaved progress will be lost.</source>
+        <translation>遊戲仍在執行，未儲存的進度將會遺失。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7298"></location>
+        <source>The running game asked Lichii not to exit. Any unsaved progress will be lost.</source>
+        <translation>目前的遊戲要求 Lichii 繼續執行。離開將遺失未儲存的進度。</translation>
+    </message>
 </context>
 
 <context>
@@ -16590,6 +16743,13 @@ Please go to Configure -&gt; System -&gt; Network and make a selection.</source>
         <location filename="../../src/lichii/multiplayer/message.cpp" line="64"></location>
         <source>Error</source>
         <translation>錯誤</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/multiplayer/message.cpp" line="53"></location>
+        <source>No network adapter with an IPv4 address was found.
+Connect to a network and try again.</source>
+        <translation>找不到具有 IPv4 位址的網路介面卡。
+請連線至網路後再試一次。</translation>
     </message>
 </context>
 

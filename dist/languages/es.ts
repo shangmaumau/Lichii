@@ -5921,6 +5921,13 @@ Arrastre los puntos para cambiar de posición, o haga doble clic en las celdas d
         <comment>Screenshot width value</comment>
         <translation>Auto (%1 x %2, %3 x %4)</translation>
     </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_ui.cpp" line="190"></location>
+        <location filename="../../src/lichii/configuration/configure_ui.cpp" line="294"></location>
+        <source>Auto</source>
+        <comment>Screenshot height option</comment>
+        <translation>Automático</translation>
+    </message>
 </context>
 <context>
     <name>ConfigureVibration</name>
@@ -8914,6 +8921,52 @@ Would you like to bypass this and exit anyway?</source>
     <message>
         <source>Starting another game will close the current game. Continue?</source>
         <translation>Al iniciar otro juego, se cerrará el juego actual. ¿Continuar?</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="2570"></location>
+        <location filename="../../src/lichii/main_window.cpp" line="7289"></location>
+        <source>Any unsaved progress will be lost.</source>
+        <translation>Se perderá el progreso no guardado.</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7183"></location>
+        <source>Close</source>
+        <translation>Cerrar</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7181"></location>
+        <source>Close Lichii?</source>
+        <translation>¿Cerrar Lichii?</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7300"></location>
+        <source>Exit anyway</source>
+        <translation>Salir de todos modos</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7297"></location>
+        <source>Exit anyway?</source>
+        <translation>¿Salir de todos modos?</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7290"></location>
+        <source>Stop</source>
+        <translation>Detener</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7289"></location>
+        <source>Stop the game?</source>
+        <translation>¿Detener el juego?</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7182"></location>
+        <source>The game is still running. Any unsaved progress will be lost.</source>
+        <translation>El juego aún está en ejecución. Se perderá el progreso no guardado.</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7298"></location>
+        <source>The running game asked Lichii not to exit. Any unsaved progress will be lost.</source>
+        <translation>El juego en ejecución le ha pedido a Lichii que no se cierre. Se perderá el progreso no guardado.</translation>
     </message>
 </context>
 <context>
@@ -12341,6 +12394,14 @@ o haga clic para buscarlo</translation>
         <location filename="../../src/lichii/configuration/nvidia_dlss_panel.cpp" line="558"/>
         <source>NVIDIA DLSS is ready. It is used the next time a game starts.</source>
         <translation>NVIDIA DLSS está listo. Se usará la próxima vez que inicie un juego.</translation>
+    </message>
+</context>
+<context>
+    <name>Spotlight::ConfirmDialog</name>
+    <message>
+        <location filename="../../src/lichii/spotlight/confirm.cpp" line="49"></location>
+        <source>Cancel</source>
+        <translation>Cancelar</translation>
     </message>
 </context>
 </TS>

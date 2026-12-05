@@ -5585,6 +5585,13 @@ Drag points to change position, or double-click table cells to edit values.</sou
         <comment>Screenshot width value</comment>
         <translation>자동(%1 x %2, %3 x %4)</translation>
     </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_ui.cpp" line="190"></location>
+        <location filename="../../src/lichii/configuration/configure_ui.cpp" line="294"></location>
+        <source>Auto</source>
+        <comment>Screenshot height option</comment>
+        <translation>자동</translation>
+    </message>
 </context>
 <context>
     <name>ConfigureVibration</name>
@@ -8110,6 +8117,52 @@ Would you like to force it for future launches?</source>
         <source>Starting another game will close the current game. Continue?</source>
         <translation>다른 게임을 시작하면 현재 게임이 종료됩니다. 계속하시겠습니까?</translation>
     </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="2570"></location>
+        <location filename="../../src/lichii/main_window.cpp" line="7289"></location>
+        <source>Any unsaved progress will be lost.</source>
+        <translation>저장하지 않은 진행 상황은 사라집니다.</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7183"></location>
+        <source>Close</source>
+        <translation>닫기</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7181"></location>
+        <source>Close Lichii?</source>
+        <translation>Lichii를 닫으시겠습니까?</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7300"></location>
+        <source>Exit anyway</source>
+        <translation>그래도 종료</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7297"></location>
+        <source>Exit anyway?</source>
+        <translation>그래도 종료하시겠습니까?</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7290"></location>
+        <source>Stop</source>
+        <translation>중지</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7289"></location>
+        <source>Stop the game?</source>
+        <translation>게임을 중지하시겠습니까?</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7182"></location>
+        <source>The game is still running. Any unsaved progress will be lost.</source>
+        <translation>게임이 아직 실행 중입니다. 저장하지 않은 진행 상황은 사라집니다.</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7298"></location>
+        <source>The running game asked Lichii not to exit. Any unsaved progress will be lost.</source>
+        <translation>실행 중인 게임에서 Lichii를 종료하지 않도록 요청했습니다. 저장하지 않은 진행 상황은 사라집니다.</translation>
+    </message>
 </context>
 <context>
     <name>ModSelectDialog</name>
@@ -10365,6 +10418,14 @@ Error code: %3</source>
         <location filename="../../src/lichii/updater/update_dialog.cpp" line="173"/>
         <source>Successfully downloaded %1. Would you like to open it?</source>
         <translation>%1이(가) 성공적으로 다운로드됐습니다. 열어보겠습니까?</translation>
+    </message>
+</context>
+<context>
+    <name>Spotlight::ConfirmDialog</name>
+    <message>
+        <location filename="../../src/lichii/spotlight/confirm.cpp" line="49"></location>
+        <source>Cancel</source>
+        <translation>취소</translation>
     </message>
 </context>
 </TS>
