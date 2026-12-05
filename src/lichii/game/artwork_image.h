@@ -6,6 +6,7 @@
 #include <QImage>
 
 class QIcon;
+class QModelIndex;
 class QPainter;
 class QPixmap;
 class QPointF;
@@ -19,6 +20,8 @@ inline constexpr int MaxIconSize = 1024;
 inline constexpr int IconSize = 256;
 
 QImage Decode(const QByteArray& bytes, QSize fit = {});
+/// Cover for the tree and PS Exp. Use native Switch 1 pixels and cap Switch 2 at 512.
+QPixmap CompactGameCover(const QModelIndex& index);
 QImage SquareIcon(const QImage& source);
 /// Draws a pixmap rendered at the painter's scale pixel for pixel, at the nearest device pixel.
 void DrawPixmap(QPainter& painter, const QPointF& position, const QPixmap& pixmap);

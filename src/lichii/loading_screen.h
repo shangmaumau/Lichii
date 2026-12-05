@@ -45,7 +45,6 @@ protected:
     void resizeEvent(QResizeEvent* event) override;
 
 private:
-    QRect ContentRect() const;
     void LayoutButtons();
     void UpdateBackdrop();
 

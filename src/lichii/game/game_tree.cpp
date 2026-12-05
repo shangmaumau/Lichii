@@ -27,6 +27,7 @@
 #include "lichii/spotlight/theme.h"
 #include "lichii/game/game_tree.h"
 #include "lichii/util/util.h"
+#include "lichii/game/artwork_image.h"
 
 namespace {
 
@@ -66,7 +67,9 @@ public:
             item.text.replace(QChar::LineSeparator, QLatin1Char('\n')).split(QLatin1Char('\n'));
         item.text.clear();
 
-        const auto decoration_picture = index.data(Qt::DecorationRole).value<QPixmap>();
+        const auto decoration_picture = type == GameListItemType::Game
+                                            ? ArtworkImage::CompactGameCover(index)
+                                            : index.data(Qt::DecorationRole).value<QPixmap>();
         if (type == GameListItemType::Game) {
             item.decorationSize = option.decorationSize;
         }
@@ -78,7 +81,12 @@ public:
 
         const QRect target = DecorationRect(item, decoration_size, *style);
         if (!target.isEmpty()) {
-            painter->drawPixmap(target, decoration_picture);
+            if (type == GameListItemType::Game) {
+                const qreal radius = std::min(target.width(), target.height()) * GameIconCornerRatio;
+                ArtworkImage::PaintIcon(*painter, target, decoration_picture, radius);
+            } else {
+                painter->drawPixmap(target, decoration_picture);
+            }
         }
 
         const int text_left = target.isEmpty() ? item.rect.left() + 4 : target.right() + 9;

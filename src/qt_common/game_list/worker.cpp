@@ -299,6 +299,9 @@ QList<QStandardItem*> MakeGameListEntry(const Scan::Row& row,
             Qt::ToolTipRole);
     } else {
         path_item->setData(row.switch2, GameListItemPath::Switch2Role);
+        if (!row.switch2 && packaged_side > 0) {
+            path_item->setData(row.icon, GameListItemPath::PackagedCoverRole);
+        }
         path_item->setData(row.publisher, GameListItemPath::PublisherRole);
         path_item->setData(packaged_side, GameListItemPath::PackagedCoverSizeRole);
         path_item->setData(custom_cover, GameListItemPath::CustomCoverRole);

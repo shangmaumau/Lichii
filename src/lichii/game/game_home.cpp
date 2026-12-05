@@ -50,6 +50,7 @@
 #include "frontend_common/play_time_manager.h"
 #include "lichii/configuration/system/new_user_dialog.h"
 #include "lichii/game/common.h"
+#include "lichii/game/artwork_image.h"
 #include "lichii/game/game_home.h"
 #include "lichii/game/game_showcase_details.h"
 #include "lichii/game/home_store_artwork.h"
@@ -67,7 +68,6 @@ namespace {
 constexpr int SourceIndexRole = Qt::UserRole + 1;
 constexpr int TileInset = 8;
 constexpr int ShelfLimit = 12;
-constexpr int ShowcaseShelfCoverSide = 256;
 constexpr qreal ShowcaseSelectedScale = 1.6;
 constexpr qreal ShowcaseTileGap = 0.10;
 constexpr qreal ShowcaseCornerRatio = 0.12;
@@ -1229,21 +1229,8 @@ void GameHome::QueueRefresh() {
 }
 
 QPixmap GameHome::TileArtwork(const QModelIndex& source) const {
-    const auto cover = source.data(Qt::DecorationRole).value<QPixmap>();
-    if (!showcase_details || collection ||
-        std::max(cover.width(), cover.height()) <= ShowcaseShelfCoverSide) {
-        return cover;
-    }
-
-    // Downsample once before the animated shelf draws the icon at smaller sizes.
-    const auto key = QStringLiteral("Lichii/ShowcaseShelfCover/%1").arg(cover.cacheKey());
-    QPixmap scaled;
-    if (!QPixmapCache::find(key, &scaled)) {
-        scaled = cover.scaled(ShowcaseShelfCoverSide, ShowcaseShelfCoverSide, Qt::KeepAspectRatio,
-                              Qt::SmoothTransformation);
-        QPixmapCache::insert(key, scaled);
-    }
-    return scaled;
+    return showcase_details ? ArtworkImage::CompactGameCover(source)
+                            : source.data(Qt::DecorationRole).value<QPixmap>();
 }
 
 void GameHome::UpdateTileArtwork(const QModelIndex& first, const QModelIndex& last) {

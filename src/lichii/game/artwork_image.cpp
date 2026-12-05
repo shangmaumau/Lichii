@@ -3,6 +3,7 @@
 
 #include "lichii/game/artwork_image.h"
 #include "lichii/spotlight/theme.h"
+#include "qt_common/game_list/game_list_p.h"
 
 #include <algorithm>
 #include <QBuffer>
@@ -34,6 +35,40 @@ QImage Decode(const QByteArray& bytes, QSize fit) {
         reader.setScaledSize(size.scaled(fit, Qt::KeepAspectRatio).expandedTo(QSize{1, 1}));
     }
     return reader.read();
+}
+
+QPixmap CompactGameCover(const QModelIndex& index) {
+    const auto cover = index.data(Qt::DecorationRole).value<QPixmap>();
+    const bool switch_2 = index.data(GameListItemPath::Switch2Role).toBool();
+    const bool custom = index.data(GameListItemPath::CustomCoverRole).toBool();
+    const int cap = switch_2 ? 512 : IconSize;
+    const bool native_cover = !switch_2 &&
+                              index.data(GameListItemPath::PackagedCoverRole).isValid();
+    if (!native_cover && std::max(cover.width(), cover.height()) <= cap) {
+        return cover;
+    }
+
+    const auto key = QStringLiteral("Lichii/CompactGameCover/%1/%2/%3")
+                         .arg(cover.cacheKey()).arg(switch_2).arg(custom);
+    QPixmap compact;
+    if (QPixmapCache::find(key, &compact)) {
+        return compact;
+    }
+    const auto native = native_cover
+                            ? Decode(index.data(GameListItemPath::PackagedCoverRole).toByteArray())
+                            : QImage{};
+    if (!native.isNull() && !custom) {
+        compact = RoundedIcon(QPixmap::fromImage(native));
+    } else {
+        const int side = native.isNull() ? cap : std::max(native.width(), native.height());
+        compact = std::max(cover.width(), cover.height()) > side
+                      ? cover.scaled(side, side, Qt::KeepAspectRatio, Qt::SmoothTransformation)
+                      : cover;
+    }
+    if (!compact.isNull()) {
+        QPixmapCache::insert(key, compact);
+    }
+    return compact;
 }
 
 QImage SquareIcon(const QImage& source) {

@@ -168,6 +168,7 @@ public:
     static constexpr int LibraryFolderNameRole = SortRole + 13;
     static constexpr int Switch2Role = SortRole + 14;
     static constexpr int VersionTooltipRole = SortRole + 15;
+    static constexpr int PackagedCoverRole = SortRole + 16;
 
     static bool CanUseStoreArtwork(u64 program_id, const QString& file_type) {
         const auto generation = program_id >> 56;

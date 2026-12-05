@@ -30,6 +30,39 @@ using namespace Spotlight;
 
 constexpr QSize LoadingCoverSize{512, 512};
 
+struct LoadingLayout {
+    QRect cover;
+    QRect content;
+};
+
+LoadingLayout LayoutFor(const QSize& size) {
+    const int margin = std::min(64, size.width() / 18);
+    const int side = std::min(200, size.width() / 4);
+    const int gap = std::min(40, size.width() / 24);
+    const int top = std::clamp(size.height() * 170 / 800, 18, std::max(18, size.height() - 345));
+    const QRect cover{margin, top, side, side};
+    const int content_left = margin + side + gap;
+    return {cover, {content_left, top, size.width() - margin - content_left, side}};
+}
+
+void PaintLoadingCover(QPainter& painter, const QRect& bounds, const QPixmap& cover) {
+    painter.save();
+    painter.setRenderHint(QPainter::Antialiasing);
+    painter.setRenderHint(QPainter::SmoothPixmapTransform);
+    PaintWholeIcon(painter, bounds, cover, 22);
+    painter.restore();
+}
+
+void PaintTransitionFrame(QPainter& painter, const QSize& size, const QPixmap& cover,
+                          const QString& label) {
+    const auto layout = LayoutFor(size);
+    painter.fillRect(QRect(QPoint{}, size), Color::Scrim());
+    PaintLoadingCover(painter, layout.cover, cover);
+    painter.setPen(Color::Text());
+    painter.setFont(Font(18, 600));
+    painter.drawText(layout.content, Qt::AlignLeft | Qt::AlignVCenter, label);
+}
+
 QImage LoadCover(Loader::AppLoader& loader, u64 program_id) {
     const auto decode = [](const std::vector<u8>& bytes) {
         return ArtworkImage::Decode(
@@ -192,11 +225,8 @@ QPixmap LoadingScreen::TransitionFrame(const QSize& size) const {
     const qreal ratio = devicePixelRatioF();
     QPixmap frame(size * ratio);
     frame.setDevicePixelRatio(ratio);
-    frame.fill(Color::Scrim());
     QPainter painter(&frame);
-    painter.setPen(Color::Text());
-    painter.setFont(Font(18, 600));
-    painter.drawText(QRect(QPoint{}, size), Qt::AlignCenter, tr("Loading…"));
+    PaintTransitionFrame(painter, size, {}, tr("Loading…"));
     return frame;
 }
 
@@ -303,16 +333,8 @@ void LoadingScreen::OnLoadProgress(LoadCallbackStage next, std::size_t value, st
     }
 }
 
-QRect LoadingScreen::ContentRect() const {
-    const int margin = std::min(64, width() / 18);
-    const int art_size = std::min(200, width() / 4);
-    const int gap = std::min(40, width() / 24);
-    const int top = std::clamp(height() * 170 / 800, 18, std::max(18, height() - 345));
-    return QRect{margin + art_size + gap, top, width() - 2 * margin - art_size - gap, art_size};
-}
-
 void LoadingScreen::LayoutButtons() {
-    const QRect content = ContentRect();
+    const QRect content = LayoutFor(size()).content;
     int x = content.left();
     const int y = content.top() + 245;
     for (auto* button : {skip_button, cancel_button}) {
@@ -339,8 +361,7 @@ void LoadingScreen::UpdateBackdrop() {
         return;
     }
     const qreal ratio = devicePixelRatioF();
-    const int art_size = ContentRect().height();
-    const auto art_bounds = (QSize{art_size, art_size} * ratio).boundedTo(LoadingCoverSize);
+    const auto art_bounds = (LayoutFor(size()).cover.size() * ratio).boundedTo(LoadingCoverSize);
     art = icon.isNull() ? QPixmap{}
                         : icon.scaled(art_bounds, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     art.setDevicePixelRatio(ratio);
@@ -377,7 +398,7 @@ void LoadingScreen::UpdateBackdrop() {
 void LoadingScreen::paintEvent(QPaintEvent*) {
     QPainter painter(this);
     if (match_transition && stage == LoadCallbackStage::Prepare) {
-        painter.drawPixmap(QPoint{}, TransitionFrame(size()));
+        PaintTransitionFrame(painter, size(), art, tr("Loading…"));
         return;
     }
     painter.setRenderHint(QPainter::Antialiasing);
@@ -396,13 +417,8 @@ void LoadingScreen::paintEvent(QPaintEvent*) {
         painter.drawPixmap(0, 0, backdrop);
     }
 
-    const QRect content = ContentRect();
-    const int margin = std::min(64, width() / 18);
-    const int art_size = content.height();
-    painter.save();
-    painter.setRenderHint(QPainter::SmoothPixmapTransform);
-    PaintWholeIcon(painter, QRect{margin, content.top(), art_size, art_size}, art, 22);
-    painter.restore();
+    const auto [cover, content] = LayoutFor(size());
+    PaintLoadingCover(painter, cover, art);
 
     painter.translate(content.topLeft());
     const int available = content.width();
