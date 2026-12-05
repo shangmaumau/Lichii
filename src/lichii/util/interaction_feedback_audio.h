@@ -7,6 +7,7 @@
 #include <vector>
 #include <SDL3/SDL_audio.h>
 #include "lichii/util/interaction_feedback.h"
+#include "lichii/util/step_audio_mixer.h"
 
 namespace Lichii::UiFeedback {
 
@@ -19,11 +20,17 @@ public:
 
 private:
     void OpenDevice();
+    SDL_AudioStream* BindStream();
+    SDL_AudioStream* AvailableInteractionStream();
+    static void SDLCALL FillStepStream(void* userdata, SDL_AudioStream* stream, int needed,
+                                      int total);
     void PlayCue(Playback playback);
 
     std::array<std::vector<float>, static_cast<std::size_t>(Cue::Count)> samples;
     std::array<std::vector<float>, GameScrollPitchSteps.size()> scroll_samples;
-    SDL_AudioStream* stream = nullptr;
+    std::vector<SDL_AudioStream*> interaction_streams;
+    StepAudioMixer step_audio;
+    SDL_AudioStream* step_stream = nullptr;
     SDL_AudioStream* transition_stream = nullptr;
     SDL_AudioStream* arrival_stream = nullptr;
     SDL_AudioDeviceID device = 0;

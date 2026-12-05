@@ -19,7 +19,38 @@ namespace {
 
 constexpr SDL_AudioSpec Format{SDL_AUDIO_F32, 1, 48000};
 constexpr int MaxWaveBytes = 512 * 1024;
-constexpr int MaxQueuedBytes = Format.freq * sizeof(float) / 8;
+constexpr int TransitionMinBytes = Format.freq * sizeof(float) / 8;
+constexpr int StepFadeMs = 8;
+
+std::optional<Cue> StepGroup(Cue cue) {
+    switch (cue) {
+    case Cue::Move:
+    case Cue::GameFocus:
+    case Cue::AllGamesFocus:
+    case Cue::SelectionFocus:
+    case Cue::SettingsCategoryFocus:
+        return Cue::Move;
+    case Cue::KeyFocus:
+    case Cue::OptionFocus:
+    case Cue::DeleteFocus:
+    case Cue::FinishFocus:
+    case Cue::CandidateFocus:
+    case Cue::CandidatePage:
+        return Cue::KeyFocus;
+    case Cue::Key:
+    case Cue::KeyRepeat:
+        return Cue::Key;
+    case Cue::Delete:
+    case Cue::DeleteRepeat:
+        return Cue::Delete;
+    case Cue::SliderTick:
+    case Cue::Tab:
+    case Cue::CursorMove:
+        return cue;
+    default:
+        return std::nullopt;
+    }
+}
 
 struct Asset {
     Cue cue;
@@ -110,7 +141,7 @@ std::vector<float> LoadAsset(const Asset& asset) {
 
 } // namespace
 
-Audio::Audio() {
+Audio::Audio() : step_audio(Format.freq * StepFadeMs / 1000) {
     for (const auto& asset : Assets) {
         auto& wave = samples[static_cast<std::size_t>(asset.cue)];
         auto part = LoadAsset(asset);
@@ -147,13 +178,16 @@ Audio::Audio() {
 
 Audio::~Audio() {
     SetPlayer({});
+    if (step_stream) {
+        SDL_DestroyAudioStream(step_stream);
+    }
     if (arrival_stream) {
         SDL_DestroyAudioStream(arrival_stream);
     }
     if (transition_stream) {
         SDL_DestroyAudioStream(transition_stream);
     }
-    if (stream) {
+    for (auto* stream : interaction_streams) {
         SDL_DestroyAudioStream(stream);
     }
     if (device) {
@@ -167,28 +201,70 @@ void Audio::OpenDevice() {
         return;
     }
     device = SDL_OpenAudioDevice(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &Format);
-    if (!device) {
+    if (device) {
+        arrival_stream = BindStream();
+        step_stream = BindStream();
+        if (step_stream) {
+            SDL_SetAudioStreamGetCallback(step_stream, FillStepStream, &step_audio);
+        }
+        transition_stream = BindStream();
+    }
+}
+
+SDL_AudioStream* Audio::BindStream() {
+    auto* stream = SDL_CreateAudioStream(&Format, nullptr);
+    if (stream && !SDL_BindAudioStream(device, stream)) {
+        SDL_DestroyAudioStream(stream);
+        return nullptr;
+    }
+    return stream;
+}
+
+SDL_AudioStream* Audio::AvailableInteractionStream() {
+    const auto idle = std::ranges::find_if(interaction_streams, [](auto* stream) {
+        return SDL_GetAudioStreamQueued(stream) == 0;
+    });
+    if (idle != interaction_streams.end()) {
+        return *idle;
+    }
+    auto* stream = BindStream();
+    if (stream) {
+        interaction_streams.push_back(stream);
+    }
+    return stream;
+}
+
+void SDLCALL Audio::FillStepStream(void* userdata, SDL_AudioStream* stream, int needed, int) {
+    if (needed <= 0) {
         return;
     }
-    const auto bind_stream = [this] {
-        auto* output = SDL_CreateAudioStream(&Format, nullptr);
-        if (output && !SDL_BindAudioStream(device, output)) {
-            SDL_DestroyAudioStream(output);
-            return static_cast<SDL_AudioStream*>(nullptr);
+    auto& mixer = *static_cast<StepAudioMixer*>(userdata);
+    std::array<float, 512> buffer;
+    auto frames = static_cast<std::size_t>(needed) / sizeof(float);
+    while (frames > 0) {
+        const auto count = std::min(frames, buffer.size());
+        const auto mixed = mixer.Mix(std::span{buffer}.first(count));
+        if (mixed > 0 &&
+            !SDL_PutAudioStreamData(stream, buffer.data(), static_cast<int>(mixed * sizeof(float)))) {
+            return;
         }
-        return output;
-    };
-    stream = bind_stream();
-    if (stream) {
-        transition_stream = bind_stream();
-        arrival_stream = bind_stream();
+        if (mixed < count) {
+            SDL_FlushAudioStream(stream);
+            return;
+        }
+        frames -= mixed;
     }
 }
 
 void Audio::PlayCue(Playback playback) {
     const float volume = Settings::Volume();
     if (volume <= 0.0f) {
-        if (stream) {
+        if (step_stream && SDL_LockAudioStream(step_stream)) {
+            step_audio.Clear();
+            SDL_ClearAudioStream(step_stream);
+            SDL_UnlockAudioStream(step_stream);
+        }
+        for (auto* stream : interaction_streams) {
             SDL_ClearAudioStream(stream);
         }
         if (transition_stream) {
@@ -213,23 +289,39 @@ void Audio::PlayCue(Playback playback) {
     if (!tried_open) {
         OpenDevice();
     }
-    if (!stream) {
+    if (!device) {
         return;
     }
-    const auto bytes = static_cast<int>(wave->size() * sizeof(float));
-    auto* output = transition_stream && bytes > MaxQueuedBytes ? transition_stream : stream;
+    const float gain = std::min(volume, 1.0f);
     if (playback.cue == Cue::HomeReturn && transition_stream) {
         SDL_ClearAudioStream(transition_stream);
     }
-    if (arrival_stream && (playback.cue == Cue::ProfileShown || playback.cue == Cue::HomeReturn)) {
-        output = arrival_stream;
-    }
-    if (output != stream) {
-        SDL_ClearAudioStream(output);
-    } else if (SDL_GetAudioStreamQueued(output) >= MaxQueuedBytes) {
+    if (const auto group = StepGroup(playback.cue);
+        group && step_stream && SDL_LockAudioStream(step_stream)) {
+        // SDL holds the same stream lock while FillStepStream reads the active voices.
+        step_audio.Start(*group, *wave);
+        SDL_SetAudioStreamGain(step_stream, gain);
+        SDL_UnlockAudioStream(step_stream);
         return;
     }
-    SDL_SetAudioStreamGain(output, std::min(volume, 1.0f));
+    const auto bytes = static_cast<int>(wave->size() * sizeof(float));
+    SDL_AudioStream* output = nullptr;
+    if (playback.cue == Cue::ProfileOpen || playback.cue == Cue::HomeReturn) {
+        output = arrival_stream;
+    } else if (playback.cue != Cue::ProfileShown && bytes > TransitionMinBytes) {
+        output = transition_stream;
+    }
+    if (!output) {
+        output = AvailableInteractionStream();
+        if (!output) {
+            return;
+        }
+    } else {
+        SDL_ClearAudioStream(output);
+    }
+    if (!SDL_SetAudioStreamGain(output, gain)) {
+        return;
+    }
     if (SDL_PutAudioStreamData(output, wave->data(), bytes)) {
         SDL_FlushAudioStream(output);
     }
