@@ -14597,9 +14597,9 @@ Please, only use this feature to install updates and DLC.</source>
         <translation>所选文件不是有效的 amiibo</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="5241"></location>
-        <source>The selected file is already on use</source>
-        <translation>所选文件正在使用中</translation>
+        <location filename="../../src/lichii/main_window.cpp" line="5439"></location>
+        <source>The selected file could not be opened</source>
+        <translation>无法打开所选文件</translation>
     </message>
     <message>
         <location filename="../../src/lichii/main_window.cpp" line="5247"></location>
@@ -19422,6 +19422,12 @@ This is recommended if you want to share data between emulators.</source>
         <location filename="../../src/lichii/applets/qt_controller.cpp" line="506"></location>
         <source>Sega Genesis</source>
         <translation>世嘉创世纪</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/applets/qt_controller.cpp" line="393"></location>
+        <location filename="../../src/lichii/applets/qt_controller.cpp" line="472"></location>
+        <source>Joy-Con 2 Pair (emulated)</source>
+        <translation>Joy-Con 2 双手柄（模拟）</translation>
     </message>
 </context>
 

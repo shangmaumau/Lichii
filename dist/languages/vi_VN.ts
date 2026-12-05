@@ -7679,9 +7679,9 @@ Please, only use this feature to install updates and DLC.</source>
         <translation type="unfinished"/>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="3796"/>
-        <source>The selected file is already on use</source>
-        <translation type="unfinished"/>
+        <location filename="../../src/lichii/main_window.cpp" line="5439"></location>
+        <source>The selected file could not be opened</source>
+        <translation>Không thể mở tệp đã chọn</translation>
     </message>
     <message>
         <location filename="../../src/lichii/main_window.cpp" line="3802"/>
@@ -10016,6 +10016,12 @@ space-constrained and want to keep separate data for the old emulator.</source>
         <location filename="../../src/lichii/applets/qt_controller.cpp" line="515"/>
         <source>Sega Genesis</source>
         <translation>Sega Genesis</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/applets/qt_controller.cpp" line="393"></location>
+        <location filename="../../src/lichii/applets/qt_controller.cpp" line="472"></location>
+        <source>Joy-Con 2 Pair (emulated)</source>
+        <translation>Cặp Joy-Con 2 (giả lập)</translation>
     </message>
 </context>
 <context>

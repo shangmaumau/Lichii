@@ -7756,9 +7756,9 @@ Usa questa funzione solo per installare aggiornamenti e DLC.</translation>
         <translation>Il file selezionato non è un Amiibo valido</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="3796"/>
-        <source>The selected file is already on use</source>
-        <translation>Il file selezionato è già in uso</translation>
+        <location filename="../../src/lichii/main_window.cpp" line="5439"></location>
+        <source>The selected file could not be opened</source>
+        <translation>Impossibile aprire il file selezionato</translation>
     </message>
     <message>
         <location filename="../../src/lichii/main_window.cpp" line="3802"/>
@@ -10104,6 +10104,12 @@ Consigliato se non si hanno problemi di spazio e si vuole mantenere i dati separ
         <location filename="../../src/lichii/applets/qt_controller.cpp" line="515"/>
         <source>Sega Genesis</source>
         <translation>Sega Genesis</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/applets/qt_controller.cpp" line="393"></location>
+        <location filename="../../src/lichii/applets/qt_controller.cpp" line="472"></location>
+        <source>Joy-Con 2 Pair (emulated)</source>
+        <translation>Coppia di Joy-Con 2 (emulata)</translation>
     </message>
 </context>
 <context>

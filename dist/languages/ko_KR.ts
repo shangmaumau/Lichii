@@ -7760,9 +7760,9 @@ Please, only use this feature to install updates and DLC.</source>
         <translation>선택한 파일은 유효한 amiibo가 아닙니다</translation>
     </message>
     <message>
-        <location filename="../../src/lichii/main_window.cpp" line="3796"/>
-        <source>The selected file is already on use</source>
-        <translation>선택한 파일은 이미 사용 중입니다</translation>
+        <location filename="../../src/lichii/main_window.cpp" line="5439"></location>
+        <source>The selected file could not be opened</source>
+        <translation>선택한 파일을 열 수 없습니다</translation>
     </message>
     <message>
         <location filename="../../src/lichii/main_window.cpp" line="3802"/>
@@ -10109,6 +10109,12 @@ space-constrained and want to keep separate data for the old emulator.</source>
         <location filename="../../src/lichii/applets/qt_controller.cpp" line="515"/>
         <source>Sega Genesis</source>
         <translation>세가 제네시스</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/applets/qt_controller.cpp" line="393"></location>
+        <location filename="../../src/lichii/applets/qt_controller.cpp" line="472"></location>
+        <source>Joy-Con 2 Pair (emulated)</source>
+        <translation>Joy-Con 2 한 쌍(에뮬레이션)</translation>
     </message>
 </context>
 <context>
