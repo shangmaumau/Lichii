@@ -242,9 +242,8 @@ Launcher::BackdropScene Launcher::Scene(QSize pixels, qreal ratio) const {
         .window_bottom = Color::WindowBottom(),
         .scrim = Color::Scrim(),
     };
-    const qreal width = pixels.width() / ratio;
-    if (!out.hero.isNull() && art.isNull() && !fallback_art.isNull() && width >= 720) {
-        const qreal side = std::min(out.hero.height() * 0.76, width * 0.27);
+    const auto cover = hero->CoverRect();
+    if (!out.hero.isNull() && !cover.isEmpty()) {
         out.icon = fallback_art.toImage();
         out.icon_target =
             QRectF(width * 0.94 - side, out.hero.y() + (out.hero.height() - side) / 2, side, side);
@@ -341,6 +340,7 @@ QImage Launcher::RenderBackdrop(const BackdropScene& scene) {
         painter.setOpacity(scene.light ? 0.76 : 0.88);
         ArtworkImage::PaintIcon(painter, scene.icon_target, scene.icon, Radius::Tile);
     }
+    hero->ShowCover(art.isNull() && !fallback_art.isNull());
     painter.end();
     return Dither(composite);
 }

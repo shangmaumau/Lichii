@@ -24,6 +24,8 @@ public:
     void SetGame(const QString& name, Lichii::LibraryPlatform platform, u64 seconds,
                  u64 program_id);
     void SetEmpty(bool has_library, bool filtered);
+    void ShowCover(bool visible);
+    QRectF CoverRect() const;
 
 signals:
     void PlayRequested();
@@ -45,6 +47,7 @@ private:
     CircleButton* menu;
     PillButton* add;
     QString title_text;
+    bool cover_visible = false;
 };
 
 } // namespace Spotlight

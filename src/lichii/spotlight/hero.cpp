@@ -5,7 +5,9 @@
 
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QTextLayout>
 #include <QVBoxLayout>
+#include <QtMath>
 
 #include "lichii/spotlight/hero.h"
 #include "lichii/spotlight/nextendo_live.h"
@@ -43,10 +45,11 @@ Hero::Hero(QWidget* parent)
     column->addLayout(metadata);
 
     title->setFont(DisplayFont(42));
+    title->setObjectName(QStringLiteral("spotlightHeroTitle"));
     title->setFixedHeight(50);
     title->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     title->setTextFormat(Qt::PlainText);
-    column->addWidget(title);
+    column->addWidget(title, 0, Qt::AlignLeft);
     column->addWidget(online);
     column->addSpacing(8);
 
@@ -106,11 +109,57 @@ void Hero::SetTitle(const QString& text) {
     UpdateTitle();
 }
 
+void Hero::ShowCover(bool visible) {
+    if (cover_visible != visible) {
+        cover_visible = visible;
+        UpdateTitle();
+    }
+}
+
+QRectF Hero::CoverRect() const {
+    if (!cover_visible || width() < 720) {
+        return {};
+    }
+    const qreal side = std::min(height() * 0.76, width() * 0.27);
+    return {width() * 0.94 - side, (height() - side) / 2, side, side};
+}
+
 void Hero::UpdateTitle() {
-    const QString elided =
-        title->fontMetrics().elidedText(title_text, Qt::ElideRight, title->width());
-    title->setText(elided);
-    title->setToolTip(elided == title_text ? QString{} : title_text.toHtmlEscaped());
+    const auto margins = layout()->contentsMargins();
+    const auto cover = CoverRect();
+    const int right = cover.isEmpty() ? width() - margins.right() : qFloor(cover.left()) - 24;
+    const int available = std::max(0, right - margins.left());
+    title->setMaximumWidth(available);
+
+    const auto metrics = title->fontMetrics();
+    const QString text = title_text.simplified();
+    const int one_line = std::max(50, metrics.height());
+    const int two_lines = std::max(one_line, metrics.height() + metrics.lineSpacing());
+    const int other_rows = layout()->minimumSize().height() - title->minimumHeight();
+    QString shown = metrics.elidedText(text, Qt::ElideRight, available);
+    bool elided = shown != text;
+    int title_height = one_line;
+    if (elided && available > 0 && height() >= other_rows + two_lines) {
+        QTextLayout wrapping(text, title->font());
+        QTextOption option;
+        option.setWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+        wrapping.setTextOption(option);
+        wrapping.beginLayout();
+        auto line = wrapping.createLine();
+        line.setLineWidth(available);
+        wrapping.endLayout();
+        const int split = line.textLength();
+        const QString tail = text.mid(split).trimmed();
+        if (!tail.isEmpty() && split > 0) {
+            const QString second = metrics.elidedText(tail, Qt::ElideRight, available);
+            shown = text.left(split).trimmed() + QLatin1Char('\n') + second;
+            elided = second != tail;
+            title_height = two_lines;
+        }
+    }
+    title->setFixedHeight(title_height);
+    title->setText(shown);
+    title->setToolTip(elided ? title_text.toHtmlEscaped() : QString{});
 }
 
 void Hero::resizeEvent(QResizeEvent* event) {
