@@ -16637,7 +16637,7 @@ Proceed anyway?</source>
 </context>
 
 <context>
-    <name>NetworkMessage::ErrorManager</name>
+    <name>ErrorManager</name>
     <message>
         <location filename="../../src/lichii/multiplayer/message.cpp" line="12"></location>
         <source>Username is not valid. Must be 4 to 20 alphanumeric characters.</source>
@@ -20858,8 +20858,8 @@ p, li { white-space: pre-wrap; }
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_page.cpp" line="1315"></location>
-        <source>Return to the library without applying changes</source>
-        <translation>放弃修改并返回游戏库</translation>
+        <source>Apply the changes and return to the library</source>
+        <translation>应用更改并返回游戏库</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_page.cpp" line="1334"></location>

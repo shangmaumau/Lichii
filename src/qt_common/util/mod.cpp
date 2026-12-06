@@ -13,6 +13,14 @@
 
 namespace QtCommon::Mod {
 
+namespace {
+// lupdate and the language files have this file's tr() calls under "QtCommon::Mod":
+// translate them there.
+QString tr(const char* text) {
+    return QCoreApplication::translate("QtCommon::Mod", text);
+}
+} // namespace
+
 QString TranslatePatchName(const char* name) {
     static constexpr const char* names[] = {
         QT_TRANSLATE_NOOP("GameListPatches", "Update"),

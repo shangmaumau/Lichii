@@ -30,10 +30,12 @@
 #include <QtConcurrentRun>
 
 namespace QtCommon::Content {
-namespace {
 
-QString tr(const char* source) {
-    return QCoreApplication::translate("QtCommon::Content", source);
+namespace {
+// lupdate and the language files have this file's tr() calls under "QtCommon::Content":
+// translate them there.
+QString tr(const char* text) {
+    return QCoreApplication::translate("QtCommon::Content", text);
 }
 
 struct DataTransferProgress {
