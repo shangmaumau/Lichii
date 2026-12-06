@@ -230,6 +230,7 @@ KeyboardPanel::KeyboardPanel(QWidget* parent) : QWidget(parent) {
     SetStyleProperty(confirm, "oskPrimary", true);
 
     bottom_row = new QWidget(this);
+    bottom_row->setObjectName(QStringLiteral("keyboardBottomRow"));
     auto* bottom = bottom_keys = new QHBoxLayout(bottom_row);
     bottom->setSpacing(4);
     bottom->setContentsMargins(0, 0, 0, 0);
@@ -275,18 +276,22 @@ KeyboardPanel::KeyboardPanel(QWidget* parent) : QWidget(parent) {
     }
 
     footer_pages = new QStackedWidget(this);
+    footer_pages->setObjectName(QStringLiteral("keyboardFooterPages"));
     footer_pages->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     footer_pages->setFixedHeight(30);
     auto* pointer_footer = new QWidget(footer_pages);
+    pointer_footer->setObjectName(QStringLiteral("keyboardPointerFooter"));
     auto* pointer_layout = new QHBoxLayout(pointer_footer);
     pointer_layout->setContentsMargins(0, 0, 0, 0);
     pointer_layout->addStretch();
     pointer_layout->addWidget(dismiss);
+    pointer_layout->addStretch();
     dismiss->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     dismiss->setFixedSize(44, 30);
     footer_pages->addWidget(pointer_footer);
 
     auto* shortcut_legend = new QWidget(footer_pages);
+    shortcut_legend->setObjectName(QStringLiteral("keyboardShortcutLegend"));
     auto* shortcuts = new QHBoxLayout(shortcut_legend);
     shortcuts->setContentsMargins(0, 0, 2, 0);
     shortcuts->setSpacing(13);
@@ -308,12 +313,14 @@ KeyboardPanel::KeyboardPanel(QWidget* parent) : QWidget(parent) {
         shortcuts->addWidget(item);
     }
     footer_pages->addWidget(shortcut_legend);
-    auto* footer = new QHBoxLayout;
+    auto* footer = new QGridLayout;
     footer->setContentsMargins(0, 0, 0, 0);
     length_counter = new QLabel(this);
+    length_counter->setObjectName(QStringLiteral("keyboardLengthCounter"));
+    length_counter->setAttribute(Qt::WA_TransparentForMouseEvents);
     length_counter->hide();
-    footer->addWidget(length_counter);
-    footer->addWidget(footer_pages, 1);
+    footer->addWidget(footer_pages, 0, 0);
+    footer->addWidget(length_counter, 0, 0, Qt::AlignLeft | Qt::AlignVCenter);
     layout->addLayout(footer);
 
     language_picker = new QWidget(this);
@@ -727,12 +734,20 @@ QWidget#lichiiKeyboardPanel QPushButton#keyboardPage {
 QWidget#lichiiKeyboardPanel QPushButton#keyboardPage[oskSelected="true"] {
     background-color: %3;
 }
+QWidget#keyboardBottomRow,
+QWidget#keyboardFooterPages,
+QWidget#keyboardPointerFooter,
+QWidget#keyboardShortcutLegend,
+QWidget#keyboardShortcutLegend QWidget,
+QLabel#keyboardLengthCounter {
+    background-color: transparent;
+}
 QWidget#lichiiKeyboardPanel QLabel#keyboardShortcutCaption {
     color: %4;
     font-size: 13px;
 }
 QWidget#lichiiKeyboardPanel QPushButton#keyboardDismiss {
-    background-color: transparent;
+    background-color: %3;
     font-weight: 600;
 }
 QWidget#lichiiKeyboardPanel QPushButton#keyboardCandidate,
