@@ -5,28 +5,51 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 -->
 
-<h2 align="center">⚠️ Lichii has no official website ⚠️</h2>
-
-> [!CAUTION]
-> **Lichii has no official website.** The only site run by this project is the **game compatibility website, [lichii.zortos.me](https://lichii.zortos.me)**, for compatibility reports only. Download Lichii **only** from this repository's [releases page](https://github.com/zortos293/Lichii/releases). Any other "Lichii" website or download (such as lichii.org) is not ours and may contain malware ([#545](https://github.com/zortos293/Lichii/issues/545)).
-
 <p align="center">
   <img src="dist/branding/lichii_icon_with_logo.png" alt="Lichii" width="600">
 </p>
 
-# Lichii
+# Lichii Xperie
 
-[![Total downloads](https://img.shields.io/github/downloads/zortos293/Lichii/total)](https://github.com/zortos293/Lichii/releases) [![Latest release downloads](https://img.shields.io/github/downloads/zortos293/Lichii/latest/total)](https://github.com/zortos293/Lichii/releases) [![Latest release](https://img.shields.io/github/v/release/zortos293/Lichii)](https://github.com/zortos293/Lichii/releases)
+[Xperie builds](https://github.com/shangmaumau/Lichii/releases) · [Upstream Lichii](https://github.com/zortos293/Lichii) · [Changes since build 24](docs/releases/nx2-experimental-since-build-24.md)
 
-Lichii is an experimental, open-source Nintendo Switch and Switch 2 emulator written in C++. It builds on Eglantine, Eden, yuzu and Sudachi, preserving their contributions while developing this fork's game compatibility and renderer fixes.
+Lichii Xperie is the `nx2-experimental` branch of this Lichii fork. It adds console-style game libraries and a controller-driven desktop interface to Lichii, an experimental Nintendo Switch and Switch 2 emulator. The branch incorporates upstream fixes from Lichii and inherits work from Eglantine, Eden, yuzu, and Sudachi.
 
-This is an independent fork, not an official release of those upstream projects. Lichii is not affiliated with Nintendo.
+## Desktop features
 
-Visit the [Lichii game compatibility website](https://lichii.zortos.me) to find games and compare community compatibility reports.
+### PS Exp and Switch Exp
+
+**PS Exp** expands the current cover, displays a full-window promotional image, and puts launch controls and play history on the same screen. **Switch Exp** keeps covers at a consistent size and provides a direct route to the full library. Both support mouse, keyboard, and controller navigation.
+
+![PS Exp with an expanded game cover, promotional background, launch controls, and play history](docs/img/xperie/ps-exp.webp)
+
+![Switch Exp with a horizontal game shelf and a controller focus outline](docs/img/xperie/switch-exp.webp)
+
+### New Home and game artwork
+
+Xperie extends upstream Lichii's New Home with controller routes across the highlighted game, library filters, cover grid, and tree list. Search stays available from the library. Loading placeholders follow the dimensions of each library view.
+
+The library can retrieve and cache square covers and wide promotional images separately. Covers are used throughout the library, Properties, and loading screens. PS Exp uses the promotional image as a background when one is available. Per-game artwork can also be added from the desktop.
+
+![New Home in Simplified Chinese with a highlighted title, console filters, and a cover grid](docs/img/xperie/new-home-zh-cn.webp)
+
+### High-DPI display and controller navigation
+
+Desktop layouts, covers, focus outlines, and the on-screen keyboard scale with the display. The Windows gallery shows application windows with a demo library at 200% display scaling.
+
+Controller navigation covers the main libraries, menus, settings, profile management, and file and folder dialogs. The file browser shows its button controls and reads folders and image previews in the background so browsing stays responsive during slow reads.
+
+![Settings in Traditional Chinese at 200% scaling with a controller focus outline](docs/img/xperie/controller-settings-zh-tw.webp)
+
+### On-screen keyboard and Chinese translations
+
+The built-in keyboard works with both a controller and a mouse. It supports Pinyin, Wubi, Zhuyin, and Latin layouts. Simplified and Traditional Chinese are available across the desktop interface, including the home screens, settings, menus, and file browser.
+
+![Simplified Chinese on-screen keyboard with Pinyin, Wubi, and controller button hints](docs/img/xperie/onscreen-keyboard.webp)
 
 ## Downloads and setup
 
-Download Lichii only from this repository's [releases page](https://github.com/zortos293/Lichii/releases). Lichii has no other download site: archives offered elsewhere, such as lichii.org, are not built by this project, and one has been reported to install malware ([#545](https://github.com/zortos293/Lichii/issues/545)).
+Download Xperie from [this fork's releases page](https://github.com/shangmaumau/Lichii/releases). Upstream builds are available from [upstream Lichii releases](https://github.com/zortos293/Lichii/releases). The [Lichii compatibility website](https://lichii.zortos.me) hosts community reports. See the upstream report about [unaffiliated download sites](https://github.com/zortos293/Lichii/issues/545).
 
 Linux ARM64 now ships only the standard AppImage and tarball. If no update appears on an older ARM64 PGO build, download the standard ARM64 package from the releases page.
 
@@ -66,9 +89,9 @@ Keep changes focused and distinguish code-level checks from actual gameplay test
 Art created by YOB (yobslab)
 The supplied Lichii logo, icon and library artwork are in [dist/branding](dist/branding). Windows, Linux and macOS icon resources are generated from that artwork by [Generate-LichiiIcons.ps1](tools/Generate-LichiiIcons.ps1).
 
-## Support Lichii
+## Support upstream Lichii
 
-Lichii is free and stays free. If you want to help, you can donate in crypto. Donations help pay for the AI tools and build machines used to develop this open-source project faster.
+The addresses below are maintained by upstream Lichii. Donations support its development tools and build machines.
 
 **Solana (SOL)**
 ```text
