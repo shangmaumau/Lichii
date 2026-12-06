@@ -74,6 +74,7 @@ constexpr auto ShowcaseStatusStyle =
 constexpr qreal ShowcaseSelectedScale = 1.6;
 constexpr qreal ShowcaseTileGap = 0.10;
 constexpr qreal ShowcaseCornerRatio = 0.12;
+constexpr qreal ShowcaseStatusReferenceSide = 124.0;
 constexpr int ShowcaseFocusMargin = 9;
 constexpr int ShowcaseHeaderInset = 34;
 constexpr int ClassicHeaderInset = 24;
@@ -110,9 +111,15 @@ QRect ShelfCoverRect(int row, int selected, int cell, int padding, bool showcase
 void DrawRunningGameStatus(QPainter& painter, const QRectF& cover, const QPixmap& avatar,
                            const QPalette& palette, QFont font, const QString& status,
                            bool show_avatar) {
-    const qreal short_side = std::min(cover.width(), cover.height());
+    if (cover.isEmpty()) {
+        return;
+    }
+    const qreal cover_side = std::min(cover.width(), cover.height());
+    const qreal scale = show_avatar ? 1.0 : cover_side / ShowcaseStatusReferenceSide;
+    const QRectF bounds(QPointF{}, cover.size() / scale);
+    const qreal short_side = cover_side / scale;
     const int inset = std::clamp(qRound(short_side * 0.035), 3, 8);
-    const QRectF area = cover.adjusted(inset, inset, -inset, -inset);
+    const QRectF area = bounds.adjusted(inset, inset, -inset, -inset);
     const qreal preferred_height = std::clamp(short_side * 0.18, 18.0, 40.0);
     if (area.width() < preferred_height || area.height() < preferred_height) {
         return;
@@ -152,6 +159,8 @@ void DrawRunningGameStatus(QPainter& painter, const QRectF& cover, const QPixmap
 
     painter.save();
     painter.setClipRect(cover, Qt::IntersectClip);
+    painter.translate(cover.topLeft());
+    painter.scale(scale, scale);
     if (show_avatar) {
         QPainterPath image_mask;
         image_mask.addEllipse(image);
