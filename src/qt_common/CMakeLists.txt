@@ -30,6 +30,8 @@ add_library(qt_common STATIC
     util/vk.h util/vk.cpp
 
     abstract/frontend.h abstract/frontend.cpp
+    abstract/file_browser.h abstract/file_browser.cpp
+    abstract/file_browser_worker.h abstract/file_browser_worker.cpp
     abstract/progress.h abstract/progress.cpp
 
     game_list/model.h game_list/model.cpp
@@ -45,6 +47,13 @@ add_library(qt_common STATIC
     discord/discord.h
     render/context.h
     render/emu_thread.h render/emu_thread.cpp)
+
+if (WIN32)
+    add_executable(lichii-file-worker abstract/file_browser_worker.cpp)
+    target_include_directories(lichii-file-worker PRIVATE ..)
+    target_compile_definitions(lichii-file-worker PRIVATE LICHII_STANDALONE_FILE_WORKER)
+    target_link_libraries(lichii-file-worker PRIVATE Qt6::Gui)
+endif()
 
 if (LICHII_TESTS)
     add_executable(game_list_patch_cache_tests

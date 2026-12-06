@@ -1059,6 +1059,23 @@ QTableView::item:only-one {
     border-radius: 10px;
 }
 
+QDialog#lichiiFileBrowser QListView::item {
+    margin: 2px;
+}
+
+QLabel#fileBrowserKeyCap {
+    background-color: @fill@;
+    border-radius: 10px;
+    font-weight: 600;
+}
+
+QLabel#fileBrowserPreview {
+    background-color: @fillFaint@;
+    border: 1px solid @strokeSubtle@;
+    border-radius: 10px;
+    color: @textMuted@;
+}
+
 QWidget#spotlightLauncher,
 QWidget#spotlightTopBar,
 QWidget#spotlightHero,

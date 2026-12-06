@@ -8,7 +8,7 @@
 #include <utility>
 #include <vector>
 #include <QDir>
-#include <QFileDialog>
+#include "qt_common/abstract/file_browser.h"
 #include <QListWidget>
 #include <QMessageBox>
 #include "common/settings.h"
@@ -139,7 +139,7 @@ void ConfigureGeneral::UpdateExternalContentList() {
 }
 
 void ConfigureGeneral::AddExternalContentDirectory() {
-    const QString dir_path = QFileDialog::getExistingDirectory(
+    const QString dir_path = QtCommon::FileBrowser::ChooseFolder(
         this, tr("Select External Content Directory..."), QString());
 
     if (dir_path.isEmpty()) {

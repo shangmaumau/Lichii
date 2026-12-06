@@ -18,7 +18,7 @@
 #include <QContextMenuEvent>
 #include <QCoreApplication>
 #include <QDir>
-#include <QFileDialog>
+#include "qt_common/abstract/file_browser.h"
 #include <QFontMetrics>
 #include <QGroupBox>
 #include <QKeyEvent>
@@ -1726,12 +1726,18 @@ void ConfigureDialog::BuildProfiles(int profiles) {
 }
 
 void ConfigureDialog::RebuildProfiles() {
-    while (auto* item = profile_rows->takeAt(0)) {
+    const auto* focused = focusWidget();
+    int focus_row = -1;
+    for (int row = 0; auto* item = profile_rows->takeAt(0); ++row) {
+        if (focused && item->widget()->isAncestorOf(focused)) {
+            focus_row = row;
+        }
         item->widget()->hide();
         item->widget()->deleteLater();
         delete item;
     }
     auto* model = profile_tab->Model();
+    focus_row = std::min(focus_row, model->rowCount() - 1);
     const int current = Settings::values.current_user.GetValue();
     for (int row = 0; row < model->rowCount(); ++row) {
         const QStandardItem* user = model->item(row);
@@ -1762,6 +1768,13 @@ void ConfigureDialog::RebuildProfiles() {
         SettingsPage::AddRow(profile_rows, lines.value(0), lines.value(1), QStringLiteral("user"),
                              Tints::Lavender(), control, {},
                              user->data(Qt::DecorationRole).value<QPixmap>());
+        if (row == focus_row) {
+            QTimer::singleShot(0, more, [this, more] {
+                if (isActiveWindow() && more->isVisible()) {
+                    Lichii::ControllerFocus::Focus(*more);
+                }
+            });
+        }
     }
     add_profile->setEnabled(profile_tab->CanAddUser());
 }
@@ -2812,7 +2825,7 @@ QString ConfigureDialog::GameFolderSummary() const {
 }
 
 void ConfigureDialog::AddGameFolder() {
-    const QString path = QFileDialog::getExistingDirectory(this, tr("Select game folder"));
+    const QString path = QtCommon::FileBrowser::ChooseFolder(this, tr("Select game folder"));
     const UISettings::GameDir dir{path.toStdString(), false, true};
     if (!path.isEmpty() && !game_dirs.contains(dir)) {
         game_dirs.append(dir);

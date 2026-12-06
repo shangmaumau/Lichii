@@ -7,7 +7,7 @@
 
 #include <QCheckBox>
 #include <QDialogButtonBox>
-#include <QFileDialog>
+#include "qt_common/abstract/file_browser.h"
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -186,7 +186,7 @@ void InstallDialog::AddMoreFiles() {
     const QString folder = entries.empty() ? QString::fromStdString(UISettings::values.roms_path)
                                            : QFileInfo(entries.back().path).path();
     for (const QString& file :
-         QFileDialog::getOpenFileNames(this, tr("Install Files"), folder, file_filter)) {
+         QtCommon::FileBrowser::ChooseFiles(this, tr("Install Files"), folder, file_filter)) {
         const bool listed = std::ranges::any_of(
             entries, [&file](const Entry& entry) { return entry.path == file; });
         if (!listed) {

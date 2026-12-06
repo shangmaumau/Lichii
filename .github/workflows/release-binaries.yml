@@ -735,7 +735,7 @@ jobs:
         if: startsWith(matrix.platform, 'windows')
         shell: pwsh
         run: |
-          foreach ($file in 'lichii.exe', 'eden-cli.exe', 'flyhigh.dll', 'licenses/flyhigh/LICENSE', 'licenses/flyhigh/NOTICE') {
+          foreach ($file in 'lichii.exe', 'lichii-file-worker.exe', 'eden-cli.exe', 'flyhigh.dll', 'licenses/flyhigh/LICENSE', 'licenses/flyhigh/NOTICE') {
             if (-not (Test-Path "build/release/bin/$file" -PathType Leaf)) {
               throw "build/release/bin/$file was not produced"
             }

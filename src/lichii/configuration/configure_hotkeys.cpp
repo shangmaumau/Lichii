@@ -17,6 +17,8 @@
 #include "lichii/configuration/configure_hotkeys.h"
 #include "lichii/configuration/settings_dialog.h"
 #include "lichii/hotkeys.h"
+#include "lichii/util/controller_focus.h"
+#include "lichii/util/controller_ui_navigation.h"
 #include "lichii/util/sequence_dialog/sequence_dialog.h"
 #include "qt_common/config/uisettings.h"
 #include "ui_configure_hotkeys.h"
@@ -51,11 +53,12 @@ ConfigureHotkeys::ConfigureHotkeys(Core::HID::HIDCore& hid_core, QWidget* parent
     model = new QStandardItemModel(this);
     model->setColumnCount(3);
 
-    connect(ui->hotkey_list, &QTreeView::doubleClicked, this, &ConfigureHotkeys::Configure);
+    connect(ui->hotkey_list, &QTreeView::activated, this, &ConfigureHotkeys::Configure);
     connect(ui->hotkey_list, &QTreeView::customContextMenuRequested, this,
             &ConfigureHotkeys::PopupContextMenu);
     ui->hotkey_list->setContextMenuPolicy(Qt::CustomContextMenu);
     ui->hotkey_list->setModel(model);
+    ui->hotkey_list->setProperty(Lichii::ControllerFocus::ItemColumnNavigationProperty, true);
 
     ui->hotkey_list->header()->setStretchLastSection(false);
     ui->hotkey_list->header()->setSectionResizeMode(name_column, QHeaderView::ResizeMode::Stretch);
@@ -74,7 +77,9 @@ ConfigureHotkeys::ConfigureHotkeys(Core::HID::HIDCore& hid_core, QWidget* parent
     });
 
     connect(poll_timer.get(), &QTimer::timeout, [this] {
-        pressed_buttons |= controller->GetNpadButtons().raw;
+        const auto buttons = controller->GetNpadButtons().raw;
+        buttons_held_at_start &= buttons;
+        pressed_buttons |= buttons & ~buttons_held_at_start;
         pressed_home_button |= this->controller->GetHomeButtons().home != 0;
         pressed_capture_button |= this->controller->GetCaptureButtons().capture != 0;
         if (pressed_buttons != Core::HID::NpadButton::None || pressed_home_button ||
@@ -194,6 +199,7 @@ void ConfigureHotkeys::ConfigureController(QModelIndex index) {
     auto* waiting = new Spotlight::Dialog(this, Spotlight::Dialog::Chrome::Content);
     waiting->setAttribute(Qt::WA_DeleteOnClose);
     waiting->setWindowTitle(tr("Controller binding"));
+    ControllerUiNavigation::SetInputCapture(waiting, true);
     auto* layout = Layout(*waiting, 385, 12);
     layout->setContentsMargins(17, 17, 17, 17);
     layout->addWidget(Text(tr("Controller binding"), 18, 400));
@@ -274,6 +280,7 @@ void ConfigureHotkeys::ConfigureController(QModelIndex index) {
     poll_timer->start(100);     // Check for new inputs every 100ms
     // We need to disable configuration to be able to read npad buttons
     controller->DisableConfiguration();
+    buttons_held_at_start = controller->GetNpadButtons().raw;
     waiting->adjustSize();
     waiting->open();
 }

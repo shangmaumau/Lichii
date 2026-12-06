@@ -11,7 +11,7 @@
 #include <QCoreApplication>
 #include <QDragEnterEvent>
 #include <QDropEvent>
-#include <QFileDialog>
+#include "qt_common/abstract/file_browser.h"
 #include <QFileInfo>
 #include <QFontMetrics>
 #include <QHBoxLayout>
@@ -580,6 +580,7 @@ public:
         center = QPointF(image.width() / 2.0, image.height() / 2.0);
         setCursor(Qt::SizeAllCursor);
         setFocusPolicy(Qt::StrongFocus);
+        setProperty("controllerNativeDirection", true);
     }
 
     // 100: the whole short side; 400: a quarter of it.
@@ -636,6 +637,7 @@ protected:
     }
     void keyPressEvent(QKeyEvent* event) override {
         const double step = side / 20.0;
+        const QPointF previous = center;
         switch (event->key()) {
         case Qt::Key_Left:
             center.rx() -= step;
@@ -654,6 +656,7 @@ protected:
             return;
         }
         Clamp();
+        event->setAccepted(center != previous);
     }
 
 private:
@@ -680,6 +683,7 @@ public:
         SetHeader(QStringLiteral("crop"),
                   tr("Drag the square to pick the part that becomes the icon."));
         area = new CropArea(image, card);
+        area->setAccessibleName(tr("Crop icon"));
         body->addWidget(area, 0, Qt::AlignHCenter);
 
         auto* zoom_row = new QHBoxLayout;
@@ -1109,7 +1113,7 @@ std::vector<bool> ArchiveConvertDialog::IncludedPackages() const {
 void ArchiveConvertDialog::ChooseTarget() {
     const bool nup = format == Format::Nup;
     const QString extension = nup ? QStringLiteral(".nup") : QStringLiteral(".nx");
-    QString chosen = QFileDialog::getSaveFileName(
+    QString chosen = QtCommon::FileBrowser::ChooseSaveFile(
         this, nup ? tr("Save the NUP as") : tr("Save the NX archive as"), ToQString(archive),
         nup ? tr("NUP archive (*.nup)") : tr("NX archive (*.nx)"));
     if (chosen.isEmpty()) {
@@ -1280,7 +1284,7 @@ QPixmap NupConvertDialog::CurrentIcon() const {
 }
 
 void NupConvertDialog::ChooseIcon() {
-    const auto path = QFileDialog::getOpenFileName(
+    const auto path = QtCommon::FileBrowser::ChooseFile(
         this, tr("Choose Icon"), {}, tr("Images (*.png *.jpg *.jpeg *.bmp *.webp);;All Files (*)"));
     if (!path.isEmpty()) {
         SetIconFromFile(path);
@@ -1558,7 +1562,7 @@ QPixmap ArchiveEditDialog::CurrentIcon() const {
 }
 
 void ArchiveEditDialog::ChooseIcon() {
-    const auto path = QFileDialog::getOpenFileName(
+    const auto path = QtCommon::FileBrowser::ChooseFile(
         this, tr("Choose Icon"), {}, tr("Images (*.png *.jpg *.jpeg *.bmp *.webp);;All Files (*)"));
     if (!path.isEmpty()) {
         SetIconFromFile(path);
@@ -1959,7 +1963,7 @@ std::filesystem::path NupExtractDialog::Target() const {
 }
 
 void NupExtractDialog::ChooseTarget() {
-    const QString chosen = QFileDialog::getSaveFileName(this, tr("Extract to"), ToQString(target));
+    const QString chosen = QtCommon::FileBrowser::ChooseSaveFile(this, tr("Extract to"), ToQString(target));
     if (chosen.isEmpty()) {
         return;
     }

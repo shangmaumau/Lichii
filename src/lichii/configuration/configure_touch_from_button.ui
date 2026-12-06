@@ -108,6 +108,12 @@ TouchScreenPreview { background: #0fffffff; border: 1px solid #2effffff; border-
       </spacer>
      </item>
      <item>
+      <widget class="QPushButton" name="button_add_bind">
+       <property name="text"><string>Add Point</string></property>
+       <property name="pill" stdset="0"><bool>true</bool></property>
+      </widget>
+     </item>
+     <item>
       <widget class="QPushButton" name="button_delete_bind">
        <property name="text"><string>Delete Point</string></property>
        <property name="pill" stdset="0"><bool>true</bool></property>

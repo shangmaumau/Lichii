@@ -423,7 +423,7 @@ ArtworkDialog::ArtworkDialog(QWidget* parent, const QString& game_title, const Q
         ClearPreview();
         LoadVisibleThumbnail();
     });
-    connect(gallery, &QListWidget::itemDoubleClicked, this, [this] { Preview(); });
+    connect(gallery, &QListWidget::itemActivated, this, [this] { Preview(); });
     connect(preview_button, &QPushButton::clicked, this, &ArtworkDialog::Preview);
     connect(gallery->verticalScrollBar(), &QScrollBar::valueChanged, this,
             &ArtworkDialog::LoadVisibleThumbnail);

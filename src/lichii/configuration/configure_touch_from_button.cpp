@@ -4,6 +4,7 @@
 #include <QFontDatabase>
 #include <QHeaderView>
 #include <QInputDialog>
+#include <QItemSelectionModel>
 #include <QKeyEvent>
 #include <QLineEdit>
 #include <QLayout>
@@ -19,6 +20,7 @@
 #include "lichii/configuration/configure_touch_from_button.h"
 #include "lichii/configuration/configure_touch_widget.h"
 #include "lichii/spotlight/theme.h"
+#include "lichii/util/controller_focus.h"
 
 static QString GetKeyName(int key_code) {
     switch (key_code) {
@@ -105,6 +107,7 @@ ConfigureTouchFromButton::ConfigureTouchFromButton(
     binding_list_model->setHorizontalHeaderLabels(
         {tr("Button"), tr("X", "X axis"), tr("Y", "Y axis")});
     ui->binding_list->setModel(binding_list_model);
+    ui->binding_list->setProperty(Lichii::ControllerFocus::ItemColumnNavigationProperty, true);
     layout()->setSizeConstraint(QLayout::SetFixedSize);
     SetIcon(QStringLiteral("hand-tap"), Spotlight::Color::Info());
     ui->button_delete_bind->setIcon(
@@ -172,12 +175,15 @@ void ConfigureTouchFromButton::ConnectEvents() {
             &ConfigureTouchFromButton::DeleteMapping);
     connect(ui->button_rename, &QPushButton::clicked, this,
             &ConfigureTouchFromButton::RenameMapping);
+    connect(ui->button_add_bind, &QPushButton::clicked, this, [this] {
+        NewBinding({Layout::ScreenUndocked::Width / 2, Layout::ScreenUndocked::Height / 2});
+    });
     connect(ui->button_delete_bind, &QPushButton::clicked, this,
             &ConfigureTouchFromButton::DeleteBinding);
-    connect(ui->binding_list, &QTreeView::doubleClicked, this,
+    connect(ui->binding_list, &QTreeView::activated, this,
             &ConfigureTouchFromButton::EditBinding);
-    connect(ui->binding_list->selectionModel(), &QItemSelectionModel::selectionChanged, this,
-            &ConfigureTouchFromButton::OnBindingSelection);
+    connect(ui->binding_list->selectionModel(), &QItemSelectionModel::currentChanged, this,
+            &ConfigureTouchFromButton::OnCurrentBindingChanged);
     connect(binding_list_model, &QStandardItemModel::itemChanged, this,
             &ConfigureTouchFromButton::OnBindingChanged);
     connect(ui->binding_list->model(), &QStandardItemModel::rowsAboutToBeRemoved, this,
@@ -306,7 +312,7 @@ void ConfigureTouchFromButton::NewBinding(const QPoint& pos) {
 }
 
 void ConfigureTouchFromButton::EditBinding(const QModelIndex& qi) {
-    if (qi.row() >= 0 && qi.column() == 0) {
+    if (qi.isValid() && qi.column() == 0) {
         GetButtonInput(qi.row(), false);
     }
 }
@@ -320,20 +326,16 @@ void ConfigureTouchFromButton::DeleteBinding() {
     binding_list_model->removeRow(row_index);
 }
 
-void ConfigureTouchFromButton::OnBindingSelection(const QItemSelection& selected,
-                                                  const QItemSelection& deselected) {
-    ui->button_delete_bind->setEnabled(!selected.isEmpty());
-    if (!selected.isEmpty()) {
-        const auto dot_data = selected.indexes().first().data(DataRoleDot);
-        if (dot_data.isValid()) {
-            ui->bottom_screen->HighlightDot(dot_data.toInt());
-        }
+void ConfigureTouchFromButton::OnCurrentBindingChanged(const QModelIndex& current,
+                                                       const QModelIndex& previous) {
+    ui->button_delete_bind->setEnabled(current.isValid());
+    const auto previous_dot = previous.siblingAtColumn(0).data(DataRoleDot);
+    if (previous_dot.isValid()) {
+        ui->bottom_screen->HighlightDot(previous_dot.toInt(), false);
     }
-    if (!deselected.isEmpty()) {
-        const auto dot_data = deselected.indexes().first().data(DataRoleDot);
-        if (dot_data.isValid()) {
-            ui->bottom_screen->HighlightDot(dot_data.toInt(), false);
-        }
+    const auto current_dot = current.siblingAtColumn(0).data(DataRoleDot);
+    if (current_dot.isValid()) {
+        ui->bottom_screen->HighlightDot(current_dot.toInt());
     }
 }
 

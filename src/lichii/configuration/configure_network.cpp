@@ -7,7 +7,7 @@
 #include <QCoreApplication>
 #include <QDesktopServices>
 #include <QDir>
-#include <QFileDialog>
+#include "qt_common/abstract/file_browser.h"
 #include <QFileInfo>
 #include <QFutureWatcher>
 #include <QListWidgetItem>
@@ -105,7 +105,7 @@ ConfigureNetwork::ConfigureNetwork(const Core::System& system_, QWidget* parent,
         }
     });
     connect(ui->redirect_ca_browse, &QPushButton::clicked, this, [this] {
-        const QString path = QFileDialog::getOpenFileName(
+        const QString path = QtCommon::FileBrowser::ChooseFile(
             this, tr("Select the CA certificate"), QFileInfo(ui->redirect_ca->text()).dir().path(),
             tr("DER certificates (*.der *.cer *.crt);;All files (*)"));
         if (!path.isEmpty()) {

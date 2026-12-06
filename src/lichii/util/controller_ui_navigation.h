@@ -63,7 +63,7 @@ private:
     bool UsesFastDirectionalRepeat() const;
     bool IsTopMenuPopup(const QWidget* popup) const;
     bool NavigateMainMenu(Qt::Key key, QWidget* window, QWidget* popup, bool repeated);
-    void FocusMenuBar(int step = 0, bool repeated = false);
+    void FocusMenuBar(int step = 0, bool repeated = false, const QWidget* below = nullptr);
     void ShowMenu(MenuFocus focus);
     void LeaveMenu();
     void UpdateOutlinedMenus(QMenu* popup);

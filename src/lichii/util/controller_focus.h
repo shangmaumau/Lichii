@@ -21,6 +21,7 @@ namespace Lichii::ControllerFocus {
 
 inline constexpr auto ControllerInputProperty = "lichiiControllerInput";
 inline constexpr auto PointerControlProperty = "lichiiPointerControl";
+inline constexpr auto ItemColumnNavigationProperty = "lichiiItemColumnNavigation";
 bool IsControllerMode();
 
 struct NavigationState {
@@ -59,6 +60,7 @@ void StepSlider(QSlider& slider, bool increase);
 void Focus(QWidget& widget, Qt::FocusReason reason = Qt::OtherFocusReason);
 bool Move(QWidget& window, QWidget* current, Qt::Key key);
 bool MoveInControl(QWidget& widget, Qt::Key key, bool repeated);
-bool SendKey(QWidget* target, Qt::Key key, bool repeated = false);
+bool SendKey(QWidget* target, Qt::Key key, bool repeated = false,
+             Qt::KeyboardModifiers modifiers = Qt::NoModifier);
 
 } // namespace Lichii::ControllerFocus

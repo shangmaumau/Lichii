@@ -2500,6 +2500,7 @@ void SettingsPage::SetCategory(int category) {
         search->clear();
         return;
     }
+    const bool entering_subpage = current_category != category && categories[category].parent >= 0;
     Build(category, ShowsAdvanced(category) || (filtering && show_advanced));
     if (current_category != -1 && current_category != category) {
         categories[current_category].panel->hide();
@@ -2536,6 +2537,9 @@ void SettingsPage::SetCategory(int category) {
     RefreshCategory(category);
     UpdateMode();
     scroll->verticalScrollBar()->setValue(0);
+    if (entering_subpage) {
+        FocusContentEntry();
+    }
 }
 
 void SettingsPage::PreviewBackgroundTone(bool active) {

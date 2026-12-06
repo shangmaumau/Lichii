@@ -1385,7 +1385,7 @@ int IconSearch::ChooseIcon(const std::vector<std::vector<u8>>& choices) {
     auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
     connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
     connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    connect(list, &QListWidget::itemDoubleClicked, &dialog, &QDialog::accept);
+    connect(list, &QListWidget::itemActivated, &dialog, &QDialog::accept);
     layout->addWidget(list);
     layout->addWidget(buttons);
     dialog.resize(520, 420);

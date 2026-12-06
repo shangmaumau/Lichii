@@ -9,7 +9,6 @@
 #include <vector>
 #include "lichii/spotlight/dialog.h"
 
-class QItemSelection;
 class QModelIndex;
 class QStandardItemModel;
 class QStandardItem;
@@ -59,7 +58,7 @@ private slots:
     void RenameMapping();
     void EditBinding(const QModelIndex& qi);
     void DeleteBinding();
-    void OnBindingSelection(const QItemSelection& selected, const QItemSelection& deselected);
+    void OnCurrentBindingChanged(const QModelIndex& current, const QModelIndex& previous);
     void OnBindingChanged(QStandardItem* item);
     void OnBindingDeleted(const QModelIndex& parent, int first, int last);
 

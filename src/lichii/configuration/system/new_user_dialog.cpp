@@ -19,8 +19,9 @@
 #include "ui_new_user_dialog.h"
 
 #include <QDialogButtonBox>
-#include <QFileDialog>
+#include "qt_common/abstract/file_browser.h"
 #include <QFileInfo>
+#include <QImageReader>
 #include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
@@ -167,14 +168,16 @@ void NewUserDialog::setIsDefaultAvatar(bool newIsDefaultAvatar) {
 }
 
 void NewUserDialog::selectImage() {
-    const auto file = QFileDialog::getOpenFileName(this, tr("Select User Image"), QString(),
-                                                   tr("Image Formats (*.jpg *.jpeg *.png *.bmp)"));
+    const auto file = QtCommon::FileBrowser::ChooseImage(
+        this, tr("Select User Image"), tr("Image Formats (*.jpg *.jpeg *.png *.bmp)"));
     if (file.isEmpty()) {
         return;
     }
 
     // Profile image must be 256x256
-    QPixmap image(file);
+    QImageReader reader(file);
+    reader.setAutoTransform(true);
+    const QPixmap image = QPixmap::fromImage(reader.read());
     if (image.isNull()) {
         return;
     }

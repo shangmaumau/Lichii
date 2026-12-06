@@ -351,6 +351,20 @@ void StepSlider(QSlider& slider, bool increase) {
 
 bool MoveInControl(QWidget& widget, Qt::Key key, bool repeated) {
     const bool horizontal = key == Qt::Key_Left || key == Qt::Key_Right;
+    if (auto* tree = qobject_cast<QTreeView*>(&widget);
+        horizontal && tree && tree->property(ItemColumnNavigationProperty).toBool()) {
+        const auto current = tree->currentIndex();
+        if (current.isValid() && !tree->model()->hasChildren(current)) {
+            const bool forward = (key == Qt::Key_Right) != tree->isRightToLeft();
+            const auto next = current.siblingAtColumn(current.column() + (forward ? 1 : -1));
+            if (!next.isValid() || tree->isColumnHidden(next.column()) ||
+                !next.flags().testFlag(Qt::ItemIsEnabled)) {
+                return repeated;
+            }
+            tree->setCurrentIndex(next);
+            return true;
+        }
+    }
     if (widget.property("controllerNativeDirection").toBool() ||
         (horizontal && widget.property("controllerHorizontalDirection").toBool())) {
         return SendKey(&widget, key, repeated);
@@ -393,12 +407,12 @@ bool MoveInControl(QWidget& widget, Qt::Key key, bool repeated) {
            NavigationState(guard) != previous;
 }
 
-bool SendKey(QWidget* target, Qt::Key key, bool repeated) {
+bool SendKey(QWidget* target, Qt::Key key, bool repeated, Qt::KeyboardModifiers modifiers) {
     const QPointer<QWidget> guard(target);
-    QKeyEvent press(QEvent::KeyPress, key, Qt::NoModifier, {}, repeated);
+    QKeyEvent press(QEvent::KeyPress, key, modifiers, {}, repeated);
     QApplication::sendEvent(target, &press);
     if (guard) {
-        QKeyEvent release(QEvent::KeyRelease, key, Qt::NoModifier, {}, repeated);
+        QKeyEvent release(QEvent::KeyRelease, key, modifiers, {}, repeated);
         QApplication::sendEvent(guard, &release);
     }
     return press.isAccepted();

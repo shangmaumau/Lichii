@@ -13,7 +13,7 @@
 #include <QComboBox>
 #include <QCoreApplication>
 #include <QDirIterator>
-#include <QFileDialog>
+#include "qt_common/abstract/file_browser.h"
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -200,7 +200,7 @@ ConfigureUi::ConfigureUi(Core::System& system_, QWidget* parent)
     // Set screenshot path to user specification.
     connect(ui->screenshot_path_button, &QToolButton::pressed, this, [this] {
         auto dir =
-            QFileDialog::getExistingDirectory(this, tr("Select Screenshots Path..."),
+            QtCommon::FileBrowser::ChooseFolder(this, tr("Select Screenshots Path..."),
                                               QString::fromStdString(Common::FS::GetEdenPathString(
                                                   Common::FS::EdenPath::ScreenshotsDir)));
         if (!dir.isEmpty()) {

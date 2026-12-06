@@ -8,6 +8,7 @@
 #include <QHBoxLayout>
 #include <QHeaderView>
 #include <QIcon>
+#include <QKeyEvent>
 #include <QLabel>
 #include <QMouseEvent>
 #include <QPainter>
@@ -37,6 +38,22 @@ QFont MonoFont() {
     font.setPixelSize(13);
     return font;
 }
+
+class DependencyTable final : public QTableWidget {
+public:
+    using QTableWidget::QTableWidget;
+
+protected:
+    void keyPressEvent(QKeyEvent* event) override {
+        const auto key = event->key();
+        if (currentRow() >= 0 && (key == Qt::Key_Return || key == Qt::Key_Enter)) {
+            QDesktopServices::openUrl(QUrl(model()->index(currentRow(), 0).data(Qt::UserRole).toString()));
+            event->accept();
+            return;
+        }
+        QTableWidget::keyPressEvent(event);
+    }
+};
 
 /// A dependency row: a rule above it, the name as a link with an arrow, and the version.
 class DependencyDelegate final : public QStyledItemDelegate {
@@ -137,12 +154,12 @@ DepsDialog::DepsDialog(QWidget* parent) : Spotlight::Dialog(parent) {
                 LabelMargin + 12);
     }
     version_width = std::min(version_width, MaxVersionWidth);
-    auto* table = new QTableWidget(count, 2, group);
+    auto* table = new DependencyTable(count, 2, group);
     table->setFrameShape(QFrame::NoFrame);
     table->setShowGrid(false);
     table->setSelectionMode(QAbstractItemView::NoSelection);
     table->setEditTriggers(QAbstractItemView::NoEditTriggers);
-    table->setFocusPolicy(Qt::NoFocus);
+    table->setFocusPolicy(Qt::StrongFocus);
     table->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     table->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     table->setHorizontalHeaderLabels({tr("Dependency"), tr("Version")});

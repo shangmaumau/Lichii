@@ -10,8 +10,36 @@
 #include <QListWidget>
 #include <QPainter>
 #include <QPushButton>
+#include <QStyledItemDelegate>
 
+#include "lichii/util/focus_halo.h"
 #include "qt_common/qt_common.h"
+
+namespace {
+
+QRect AvatarImageRect(const QRect& tile, const QSize& size) {
+    return QStyle::alignedRect(Qt::LeftToRight, Qt::AlignCenter, size, tile);
+}
+
+class AvatarDelegate final : public QStyledItemDelegate {
+public:
+    explicit AvatarDelegate(QListWidget& list) : QStyledItemDelegate(&list), view(list) {}
+
+    QSize sizeHint(const QStyleOptionViewItem&, const QModelIndex&) const override {
+        return view.iconSize();
+    }
+
+    void paint(QPainter* painter, const QStyleOptionViewItem& option,
+               const QModelIndex& index) const override {
+        const auto icon = index.data(Qt::DecorationRole).value<QIcon>();
+        icon.paint(painter, AvatarImageRect(option.rect, view.iconSize()));
+    }
+
+private:
+    const QListWidget& view;
+};
+
+} // namespace
 
 // TODO: Move this to a .ui def
 ProfileAvatarDialog::ProfileAvatarDialog(QWidget* parent)
@@ -23,6 +51,8 @@ ProfileAvatarDialog::ProfileAvatarDialog(QWidget* parent)
     auto* bg_color_label = new QLabel(tr("Background Color"), this);
     bg_color_button->setAccessibleName(bg_color_label->text());
     bg_color_button->setToolTip(bg_color_label->text());
+    bg_color_button->setFixedSize(24, 24);
+    FocusHalo::SetRadius(*bg_color_button, FocusHalo::Pill);
     cancel_button->setProperty("controllerBackButton", true);
     select_button->setEnabled(false);
 
@@ -31,6 +61,7 @@ ProfileAvatarDialog::ProfileAvatarDialog(QWidget* parent)
     Lichii::UiFeedback::SetFocusCue(*avatar_list, Lichii::UiFeedback::Cue::SelectionFocus);
     avatar_list->setViewMode(QListView::IconMode);
     avatar_list->setIconSize(QSize(64, 64));
+    avatar_list->setItemDelegate(new AvatarDelegate(*avatar_list));
     avatar_list->setSpacing(4);
     avatar_list->setResizeMode(QListView::Adjust);
     avatar_list->setSelectionMode(QAbstractItemView::SingleSelection);
@@ -75,7 +106,9 @@ void ProfileAvatarDialog::SetBackgroundColor(const QColor& color) {
     avatar_bg_color = color;
 
     bg_color_button->setStyleSheet(
-        QStringLiteral("background-color: %1; min-width: 60px;").arg(avatar_bg_color.name()));
+        QStringLiteral("QPushButton { min-height: 0; padding: 0; border-radius: 12px; "
+                       "border: 1px solid palette(mid); background-color: %1; }")
+            .arg(avatar_bg_color.name()));
 }
 
 QPixmap ProfileAvatarDialog::CreateAvatar(const QPixmap& avatar) {
@@ -115,7 +148,8 @@ void ProfileAvatarDialog::LoadImages(const QVector<QPixmap>& avatar_images) {
     avatar_list->clear();
 
     for (int i = 0; i < avatar_image_store.size(); ++i) {
-        avatar_list->addItem(new QListWidgetItem);
+        auto* item = new QListWidgetItem(avatar_list);
+        item->setFlags(Qt::ItemIsEnabled | Qt::ItemIsSelectable);
     }
     RefreshAvatars();
     avatar_list->setCurrentRow(avatar_image_store.isEmpty() ? -1 : 0);
@@ -126,8 +160,7 @@ void ProfileAvatarDialog::LoadImages(const QVector<QPixmap>& avatar_images) {
 
     const int icon_size = avatar_list->iconSize().width();
     const int icon_spacing = avatar_list->spacing() * 2;
-    const int icon_margin = style->pixelMetric(QStyle::PM_FocusFrameHMargin);
-    const int icon_full_size = icon_size + icon_spacing + icon_margin;
+    const int icon_full_size = icon_size + icon_spacing;
 
     const int horizontal_margin = style->pixelMetric(QStyle::PM_LayoutLeftMargin) +
                                   style->pixelMetric(QStyle::PM_LayoutRightMargin) +
@@ -145,6 +178,10 @@ void ProfileAvatarDialog::LoadImages(const QVector<QPixmap>& avatar_images) {
 
 bool ProfileAvatarDialog::AreImagesLoaded() const {
     return !avatar_image_store.isEmpty();
+}
+
+QRect ProfileAvatarDialog::AvatarRect(const QAbstractItemView& view, const QModelIndex& index) const {
+    return &view == avatar_list ? AvatarImageRect(view.visualRect(index), view.iconSize()) : QRect{};
 }
 
 QPixmap ProfileAvatarDialog::GetSelectedAvatar() {

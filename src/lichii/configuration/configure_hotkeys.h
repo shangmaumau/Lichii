@@ -74,6 +74,7 @@ private:
     bool pressed_capture_button;
     QModelIndex button_model_index;
     Core::HID::NpadButton pressed_buttons;
+    Core::HID::NpadButton buttons_held_at_start;
 
     Core::HID::EmulatedController* controller;
     std::unique_ptr<QTimer> timeout_timer;

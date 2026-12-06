@@ -7,10 +7,11 @@
 #include <QCoreApplication>
 #include <QDialog>
 
+class QAbstractItemView;
 class QListWidget;
 
 class ProfileAvatarDialog : public QDialog {
-    Q_DECLARE_TR_FUNCTIONS(ProfileAvatarDialog)
+    Q_OBJECT
 
 public:
     explicit ProfileAvatarDialog(QWidget* parent);
@@ -19,6 +20,7 @@ public:
     void LoadImages(const QVector<QPixmap>& avatar_images);
     bool AreImagesLoaded() const;
     QPixmap GetSelectedAvatar();
+    QRect AvatarRect(const QAbstractItemView& view, const QModelIndex& index) const;
 
 private:
     void SetBackgroundColor(const QColor& color);

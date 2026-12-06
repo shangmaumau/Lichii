@@ -113,7 +113,7 @@
 #include <QDir>
 #include <QElapsedTimer>
 #include <QEventLoop>
-#include <QFileDialog>
+#include "qt_common/abstract/file_browser.h"
 #include <QFileInfo>
 #include <QFutureWatcher>
 #include <QGuiApplication>
@@ -3908,7 +3908,7 @@ void MainWindow::OnGameListOpenDirectory(const QString& directory) {
 }
 
 void MainWindow::OnGameListAddDirectory() {
-    const QString dir_path = QFileDialog::getExistingDirectory(this, tr("Select Directory"));
+    const QString dir_path = QtCommon::FileBrowser::ChooseFolder(this, tr("Select Directory"));
     if (dir_path.isEmpty()) {
         return;
     }
@@ -4017,7 +4017,7 @@ void MainWindow::OnMenuLoadFile() {
     const QString file_filter = tr("Switch Executable (%1);;All Files (*.*)",
                                    "%1 is an identifier for the Switch executable file extensions.")
                                     .arg(extensions);
-    const QString filename = QFileDialog::getOpenFileName(
+    const QString filename = QtCommon::FileBrowser::ChooseFile(
         this, tr("Load File"), QString::fromStdString(UISettings::values.roms_path), file_filter);
     is_load_file_select_active = false;
 
@@ -4031,7 +4031,7 @@ void MainWindow::OnMenuLoadFile() {
 
 void MainWindow::OnMenuLoadFolder() {
     const QString dir_path =
-        QFileDialog::getExistingDirectory(this, tr("Open Extracted ROM Directory"));
+        QtCommon::FileBrowser::ChooseFolder(this, tr("Open Extracted ROM Directory"));
 
     if (dir_path.isNull()) {
         return;
@@ -4056,7 +4056,7 @@ void MainWindow::OnMenuInstallToNAND() {
            "(*.nca);;Nintendo Submission Package (*.nsp *.nsz);;NX Cartridge "
            "Image (*.xci *.xcz)");
 
-    QStringList filenames = QFileDialog::getOpenFileNames(
+    QStringList filenames = QtCommon::FileBrowser::ChooseFiles(
         this, tr("Install Files"), QString::fromStdString(UISettings::values.roms_path),
         file_filter);
 
@@ -5417,7 +5417,7 @@ void MainWindow::OnLoadAmiibo() {
     is_amiibo_file_select_active = true;
     const QString extensions{QStringLiteral("*.bin")};
     const QString file_filter = tr("Amiibo File (%1);; All Files (*.*)").arg(extensions);
-    const QString filename = QFileDialog::getOpenFileName(this, tr("Load Amiibo"), {}, file_filter);
+    const QString filename = QtCommon::FileBrowser::ChooseFile(this, tr("Load Amiibo"), {}, file_filter);
     is_amiibo_file_select_active = false;
 
     if (filename.isEmpty()) {
@@ -6312,7 +6312,7 @@ void MainWindow::OnCaptureScreenshot() {
 #ifdef _WIN32
     if (UISettings::values.enable_screenshot_save_as) {
         OnPauseGame();
-        filename = QFileDialog::getSaveFileName(this, tr("Capture Screenshot"), filename,
+        filename = QtCommon::FileBrowser::ChooseSaveFile(this, tr("Capture Screenshot"), filename,
                                                 tr("PNG Image (*.png)"));
         OnStartGame();
         if (filename.isEmpty()) {

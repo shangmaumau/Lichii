@@ -3,7 +3,7 @@
 
 // SPDX-License-Identifier: GPL-2.0-or-later
 
-#include <QFileDialog>
+#include "qt_common/abstract/file_browser.h"
 #include <QMessageBox>
 #include "common/fs/fs.h"
 #include "common/fs/path_util.h"
@@ -57,7 +57,7 @@ void ConfigureTasDialog::SetDirectory(DirectoryTarget target, QLineEdit* edit) {
         break;
     }
 
-    QString str = QFileDialog::getExistingDirectory(this, caption, edit->text());
+    QString str = QtCommon::FileBrowser::ChooseFolder(this, caption, edit->text());
 
     if (str.isEmpty()) {
         return;

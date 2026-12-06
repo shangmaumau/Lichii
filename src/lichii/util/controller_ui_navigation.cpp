@@ -16,6 +16,7 @@
 #include <QHeaderView>
 #include <QHoverEvent>
 #include <QKeySequenceEdit>
+#include <QLayout>
 #include <QLineEdit>
 #include <QMainWindow>
 #include <QMenu>
@@ -41,6 +42,7 @@
 #include "core/core.h"
 #include "lichii/configuration/configure_dialog.h"
 #include "lichii/configuration/configure_per_game.h"
+#include "lichii/configuration/system/profile_avatar_dialog.h"
 #include "lichii/game/game_grid.h"
 #include "lichii/game/game_home.h"
 #include "lichii/game/game_list.h"
@@ -59,6 +61,7 @@
 #include "lichii/util/tab_bar_underline.h"
 #include "lichii/util/interaction_feedback_audio.h"
 #include "lichii/util/input_repeat.h"
+#include "qt_common/abstract/file_browser.h"
 
 namespace {
 
@@ -488,6 +491,15 @@ bool ControllerUiNavigation::eventFilter(QObject* watched, QEvent* event) {
                     &focus_update, qOverload<>(&QTimer::start), Qt::UniqueConnection);
         }
         if (auto* area = qobject_cast<QAbstractScrollArea*>(watched)) {
+            if (qobject_cast<QtCommon::FileBrowser*>(area->window())) {
+                area->viewport()->setProperty(FocusHalo::GapProperty, 0.0);
+                if (auto* view = qobject_cast<QAbstractItemView*>(area)) {
+                    connect(view->selectionModel(), &QItemSelectionModel::currentChanged,
+                            &focus_update, qOverload<>(&QTimer::start), Qt::UniqueConnection);
+                    connect(view->model(), &QAbstractItemModel::modelReset,
+                            &focus_update, qOverload<>(&QTimer::start), Qt::UniqueConnection);
+                }
+            }
             for (auto* bar : {area->horizontalScrollBar(), area->verticalScrollBar()}) {
                 connect(bar, &QScrollBar::valueChanged,
                         &focus_update, qOverload<>(&QTimer::start), Qt::UniqueConnection);
@@ -622,7 +634,7 @@ bool ControllerUiNavigation::IsTopMenuPopup(const QWidget* popup) const {
     return Focus::MenuBarForPopup(popup) == main_window->menuBar();
 }
 
-void ControllerUiNavigation::FocusMenuBar(int step, bool repeated) {
+void ControllerUiNavigation::FocusMenuBar(int step, bool repeated, const QWidget* below) {
     reveal_menu_bar();
     auto* bar = main_window->menuBar();
     QList<QAction*> entries;
@@ -636,7 +648,17 @@ void ControllerUiNavigation::FocusMenuBar(int step, bool repeated) {
     }
     const int current = static_cast<int>(entries.indexOf(menu_action.data()));
     const auto next = Focus::StepAcrossRow(current, static_cast<int>(entries.size()), step, repeated);
-    const int index = next.index;
+    int index = next.index;
+    if (below) {
+        main_window->layout()->activate();
+        const int x = bar->mapFromGlobal(below->mapToGlobal(Focus::ControlRect(*below).center())).x();
+        const auto distance = [bar, x](QAction* entry) {
+            const QRect bounds = bar->actionGeometry(entry);
+            return std::max({0, bounds.left() - x, x - bounds.right()});
+        };
+        const auto nearest = std::ranges::min_element(std::as_const(entries), {}, distance);
+        index = static_cast<int>(nearest - entries.cbegin());
+    }
     if (next.wrapped && step > 0 && menu_focus != MenuFocus::Items) {
         if (const auto* corner = bar->cornerWidget(Qt::TopRightCorner)) {
             const auto controls = Focus::Controls(*corner);
@@ -756,7 +778,7 @@ bool ControllerUiNavigation::NavigateMainMenu(Qt::Key key, QWidget* window, QWid
         }
         if (!popup && key == Qt::Key_Up && target &&
             target->property("controllerMenuAbove").toBool()) {
-            FocusMenuBar();
+            FocusMenuBar(0, false, target);
             return true;
         }
         return false;
@@ -813,6 +835,16 @@ QRect ItemOutline(QAbstractItemView& view, const QModelIndex& index, qreal& radi
         radius = Spotlight::Radius::Small;
         constexpr int margin = Spotlight::ComboItemMargin;
         return view.visualRect(index).adjusted(margin, margin, -margin, -margin);
+    }
+    if (qobject_cast<QtCommon::FileBrowser*>(view.window())) {
+        radius = Spotlight::Radius::Small;
+        return view.visualRect(index).adjusted(2, 2, -2, -2);
+    }
+    if (const auto* avatars = qobject_cast<ProfileAvatarDialog*>(view.window())) {
+        if (const auto rect = avatars->AvatarRect(view, index); !rect.isEmpty()) {
+            radius = 0;
+            return rect;
+        }
     }
     if (const auto* home = HomeForView(view)) {
         return home->CoverFocusRect(index, radius);
@@ -1076,13 +1108,16 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
     }
     focus_update.start();
     auto* popup = QApplication::activePopupWidget();
+    auto* file_browser = qobject_cast<QtCommon::FileBrowser*>(window);
     if (!controller_active) {
-        const bool transfer_pointer_focus = !IsShoulder(key) ||
-                                            !ActiveSettingsPage(window, main_window, popup);
+        const auto pointer_position = last_pointer_position;
+        const bool transfer_pointer_focus =
+            (!file_browser || last_pointer_window == window) &&
+            (!IsShoulder(key) || !ActiveSettingsPage(window, main_window, popup));
         const QPointer<QWidget> pointer_focus(
-            transfer_pointer_focus && last_pointer_position && !popup &&
+            transfer_pointer_focus && pointer_position && !popup &&
                     (!revealed_focus || revealed_focus != QApplication::focusWidget())
-                ? QApplication::widgetAt(*last_pointer_position)
+                ? QApplication::widgetAt(*pointer_position)
                 : nullptr);
         SetControllerMode(true);
         auto* bar = window == main_window && !popup ? main_window->menuBar() : nullptr;
@@ -1106,6 +1141,14 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
                         page->SelectControllerCategory(target);
                     }
                     Focus::Focus(*target);
+                    if (file_browser && file_browser->IsListing(target) && pointer_position) {
+                        auto* view = static_cast<QAbstractItemView*>(target);
+                        const auto hovered =
+                            view->indexAt(view->viewport()->mapFromGlobal(*pointer_position));
+                        if (hovered.isValid()) {
+                            view->selectionModel()->setCurrentIndex(hovered, QItemSelectionModel::NoUpdate);
+                        }
+                    }
                     if (pointer_only && IsDirection(key)) {
                         return;
                     }
@@ -1116,11 +1159,13 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
     }
     revealed_focus.clear();
     const bool keyboard_open = !popup && keyboard->IsOpenFor(window);
+    const bool multi_file_list =
+        !popup && file_browser && file_browser->IsMultiFileListing(QApplication::focusWidget());
     const bool shoulder = IsShoulder(key);
     if (!keyboard_open && key == Qt::Key_Cancel) {
         key = Qt::Key_Menu;
     }
-    if (!keyboard_open && (key == Qt::Key_Space || key == Qt::Key_Shift ||
+    if (!keyboard_open && ((key == Qt::Key_Space && !multi_file_list) || key == Qt::Key_Shift ||
                            key == Qt::Key_Backspace)) {
         return;
     }
@@ -1133,6 +1178,32 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
     if (!popup && (!main_menu_focused || keyboard->IsOpenFor(window)) &&
         keyboard->HandleControllerKey(window, key, repeated)) {
         return;
+    }
+    if (file_browser && popup && key == Qt::Key_Menu) {
+        popup->close();
+        feedback.Fallback(Cue::Back);
+        return;
+    }
+    if (file_browser && !popup) {
+        using Action = QtCommon::FileBrowser::ControllerAction;
+        switch (file_browser->HandleController(key)) {
+        case Action::Ignored:
+            break;
+        case Action::Handled:
+            return;
+        case Action::Confirm:
+            feedback.Fallback(Cue::Confirm);
+            return;
+        case Action::Back:
+            feedback.Fallback(Cue::Back);
+            return;
+        case Action::Mark:
+            feedback.Fallback(Cue::ToggleOn);
+            return;
+        case Action::Unmark:
+            feedback.Fallback(Cue::ToggleOff);
+            return;
+        }
     }
     if (key == Qt::Key_F10 && window == main_window && !popup && open_game_menu()) {
         SelectInitialAction(qobject_cast<QMenu*>(QApplication::activePopupWidget()));
@@ -1175,17 +1246,6 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
                         Focus::IsControl(*current.state.widget)) && navigation_boundary.Arrive()) {
                 feedback.Fallback(Cue::CursorError);
             }
-        }
-    };
-
-    // File dialogs opened by a controller action need a Qt focus chain.
-    const bool qt_dialogs = QApplication::testAttribute(Qt::AA_DontUseNativeDialogs);
-    if (key == Qt::Key_Enter) {
-        QApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
-    }
-    SCOPE_EXIT {
-        if (key == Qt::Key_Enter) {
-            QApplication::setAttribute(Qt::AA_DontUseNativeDialogs, qt_dialogs);
         }
     };
 
@@ -1327,11 +1387,14 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
     auto* target = QApplication::focusWidget();
     if (!target || !target->isVisible() || !target->isEnabled() || target->window() != window ||
         target == window) {
-        target = window == main_window ? default_focus() : nullptr;
+        target = window == main_window ? default_focus() : Focus::Controls(*window).value(0);
         if (!target || !target->isVisible() || !target->isEnabled()) {
             target = window;
         } else {
             Focus::Focus(*target);
+            if (window != main_window && (IsDirection(key) || key == Qt::Key_Enter)) {
+                return;
+            }
         }
     }
 
@@ -1387,7 +1450,14 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
                 return;
             }
         }
-        if (!Focus::MoveInControl(*target, key, repeated)) {
+        bool moved;
+        if (view && multi_file_list) {
+            SendKey(view, key, repeated, Qt::ControlModifier);
+            moved = repeated || NavigationFocus{view} != previous;
+        } else {
+            moved = Focus::MoveInControl(*target, key, repeated);
+        }
+        if (!moved) {
             if (key == Qt::Key_Left && settings_scope) {
                 if (auto* next = Focus::DirectionalTarget(scope, *target, key, true)) {
                     Focus::Focus(*next);
@@ -1419,14 +1489,20 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
             feedback.Fallback(Cue::Confirm);
             combo->showPopup();
         } else if (auto* tree = qobject_cast<QTreeView*>(view);
-                   tree && tree->currentIndex().isValid() &&
+                   tree && tree->expandsOnDoubleClick() && tree->currentIndex().isValid() &&
                    tree->model()->hasChildren(tree->currentIndex())) {
             const auto index = tree->currentIndex();
             feedback.Fallback(Cue::Confirm);
             tree->setExpanded(index, !tree->isExpanded(index));
-        } else if (view && (view->currentIndex().flags() & Qt::ItemIsUserCheckable)) {
+        } else if (view && (view->currentIndex().flags() & Qt::ItemIsUserCheckable) &&
+                   view->currentIndex().data(Qt::CheckStateRole).isValid()) {
             feedback.Fallback(Cue::Confirm);
             SendKey(view, Qt::Key_Space);
+        } else if (view && view->property(Focus::ItemColumnNavigationProperty).toBool() &&
+                   view->currentIndex().flags().testFlag(Qt::ItemIsEditable)) {
+            feedback.Fallback(Cue::Confirm);
+            view->edit(view->currentIndex());
+            keyboard->HandleControllerKey(window, key, repeated);
         } else if (view && view->currentIndex().isValid()) {
             feedback.Fallback(Cue::Confirm);
             SendKey(view, key);

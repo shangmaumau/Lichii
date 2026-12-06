@@ -98,7 +98,7 @@ ConfigureGraphics::ConfigureGraphics(
                 PopulateVSyncModeSelection(false);
             });
     connect(ui->bg_button, &QPushButton::clicked, this, [this] {
-        const QColor new_bg_color = QColorDialog::getColor(bg_color);
+        const QColor new_bg_color = QColorDialog::getColor(bg_color, this);
         if (!new_bg_color.isValid()) {
             return;
         }

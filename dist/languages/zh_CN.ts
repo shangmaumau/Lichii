@@ -10510,6 +10510,11 @@ Once deleted, these can NOT be recovered. Are you 100% sure you want to delete t
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_touch_from_button.ui" line="112"></location>
+        <source>Add Point</source>
+        <translation>添加点位</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_touch_from_button.ui" line="118"></location>
         <source>Delete Point</source>
         <translation>删除点位</translation>
     </message>
@@ -21429,4 +21434,115 @@ Error code: %2.</source>
     </message>
 </context>
 
+<context>
+    <name>QtCommon::FileBrowser</name>
+    <message>
+        <source>Open</source>
+        <translation>打开</translation>
+    </message>
+    <message>
+        <source>Save</source>
+        <translation>保存</translation>
+    </message>
+    <message>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>主文件夹</translation>
+    </message>
+    <message>
+        <source>Places</source>
+        <translation>位置</translation>
+    </message>
+    <message>
+        <source>Up one level</source>
+        <translation>上一级</translation>
+    </message>
+    <message>
+        <source>Folder path</source>
+        <translation>文件夹路径</translation>
+    </message>
+    <message>
+        <source>Folder contents</source>
+        <translation>文件夹内容</translation>
+    </message>
+    <message>
+        <source>Reading folder…</source>
+        <translation>正在读取文件夹…</translation>
+    </message>
+    <message>
+        <source>Could not read this folder.</source>
+        <translation>无法读取此文件夹。</translation>
+    </message>
+    <message>
+        <source>This folder has no matching items.</source>
+        <translation>此文件夹中没有匹配的项目。</translation>
+    </message>
+    <message>
+        <source>File name</source>
+        <translation>文件名</translation>
+    </message>
+    <message>
+        <source>File type</source>
+        <translation>文件类型</translation>
+    </message>
+    <message>
+        <source>All files (*)</source>
+        <translation>所有文件 (*)</translation>
+    </message>
+    <message>
+        <source>Use this folder</source>
+        <translation>使用此文件夹</translation>
+    </message>
+    <message>
+        <source>Open selected (%1)</source>
+        <translation>打开所选文件（%1）</translation>
+    </message>
+    <message>
+        <source>Replace file?</source>
+        <translation>替换文件？</translation>
+    </message>
+    <message>
+        <source>“%1” already exists. Replace it?</source>
+        <translation>“%1”已存在。要替换它吗？</translation>
+    </message>
+    <message>
+        <source>Check the file name and try again.</source>
+        <translation>请检查文件名后重试。</translation>
+    </message>
+    <message>
+        <source>Could not check this file.</source>
+        <translation>无法检查此文件。</translation>
+    </message>
+    <message>
+        <source>Confirm</source>
+        <translation>确认</translation>
+    </message>
+    <message>
+        <source>Mark or unmark file</source>
+        <translation>标记或取消标记</translation>
+    </message>
+    <message>
+        <source>Close</source>
+        <translation>关闭</translation>
+    </message>
+    <message>
+        <source>Image preview</source>
+        <translation>图片预览</translation>
+    </message>
+    <message>
+        <source>Select an image to preview it.</source>
+        <translation>选择图片即可预览。</translation>
+    </message>
+    <message>
+        <source>Loading image…</source>
+        <translation>正在加载图片…</translation>
+    </message>
+    <message>
+        <source>No preview available.</source>
+        <translation>无法预览此图片。</translation>
+    </message>
+</context>
 </TS>

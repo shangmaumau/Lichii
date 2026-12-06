@@ -69,10 +69,13 @@ ModerationDialog::ModerationDialog(QWidget* parent)
 
     connect(ui->refresh, &QPushButton::clicked, this, [this] { LoadBanList(); });
     connect(ui->unban, &QPushButton::clicked, this, [this] {
-        auto index = ui->ban_list_view->currentIndex();
-        SendUnbanRequest(model->item(index.row(), 0)->text());
+        const auto index = ui->ban_list_view->currentIndex();
+        if (const auto* subject = model->item(index.row(), Column::SUBJECT)) {
+            SendUnbanRequest(subject->text());
+        }
     });
-    connect(ui->ban_list_view, &QTreeView::clicked, [this] { ui->unban->setEnabled(true); });
+    connect(ui->ban_list_view->selectionModel(), &QItemSelectionModel::currentChanged, this,
+            [this](const QModelIndex& index) { ui->unban->setEnabled(index.isValid()); });
 }
 
 ModerationDialog::~ModerationDialog() {

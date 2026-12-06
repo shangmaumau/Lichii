@@ -41,6 +41,7 @@
 #include "lichii/spotlight/theme.h"
 #include "main_window.h"
 #include "lichii/util/pointer_feedback.h"
+#include "qt_common/abstract/file_browser_worker.h"
 
 #if defined(__unix__) && !defined(__APPLE__) && !defined(__ANDROID__)
 #include <cstdio>
@@ -225,6 +226,9 @@ static void SetUpNvidiaShaderDiskCache() {
 #endif
 
 int main(int argc, char* argv[]) {
+    if (argc > 1 && std::string_view(argv[1]) == QtCommon::FileBrowserWorkerOption) {
+        return QtCommon::RunFileBrowserWorker(argc, argv);
+    }
     if (PrintInformationRequested(argc, argv)) {
         return 0;
     }
@@ -320,6 +324,8 @@ int main(int argc, char* argv[]) {
 
     QApplication::setHighDpiScaleFactorRoundingPolicy(
         Qt::HighDpiScaleFactorRoundingPolicy::PassThrough);
+    // Keep dialogs in the Qt focus chain even when the mouse opened them.
+    QCoreApplication::setAttribute(Qt::AA_DontUseNativeDialogs);
 
 #if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
     // Disables the "?" button on all dialogs. Disabled by default on Qt6.
