@@ -800,10 +800,18 @@ ConfigureDialog::ConfigureDialog(QWidget* parent, HotkeyRegistry& registry_,
     Settings::SetConfiguringGlobal(true);
 
     ui->setupUi(this);
+    profile_arrival_timer.setSingleShot(true);
+    profile_arrival_timer.setTimerType(Qt::PreciseTimer);
+    profile_arrival_timer.setInterval(300);
+    connect(&profile_arrival_timer, &QTimer::timeout, this, [this] {
+        if (profile_cards && profile_cards->isVisible()) {
+            Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::ProfileShown);
+        }
+    });
     Spotlight::FadeInOnShow(this, Spotlight::Motion::Fade, [this] {
         if (std::exchange(profile_arrival_pending, false) &&
             profile_cards && profile_cards->isVisible()) {
-            Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::ProfileShown);
+            profile_arrival_timer.start();
         }
     });
 
@@ -845,7 +853,15 @@ void ConfigureDialog::SelectProfiles() {
 
 void ConfigureDialog::hideEvent(QHideEvent* event) {
     profile_arrival_pending = false;
+    profile_arrival_timer.stop();
     QDialog::hideEvent(event);
+}
+
+bool ConfigureDialog::eventFilter(QObject* watched, QEvent* event) {
+    if (watched == profile_cards && event->type() == QEvent::Hide) {
+        profile_arrival_timer.stop();
+    }
+    return QDialog::eventFilter(watched, event);
 }
 
 void ConfigureDialog::showEvent(QShowEvent* event) {
@@ -1630,6 +1646,7 @@ void ConfigureDialog::BuildSystem(int system_page) {
     auto* cards_section = settings_page->AddSection(system_page, tr("Profiles"), false, manage);
     auto* cards = new FlowRow;
     profile_cards = cards;
+    profile_cards->installEventFilter(this);
     cards_section->addWidget(cards);
     const auto rebuild = [this, cards] {
         cards->Clear();

@@ -14,7 +14,7 @@ the supplied 23.0.0 and 23.5.0 archives.
 | Settings (`RdtBtnSet`) | `SeAppletGrayBtnFocus` | Both decide events bind `StartupSet`. |
 | Settings primary categories | `SeSetNaviFocus` | The HOME executable selects the sound by name at text offset `0x477598` in 23.0.0. |
 | All games (`RdtBtnFullLauncher`) | `SeFullLancherBtnFocus` | Both decide events bind `StartupFlc`. |
-| Profile (`RdtBtnMyPage`) | `SeMypageBtnFocus` | Activation plays `qlaunch/StartupMypage` as Settings opens. Once the account page has appeared, the applet's `StartupMyPage` and `StartupMyPageContent` play back-to-back on a separate stream. |
+| Profile (`RdtBtnMyPage`) | `SeMypageBtnFocus` | Activation plays `qlaunch/StartupMypage` as Settings opens. After the account page has appeared, wait 300 ms and play the applet's `StartupMyPage` and `StartupMyPageContent` back-to-back on a separate stream. Leaving the page cancels the pending cue. |
 | Return to HOME (`RdtBase`) | | `SystemAppletOut` binds `StartupMenu_Applet` and `GameOut` binds `StartupMenu_Game`. Both archive entries resolve to the same PCM and gain. |
 | Controller screen (`RdtBtnCtrl`) | `SeAppletGrayBtnFocus` | Both decide events bind `StartupController`. All four directional limit events bind `SeKeyErrorCursor`. |
 | Navigation row (`BtnNav_Root`) | `SeNaviFocus` | `SeBtnDecide`. The horizontal navigation row uses `SeNaviDecide`, which has the same PCM and volume. |

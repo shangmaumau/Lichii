@@ -12,6 +12,7 @@
 #include <vector>
 #include <QDialog>
 #include <QPointer>
+#include <QTimer>
 #include "qt_common/config/uisettings.h"
 #include "qt_common/util/vk.h"
 
@@ -109,6 +110,7 @@ signals:
 private:
     void showEvent(QShowEvent* event) override;
     void hideEvent(QHideEvent* event) override;
+    bool eventFilter(QObject* watched, QEvent* event) override;
     void changeEvent(QEvent* event) override;
     void reject() override;
 #ifdef Q_OS_WIN
@@ -164,6 +166,7 @@ private:
     QWidget* profile_cards = nullptr;
     QPointer<QWidget> current_profile_card;
     bool profile_arrival_pending = false;
+    QTimer profile_arrival_timer;
     QVBoxLayout* profile_rows = nullptr;
     QAbstractButton* add_profile = nullptr;
     bool input_initialized = false;
