@@ -317,10 +317,9 @@ bool WindowsWindowFrame::HandleMessage(QWidget& window, void* message, qintptr* 
                                   : *reinterpret_cast<RECT*>(msg.lParam);
         if (IsZoomed(msg.hwnd)) {
             FitMaximizedClient(bounds);
-        } else {
-            // A physical non-client pixel gives DWM a frame that matches the client surface.
-            InflateRect(&bounds, -1, -1);
         }
+        // Keep the restored client full-sized. A non-client inset makes Qt apply the standard
+        // frame margins again and clips the backing store at high DPI.
         // Repaint the whole client after a resize instead of keeping the old pixels in a corner.
         *result = msg.wParam ? WVR_REDRAW : 0;
         return true;

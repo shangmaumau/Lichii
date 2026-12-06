@@ -140,7 +140,12 @@ Launcher::Launcher(GameList* games_, const PlayTime::PlayTimeManager& playtime_,
     column->addWidget(top);
     column->addWidget(hero, 1);
     library_body = new QVBoxLayout;
-    library_body->setContentsMargins(0, library->minimumHeight() - GameGrid::HeaderOverlap, 0, 0);
+    const auto layout_library = [this](bool list) {
+        library_body->setContentsMargins(0, library->height() - (list ? 0 : GameGrid::HeaderOverlap),
+                                         0, 0);
+    };
+    layout_library(actions.list->isChecked());
+    connect(actions.list, &QAction::toggled, this, layout_library);
     auto* library_area = new QGridLayout;
     library_area->addLayout(library_body, 0, 0);
     library_area->addWidget(library, 0, 0, Qt::AlignTop);

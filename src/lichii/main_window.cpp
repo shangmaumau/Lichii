@@ -83,6 +83,7 @@
 
 #include "util/clickable_label.h"
 #include "lichii/util/controller_focus.h"
+#include "lichii/util/focus_halo.h"
 #include "lichii/util/controller_ui_navigation.h"
 #include "lichii/game/library_pages.h"
 #include "lichii/spotlight/confirm.h"
@@ -1326,12 +1327,14 @@ void MainWindow::InitializeWidgets() {
     volume_popup = new QWidget(this);
     volume_popup->setWindowFlags(Qt::FramelessWindowHint | Qt::NoDropShadowWindowHint | Qt::Popup);
     volume_popup->setLayout(new QVBoxLayout());
-    volume_popup->setMinimumWidth(200);
+    volume_popup->layout()->setContentsMargins(12, 10, 12, 10);
+    volume_popup->setMinimumWidth(224);
 
     volume_slider = new QSlider(Qt::Horizontal);
     volume_slider->setObjectName(QStringLiteral("volume_slider"));
     volume_slider->setMaximum(200);
     volume_slider->setPageStep(5);
+    volume_slider->setMinimumHeight(26);
     volume_popup->layout()->addWidget(volume_slider);
 
     volume_button = new VolumeButton();
@@ -1348,12 +1351,19 @@ void MainWindow::InitializeWidgets() {
     });
     connect(volume_button, &QPushButton::clicked, this, [&] {
         UpdateVolumeUI();
-        volume_popup->setVisible(!volume_popup->isVisible());
-        QRect rect = volume_button->geometry();
-        QPoint bottomLeft = statusBar()->mapToGlobal(rect.topLeft());
-        bottomLeft.setY(bottomLeft.y() - volume_popup->geometry().height());
-        volume_popup->setGeometry(QRect(bottomLeft, QSize(rect.width(), rect.height())));
-        if (volume_popup->isVisible() && Lichii::ControllerFocus::IsControllerMode()) {
+        if (volume_popup->isVisible()) {
+            volume_popup->hide();
+            return;
+        }
+        const auto size = volume_popup->sizeHint().expandedTo(volume_popup->minimumSize());
+        const auto anchor = volume_button->mapToGlobal(QPoint(0, 0));
+        const auto bounds = volume_button->screen()->availableGeometry();
+        const QPoint origin(std::clamp(anchor.x(), bounds.left(),
+                                       std::max(bounds.left(), bounds.right() - size.width() + 1)),
+                            std::max(bounds.top(), anchor.y() - size.height() - 4));
+        volume_popup->setGeometry(QRect(origin, size));
+        volume_popup->show();
+        if (Lichii::ControllerFocus::IsControllerMode()) {
             volume_slider->setFocus(Qt::OtherFocusReason);
         }
     });
@@ -1574,7 +1584,7 @@ void MainWindow::InitializeWidgets() {
     gpu_accuracy_button->setObjectName(QStringLiteral("GPUStatusBarButton"));
     gpu_accuracy_button->setProperty("chip", QStringLiteral("gpu"));
     gpu_accuracy_button->setCheckable(true);
-    gpu_accuracy_button->setFocusPolicy(Qt::NoFocus);
+    gpu_accuracy_button->setFocusPolicy(Qt::ClickFocus);
     connect(gpu_accuracy_button, &QPushButton::clicked, this, &MainWindow::OnToggleGpuAccuracy);
     UpdateGPUAccuracyButton();
     gpu_accuracy_button->setContextMenuPolicy(Qt::CustomContextMenu);
@@ -1637,6 +1647,10 @@ void MainWindow::InitializeWidgets() {
 
     statusBar()->insertPermanentWidget(0, refresh_button);
 
+    statusBar()->setContentsMargins(5, 4, 5, 4);
+    for (auto* button : statusBar()->findChildren<QPushButton*>()) {
+        FocusHalo::SetRadius(*button, FocusHalo::Pill);
+    }
     statusBar()->setVisible(true);
     setStyleSheet(QStringLiteral("QStatusBar::item{border: none;}"));
 }
