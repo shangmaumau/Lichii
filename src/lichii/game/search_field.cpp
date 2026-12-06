@@ -5,7 +5,40 @@
 #include "game/search_field.h"
 
 #include <QKeyEvent>
+#include <QPainter>
 #include <QToolButton>
+
+#include "lichii/spotlight/theme.h"
+#include "lichii/util/focus_halo.h"
+
+namespace {
+
+class LibrarySearchEdit final : public QLineEdit {
+public:
+    LibrarySearchEdit() {
+        FocusHalo::SetRadius(*this, FocusHalo::Pill);
+        setMinimumHeight(40);
+        setTextMargins(14, 0, 14, 0);
+        setStyleSheet(QStringLiteral("QLineEdit { background: transparent; border: none; "
+                                     "padding: 0; }"));
+    }
+
+protected:
+    void paintEvent(QPaintEvent* event) override {
+        {
+            QPainter painter(this);
+            painter.setRenderHint(QPainter::Antialiasing);
+            painter.setPen(Spotlight::Color::MenuStroke());
+            painter.setBrush(Spotlight::Color::Field());
+            const auto surface = QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5);
+            const auto radius = Spotlight::Radius::Pill(surface.height());
+            painter.drawRoundedRect(surface, radius, radius);
+        }
+        QLineEdit::paintEvent(event);
+    }
+};
+
+} // namespace
 
 // TODO: Remove GameList dependence?
 GameListSearchField::KeyReleaseEater::KeyReleaseEater(GameList* gamelist_, QObject* parent)
@@ -71,12 +104,16 @@ QString GameListSearchField::filterText() const {
     return edit_filter->text();
 }
 
+void GameListSearchField::SetInputEnabled(bool enabled) {
+    edit_filter->setEnabled(enabled);
+}
+
 void GameListSearchField::clear() {
     edit_filter->clear();
 }
 
 void GameListSearchField::setFocus() {
-    if (edit_filter->isVisible()) {
+    if (edit_filter->isVisible() && edit_filter->isEnabled()) {
         edit_filter->setFocus();
     }
 }
@@ -86,14 +123,20 @@ GameListSearchField::GameListSearchField(GameList* parent) : QWidget{parent} {
     layout_filter = new QHBoxLayout;
     layout_filter->setContentsMargins(8, 8, 8, 8);
     label_filter = new QLabel;
-    edit_filter = new QLineEdit;
+    edit_filter = new LibrarySearchEdit;
     edit_filter->clear();
     edit_filter->installEventFilter(key_release_eater);
     edit_filter->setClearButtonEnabled(true);
+    if (auto* clear = edit_filter->findChild<QToolButton*>(QString{}, Qt::FindDirectChildrenOnly)) {
+        clear->setFocusPolicy(Qt::ClickFocus);
+        FocusHalo::SetRadius(*clear, FocusHalo::Pill);
+    }
     connect(edit_filter, &QLineEdit::textChanged, parent, &GameList::OnTextChanged);
     label_filter_result = new QLabel;
     button_filter_close = new QToolButton(this);
     button_filter_close->setText(QStringLiteral("X"));
+    button_filter_close->setFocusPolicy(Qt::ClickFocus);
+    FocusHalo::SetRadius(*button_filter_close, FocusHalo::Pill);
     button_filter_close->setCursor(Qt::ArrowCursor);
     button_filter_close->setStyleSheet(
         QStringLiteral("QToolButton{ border: none; padding: 0px; color: "

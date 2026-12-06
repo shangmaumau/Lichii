@@ -42,6 +42,7 @@ class GameGrid;
 class GameHome;
 class LibraryArtwork;
 class GameListSearchField;
+class LibraryLoading;
 class GameListWorker;
 class GameListDir;
 class MainWindow;
@@ -194,6 +195,7 @@ private slots:
 private:
     void SetupViews();
     void SetupScrollAnimation();
+    void UpdateLoadingPresentation();
     void FocusFilterFromController();
     bool eventFilter(QObject* obj, QEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
@@ -232,6 +234,7 @@ private:
     std::shared_ptr<FileSys::VfsFilesystem> vfs;
     FileSys::ManualContentProvider* provider;
     GameListSearchField* search_field = nullptr;
+    LibraryLoading* loading_panel = nullptr;
     QPushButton* resume_unlisted_game = nullptr;
 
     // The live session identity survives model sorting and view changes.

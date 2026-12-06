@@ -199,6 +199,7 @@ add_executable(lichii
     game/folder_badge.h game/folder_badge.cpp
     game/game_grid.cpp game/game_grid.h
     game/game_home.cpp game/game_home.h
+    game/library_loading.cpp game/library_loading.h
     game/library_pages.cpp game/library_pages.h
     game/game_showcase_details.cpp game/game_showcase_details.h
     game/home_store_artwork.cpp game/home_store_artwork.h

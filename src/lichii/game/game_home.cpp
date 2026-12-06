@@ -55,6 +55,7 @@
 #include "lichii/game/game_showcase_details.h"
 #include "lichii/game/home_store_artwork.h"
 #include "lichii/game/library_artwork.h"
+#include "lichii/game/library_loading.h"
 #include "lichii/util/controller_focus.h"
 #include "lichii/util/focus_halo.h"
 #include "lichii/util/interaction_feedback.h"
@@ -68,6 +69,8 @@ namespace {
 constexpr int SourceIndexRole = Qt::UserRole + 1;
 constexpr int TileInset = 8;
 constexpr int ShelfLimit = 12;
+constexpr auto ShowcaseStatusStyle =
+    "QWidget#gameHomeStatus QLabel { color: #f5faf8; background: transparent; }";
 constexpr qreal ShowcaseSelectedScale = 1.6;
 constexpr qreal ShowcaseTileGap = 0.10;
 constexpr qreal ShowcaseCornerRatio = 0.12;
@@ -171,68 +174,6 @@ void DrawRunningGameStatus(QPainter& painter, const QRectF& cover, const QPixmap
     }
     painter.restore();
 }
-
-class LibraryLoadingCovers final : public QWidget {
-public:
-    explicit LibraryLoadingCovers(QWidget* parent) : QWidget(parent) {
-        sweep.setStartValue(0.0);
-        sweep.setEndValue(1.0);
-        sweep.setDuration(1600);
-        sweep.setLoopCount(-1);
-        connect(&sweep, &QVariantAnimation::valueChanged, this, qOverload<>(&QWidget::update));
-    }
-
-protected:
-    void showEvent(QShowEvent* event) override {
-        QWidget::showEvent(event);
-        if (style()->styleHint(QStyle::SH_Widget_Animation_Duration, nullptr, this) > 0) {
-            sweep.start();
-        }
-    }
-
-    void hideEvent(QHideEvent* event) override {
-        sweep.stop();
-        QWidget::hideEvent(event);
-    }
-
-    void paintEvent(QPaintEvent*) override {
-        const int cell = height();
-        if (cell <= 2 * TileInset) {
-            return;
-        }
-        QPainter painter(this);
-        painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(Qt::NoPen);
-        QColor base = palette().color(QPalette::Active, QPalette::WindowText);
-        QColor highlight = base;
-        base.setAlpha(15);
-        highlight.setAlpha(30);
-        const bool moving = sweep.state() == QAbstractAnimation::Running;
-        const qreal progress = sweep.currentValue().toReal();
-        const QEasingCurve easing(QEasingCurve::InOutSine);
-        for (int x = 0; x < width(); x += cell) {
-            const QRectF cover = TileCoverRect(QRect(x, 0, cell, cell), {});
-            const qreal radius = cover.width() * GameIconCornerRatio;
-            painter.setBrush(base);
-            if (moving) {
-                const qreal offset = progress - 0.055 * (x / cell);
-                const qreal phase = easing.valueForProgress(offset - std::floor(offset));
-                const qreal center = cover.x() + cover.width() * std::lerp(-0.5, 1.5, phase);
-                const qreal span = cover.width() * 0.32;
-                QLinearGradient glow(center - span, cover.center().y(),
-                                     center + span, cover.top());
-                glow.setColorAt(0, base);
-                glow.setColorAt(0.5, highlight);
-                glow.setColorAt(1, base);
-                painter.setBrush(glow);
-            }
-            painter.drawRoundedRect(cover, radius, radius);
-        }
-    }
-
-private:
-    QVariantAnimation sweep;
-};
 
 class ShelfView final : public QListView {
   public:
@@ -884,9 +825,7 @@ GameHome::GameHome(GameListModel* library_, Core::System& system_,
       sort_rail(new QWidget(library_body)), heading(new QLabel(this)),
       profile_picture(new QToolButton(this)), profile_name(new QLabel(this)), clock(new QLabel(this)),
       network_icon(new QLabel(this)), sort_label(new QLabel(collection_bar)),
-      empty_message(new QLabel(library_body)), loading_panel(new QWidget(library_body)),
-      loading_covers(new LibraryLoadingCovers(loading_panel)),
-      loading_message(new QLabel(loading_panel)),
+      empty_message(new QLabel(library_body)), loading_panel(new LibraryLoading(library_body)),
       title_bubble(new CoverTitleBubble(this)), transition_overlay(new LibraryPageTransition(this)),
       sort_button(new QPushButton(sort_rail)),
       back_button(new QPushButton(collection_bar)), sort_menu(new QMenu(sort_button)),
@@ -895,11 +834,9 @@ GameHome::GameHome(GameListModel* library_, Core::System& system_,
     window()->installEventFilter(this);
     status_bar->setObjectName(QStringLiteral("gameHomeStatus"));
     library_body->setObjectName(QStringLiteral("gameHomeBody"));
-    loading_panel->setObjectName(QStringLiteral("gameHomeLoadingPanel"));
-    loading_covers->setObjectName(QStringLiteral("gameHomeLoadingCovers"));
     setStyleSheet(QStringLiteral(
-        "QWidget#gameHomeStatus, QWidget#gameHomeBody, QWidget#gameHomeLoadingPanel, "
-        "QWidget#gameHomeLoadingCovers, QWidget#gameHomeStatus QLabel, QWidget#gameHomeBody QLabel "
+        "QWidget#gameHomeStatus, QWidget#gameHomeBody, QWidget#gameHomeStatus QLabel, "
+        "QWidget#gameHomeBody QLabel "
         "{ background-color: transparent; }"));
     store_artwork->lower();
     auto* layout = new QVBoxLayout(this);
@@ -928,8 +865,7 @@ GameHome::GameHome(GameListModel* library_, Core::System& system_,
             }
         });
         store_artwork->EnableShowcaseShades();
-        status_bar->setStyleSheet(QStringLiteral(
-            "QWidget#gameHomeStatus QLabel { color: #f5faf8; background: transparent; }"));
+        status_bar->setStyleSheet(QString::fromLatin1(ShowcaseStatusStyle));
     }
 
     auto* status = new QHBoxLayout(status_bar);
@@ -984,9 +920,6 @@ GameHome::GameHome(GameListModel* library_, Core::System& system_,
     empty_message->setAlignment(Qt::AlignCenter);
     empty_message->setAttribute(Qt::WA_TransparentForMouseEvents);
     empty_message->hide();
-    loading_message->setObjectName(QStringLiteral("gameLibraryLoading"));
-    loading_message->setAlignment(Qt::AlignCenter);
-    loading_message->setWordWrap(true);
     loading_panel->hide();
 
     view->setModel(tiles);
@@ -1113,6 +1046,9 @@ QListView* GameHome::View() const {
 }
 
 QWidget* GameHome::NavigationTarget() const {
+    if (!loading && view->isVisible() && view->currentIndex().isValid()) {
+        return view;
+    }
     return collection ? static_cast<QWidget*>(back_button) : profile_picture;
 }
 
@@ -1491,6 +1427,11 @@ void GameHome::SetLoading(bool show) {
     view->setVisible(!loading);
     sort_rail->setVisible(collection && !loading);
     loading_panel->setVisible(loading);
+    store_artwork->setVisible(!collection && !loading);
+    if (showcase_details) {
+        status_bar->setStyleSheet(loading ? QString{} : QString::fromLatin1(ShowcaseStatusStyle));
+        UpdateStatus();
+    }
     UpdateStoreArtwork();
     UpdateShowcaseDetails();
 }
@@ -1516,7 +1457,6 @@ void GameHome::Retranslate() {
     view->setAccessibleName(heading->text());
     profile_picture->setAccessibleName(tr("User profile"));
     empty_message->setText(tr("No matching games"));
-    loading_message->setText(tr("Scanning game library…"));
     back_button->setText(tr("Back"));
     sort_button->setText(tr("Sort"));
     UpdateCollectionButtons();
@@ -1530,7 +1470,7 @@ void GameHome::ShowCollection(bool show, bool animate) {
     QPixmap outgoing = animate && collection != show && isVisible() && !loading ? grab() : QPixmap{};
     StopPageTransition();
     collection = show;
-    store_artwork->setVisible(!show);
+    store_artwork->setVisible(!show && !loading);
     if (show) {
         collection_selection = {};
     } else {
@@ -1590,10 +1530,10 @@ void GameHome::FocusFromSearch() {
         target = tiles->index(collection ? tiles->rowCount() - 1 : 0, 0);
     }
     if (target.isValid()) {
-        FocusLibrary();
         view->setCurrentIndex(target);
         view->scrollTo(target);
     }
+    NavigationTarget()->setFocus(Qt::BacktabFocusReason);
 }
 
 bool GameHome::HandleKey(Qt::Key key, bool repeated) {
@@ -1902,16 +1842,7 @@ void GameHome::UpdateTileSizes() {
                            ? showcase_top + shelf_cell / 2
                            : height() / (collection ? 2 : 4) - library_body->y();
     if (loading) {
-        const int label_height =
-            std::min(available_height, std::max(loading_message->sizeHint().height(),
-                                                loading_message->heightForWidth(available_width)));
-        const int height_for_covers = std::max(0, available_height - label_height - TileInset);
-        const int cell = std::clamp(shelf_cell, 0, height_for_covers);
-        const int width = std::min(available_width, (ShelfLimit + 1) * cell);
-        const int gap = cell > 2 * TileInset ? TileInset : 0;
-        const int top = std::clamp(center - cell / 2, 0, available_height - label_height - gap - cell);
-        loading_covers->setGeometry((available_width - width) / 2, top, width, cell);
-        loading_message->setGeometry(0, top + cell + gap, available_width, label_height);
+        loading_panel->SetShelfLayout(shelf_cell, center, ShelfLimit + 1);
     }
     if (collection) {
         // QListView wraps cells that touch the viewport edge, including an exact-fit last cell.
@@ -2097,7 +2028,8 @@ void GameHome::UpdateStatus() {
         network ? network->reachability() : QNetworkInformation::Reachability::Unknown;
     const bool disconnected = reachability == QNetworkInformation::Reachability::Disconnected;
     const bool wifi = !disconnected && medium == QNetworkInformation::TransportMedium::WiFi;
-    auto color = showcase_details ? QColor(245, 250, 248) : palette().color(QPalette::WindowText);
+    auto color = showcase_details && !loading ? QColor(245, 250, 248)
+                                               : palette().color(QPalette::WindowText);
     if (!wifi) {
         color.setAlpha(115);
     }

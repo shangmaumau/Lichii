@@ -57,7 +57,9 @@
 #include "lichii/game/game_list.h"
 #include "lichii/game/game_tree.h"
 #include "lichii/game/library_artwork.h"
+#include "lichii/game/library_loading.h"
 #include "lichii/game/search_field.h"
+#include "lichii/util/focus_halo.h"
 #include "lichii/util/keyboard_overlay.h"
 #include "lichii/main_window.h"
 #include "lichii/shader_warm_dialog.h"
@@ -153,6 +155,10 @@ GameList::GameList(FileSys::VirtualFilesystem vfs_, FileSys::ManualContentProvid
     });
 
     SetupViews();
+
+    loading_panel = new LibraryLoading(pan_surface);
+    layout->addWidget(loading_panel, 1);
+    loading_panel->hide();
 
     search_field = new GameListSearchField(this);
     layout->addWidget(search_field);
@@ -344,9 +350,20 @@ void GameList::SetFilterVisible(bool visibility) {
 }
 
 void GameList::RestoreFocus() {
-    if (m_currentView->isVisible() && m_currentView->isEnabled()) {
-        m_currentView->setFocus();
+    auto* target = NavigationTarget();
+    if (!target || !target->isVisible() || !target->isEnabled()) {
+        return;
     }
+    if (target == m_currentView && current_page != home_view &&
+        !m_currentView->currentIndex().isValid()) {
+        const auto first = current_page == tree_view ? tree_view->ControllerRow(true, true)
+                                                     : VisibleListBoundary(*grid_view, true);
+        if (first.isValid()) {
+            m_currentView->setCurrentIndex(first);
+            m_currentView->scrollTo(first);
+        }
+    }
+    target->setFocus(Qt::OtherFocusReason);
 }
 
 void GameList::RefreshHome() {
@@ -372,8 +389,10 @@ void GameList::OnPopulate() {
     m_populating = true;
     emit LibraryEnabledChanged(false);
     library_loading = !item_model->HasGames();
-    current_page->setEnabled(!library_loading);
-    home_view->SetLoading(library_loading);
+    UpdateLoadingPresentation();
+    if (library_loading) {
+        emit ShowList(true);
+    }
 
     switch (game_list_mode) {
     case Settings::GameListMode::SpotlightView:
@@ -382,16 +401,28 @@ void GameList::OnPopulate() {
         } else {
             grid_view->UpdateIconSize();
         }
-        emit ShowList(true);
         break;
     case Settings::GameListMode::TreeView:
         tree_view->UpdateColumnVisibility(item_model);
         break;
     case Settings::GameListMode::HomeView:
     case Settings::GameListMode::ShowcaseView:
-        emit ShowList(true);
         break;
     }
+}
+
+void GameList::UpdateLoadingPresentation() {
+    if (!current_page) {
+        return;
+    }
+    const bool is_home = current_page == home_view;
+    current_page->setVisible(is_home || !library_loading);
+    current_page->setEnabled(!library_loading);
+    if (is_home) {
+        home_view->SetLoading(library_loading);
+    }
+    loading_panel->setVisible(library_loading && !is_home);
+    search_field->SetInputEnabled(!library_loading);
 }
 
 void GameList::PopulateAsync(QVector<UISettings::GameDir>& game_dirs) {
@@ -404,8 +435,7 @@ void GameList::SetScanEnabled(bool enabled, bool stop_worker) {
         m_populating = false;
         emit LibraryEnabledChanged(true);
         library_loading = false;
-        current_page->setEnabled(true);
-        home_view->SetLoading(false);
+        UpdateLoadingPresentation();
         if (current_page == home_view) {
             home_view->Refresh();
         }
@@ -429,7 +459,7 @@ QWidget* GameList::NavigationTarget() const {
         return resume_unlisted_game;
     }
 
-    return current_page == home_view ? home_view->NavigationTarget() : m_currentView;
+    return current_page && current_page == home_view ? home_view->NavigationTarget() : m_currentView;
 }
 
 bool GameList::UsesFastDirectionalRepeat(const QWidget& focus) const {
@@ -472,12 +502,13 @@ GameList::ControllerNavigation GameList::HandleControllerNavigation(const QWidge
                 home_view->FocusFromSearch();
                 return ControllerNavigation::Handled;
             }
-            QModelIndex target;
-            if (current_page == tree_view) {
-                target = tree_view->ControllerRow(false, true);
+            if (!m_currentView || !m_currentView->isVisible() || !m_currentView->isEnabled()) {
+                return ControllerNavigation::Unhandled;
             }
+            const auto target = current_page == tree_view ? tree_view->ControllerRow(false, true)
+                                                          : VisibleListBoundary(*grid_view, false);
+            m_currentView->setFocus(Qt::BacktabFocusReason);
             if (target.isValid()) {
-                m_currentView->setFocus(Qt::BacktabFocusReason);
                 m_currentView->setCurrentIndex(target);
                 m_currentView->scrollTo(target);
             }
@@ -582,7 +613,6 @@ void GameList::ResetViewMode() {
     case Settings::GameListMode::ShowcaseView:
         home_view = mode == Settings::GameListMode::ShowcaseView ? showcase_home : classic_home;
         m_currentView = home_view->View();
-        home_view->SetLoading(library_loading);
         home_view->SetFilter(FilterText().toLower());
         break;
     default:
@@ -590,7 +620,6 @@ void GameList::ResetViewMode() {
     }
 
     current_page = is_home ? static_cast<QWidget*>(home_view) : m_currentView;
-    current_page->setEnabled(!library_loading);
     layout->insertWidget(0, current_page);
 
     auto view = m_currentView->viewport();
@@ -614,7 +643,7 @@ void GameList::ResetViewMode() {
 
     m_isTreeMode = is_tree;
     item_model->SetFlat(!is_tree);
-    current_page->show();
+    UpdateLoadingPresentation();
     search_field->setVisible(!spotlight_active && UISettings::values.show_filter_bar.GetValue());
     RefreshLibraryView();
     UpdateSpotlightSelection();
@@ -622,12 +651,8 @@ void GameList::ResetViewMode() {
         FocusSuspendedGame();
         return;
     }
-    if (is_home) {
-        if (library_loading) {
-            emit ShowList(true);
-        } else {
-            home_view->FocusLibrary();
-        }
+    if (!library_loading) {
+        RestoreFocus();
     }
 }
 
@@ -652,8 +677,7 @@ void GameList::OnFilterCloseClicked() {
 }
 
 void GameList::RefreshLibraryView() {
-    emit ShowList(!suspended_game_path.isEmpty() || !item_model->IsEmpty() ||
-                  (library_loading && current_page == home_view));
+    emit ShowList(library_loading || !suspended_game_path.isEmpty() || !item_model->IsEmpty());
 
     if (!suspended_game_path.isEmpty()) {
         UpdateSuspendedGameRows();
@@ -700,8 +724,7 @@ void GameList::OnRowsReady() {
 
     m_populating = false;
     emit LibraryEnabledChanged(true);
-    current_page->setEnabled(true);
-    home_view->SetLoading(false);
+    UpdateLoadingPresentation();
     const bool cached_rows = item_model->IsVerifying();
     if (cached_rows && !UISettings::values.library_baseline_known) {
         RecordLibraryChanges();
@@ -731,11 +754,15 @@ void GameList::OnRowsReady() {
         m_currentView->horizontalScrollBar()->setValue(refreshing_scroll.x());
         m_currentView->verticalScrollBar()->setValue(refreshing_scroll.y());
     }
-    if (was_loading && m_currentView->window()->isActiveWindow()) {
+    if (was_loading && isVisible() && isEnabled()) {
         if (!FilterText().isEmpty()) {
-            search_field->setFocus();
+            SetFilterFocus();
         } else {
             RestoreFocus();
+            if (auto* target = NavigationTarget(); target && target->isVisible() && target->isEnabled()) {
+                target->setProperty(FocusHalo::RevealProperty, true);
+                target->setProperty(FocusHalo::RevealProperty, {});
+            }
         }
     }
 

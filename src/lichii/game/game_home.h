@@ -18,6 +18,7 @@ class GameShowcaseDetails;
 class HomeStoreArtwork;
 class LibraryPageTransition;
 class LibraryArtwork;
+class LibraryLoading;
 class QHBoxLayout;
 class QLabel;
 class QListView;
@@ -126,9 +127,7 @@ class GameHome final : public QWidget {
     QLabel* network_icon;
     QLabel* sort_label;
     QLabel* empty_message;
-    QWidget* loading_panel;
-    QWidget* loading_covers;
-    QLabel* loading_message;
+    LibraryLoading* loading_panel;
     CoverTitleBubble* title_bubble;
     LibraryPageTransition* transition_overlay;
     QPushButton* sort_button;

@@ -20,6 +20,7 @@ public:
 
     QString filterText() const;
     void setFilterResult(int visible_, int total_);
+    void SetInputEnabled(bool enabled);
 
     void clear();
     void setFocus();
