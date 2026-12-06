@@ -3,6 +3,7 @@
 
 #pragma once
 
+#include <QList>
 #include <QVariantAnimation>
 #include <QWidget>
 
@@ -10,7 +11,12 @@ class LibraryLoading final : public QWidget {
 public:
     explicit LibraryLoading(QWidget* parent);
 
-    void SetShelfLayout(int cell, int center, int count);
+    struct Cover {
+        QRect rect;
+        qreal radius;
+    };
+
+    void SetCovers(QList<Cover> covers);
 
 protected:
     void changeEvent(QEvent* event) override;
@@ -20,7 +26,6 @@ protected:
 
 private:
     QVariantAnimation sweep;
-    int shelf_cell = 0;
-    int shelf_center = 0;
-    int shelf_count = 0;
+    QList<Cover> covers;
+    bool use_cover_layout = false;
 };

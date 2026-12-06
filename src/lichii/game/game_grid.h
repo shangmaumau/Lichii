@@ -9,6 +9,7 @@
 
 class SpotlightCard;
 class GameListModel;
+class LibraryLoading;
 
 class GameGrid : public QListView {
     Q_OBJECT
@@ -26,6 +27,7 @@ public:
     QModelIndex ControllerNeighbor(Qt::Key key);
     QRect CoverFocusRect(const QModelIndex& index, qreal& radius) const;
     void UpdateIconSize();
+    void SetLoading(bool loading);
     /// Keeps a row under small tiles for the library folder badge. Call UpdateIconSize after.
     void SetFolderRow(bool shown);
 
@@ -51,8 +53,10 @@ private:
     void UpdateHover(const QModelIndex& index);
     void UpdateEffects(const QModelIndex& index);
     void ClipUnderHeader();
+    void UpdateLoadingLayout();
 
     SpotlightCard* m_gameCard = nullptr;
+    LibraryLoading* loading_panel = nullptr;
     QPersistentModelIndex pointer_press;
     QPoint pointer_press_position;
     bool pending_play = false;

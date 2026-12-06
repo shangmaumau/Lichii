@@ -9,8 +9,9 @@
 #include <QStyle>
 #include <QToolTip>
 
-#include "lichii/game/spotlight_card.h"
 #include "lichii/game/game_grid.h"
+#include "lichii/game/library_loading.h"
+#include "lichii/game/spotlight_card.h"
 #include "lichii/spotlight/nextendo_live.h"
 #include "lichii/util/controller_focus.h"
 #include "qt_common/game_list/model.h"
@@ -103,7 +104,45 @@ void GameGrid::UpdateIconSize() {
     if (gridSize() != cell) {
         setGridSize(cell);
     }
+    UpdateLoadingLayout();
     viewport()->update();
+}
+
+void GameGrid::SetLoading(bool loading) {
+    if (loading && !loading_panel) {
+        loading_panel = new LibraryLoading(viewport());
+    }
+    if (loading_panel) {
+        loading_panel->setVisible(loading);
+        if (loading) {
+            UpdateIconSize();
+        }
+    }
+}
+
+void GameGrid::UpdateLoadingLayout() {
+    if (!loading_panel || loading_panel->isHidden()) {
+        return;
+    }
+    const auto bounds = viewport()->rect();
+    loading_panel->setGeometry(bounds);
+    const auto cell = gridSize();
+    QList<LibraryLoading::Cover> covers;
+    if (!cell.isEmpty()) {
+        // Icon mode wraps before a cell whose right edge reaches the viewport boundary.
+        const int columns = std::max(1, (bounds.width() - 1) / cell.width());
+        for (int y = 0; y < bounds.height(); y += cell.height()) {
+            for (int column = 0; column < columns; ++column) {
+                const QRect tile(QPoint(column * cell.width(), y), cell);
+                qreal radius = 0;
+                const auto cover = m_gameCard->ArtworkRect(tile, radius);
+                if (bounds.intersects(cover)) {
+                    covers.append({cover, radius});
+                }
+            }
+        }
+    }
+    loading_panel->SetCovers(std::move(covers));
 }
 
 void GameGrid::SetFolderRow(bool shown) {

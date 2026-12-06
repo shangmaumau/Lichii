@@ -75,6 +75,8 @@ constexpr qreal ShowcaseSelectedScale = 1.6;
 constexpr qreal ShowcaseTileGap = 0.10;
 constexpr qreal ShowcaseCornerRatio = 0.12;
 constexpr int ShowcaseFocusMargin = 9;
+constexpr int ShowcaseHeaderInset = 34;
+constexpr int ClassicHeaderInset = 24;
 constexpr int WrapScrollCueCount = 5;
 constexpr int AvatarSide = 42;
 constexpr int LibraryButtonIconSize = 16;
@@ -92,6 +94,17 @@ QRect TileCoverRect(const QRect& cell, const QPixmap& cover) {
 qreal TileCornerRadius(const QRectF& cover, bool showcase) {
     return std::min(cover.width(), cover.height()) *
            (showcase ? ShowcaseCornerRatio : GameIconCornerRatio);
+}
+
+QRect ShelfCoverRect(int row, int selected, int cell, int padding, bool showcase) {
+    if (!showcase) {
+        const int side = cell - 2 * TileInset;
+        return {padding + row * cell, TileInset, side, side};
+    }
+    const qreal expansion = selected >= 0 && selected < row ? ShowcaseSelectedScale - 1.0 : 0.0;
+    const int x = qRound((row * (1.0 + ShowcaseTileGap) + expansion) * cell);
+    const int side = qRound(cell * (row == selected ? ShowcaseSelectedScale : 1.0));
+    return {padding + x, ShowcaseFocusMargin, side, side};
 }
 
 void DrawRunningGameStatus(QPainter& painter, const QRectF& cover, const QPixmap& avatar,
@@ -192,14 +205,8 @@ class ShelfView final : public QListView {
         ribbon_motion.setStartValue(0.0);
         ribbon_motion.setEndValue(1.0);
         ribbon_motion.setEasingCurve(QEasingCurve::OutCubic);
-        connect(&ribbon_motion, &QVariantAnimation::valueChanged, this, [this] {
-            viewport()->update();
-            if (ribbon_scroll_audible) {
-                const auto visible = VisibleShelfRows();
-                PlayNewlyVisibleCover(ribbon_visible, visible);
-                ribbon_visible = visible;
-            }
-        });
+        connect(&ribbon_motion, &QVariantAnimation::valueChanged, viewport(),
+                qOverload<>(&QWidget::update));
         for (auto* bar : {horizontalScrollBar(), verticalScrollBar()}) {
             connect(bar, &QScrollBar::sliderPressed, &scroll_timer, &QTimer::stop);
         }
@@ -215,88 +222,109 @@ class ShelfView final : public QListView {
         return showcase && !isWrapping();
     }
 
-    void UpdateRibbonSelection(bool animate, bool align_selection, bool audible_scroll = false) {
+    void UpdateRibbonSelection(bool animate, bool align_selection) {
         if (!IsShowcaseRibbon()) {
             ribbon_motion.stop();
             ribbon_target.clear();
+            ribbon_anchored = false;
             return;
         }
         const int count = model()->rowCount();
         const int selected = currentIndex().row();
-        if (align_selection || ribbon_anchor >= count) {
-            ribbon_anchor = std::max(0, selected);
-        }
         QList<QRectF> target;
         target.reserve(count);
-        qreal x = 0;
         for (int row = 0; row < count; ++row) {
-            const qreal side = row == selected ? ShowcaseSelectedScale : 1.0;
-            target.emplaceBack(x, 0, side, side);
-            x += side + ShowcaseTileGap;
+            target.append(ShelfCoverRect(row, selected, gridSize().width(), shelf_padding, true));
         }
-        if (count > 0) {
-            const qreal offset = target[ribbon_anchor].x();
-            for (auto& rect : target) {
-                rect.translate(-offset, 0);
+        const bool changed = target != ribbon_target;
+        if (changed) {
+            QList<QRectF> start;
+            if (animate && isVisible() && ribbon_target.size() == count &&
+                style()->styleHint(QStyle::SH_Widget_Animation_Duration, nullptr, this) > 0) {
+                start.reserve(count);
+                for (int row = 0; row < count; ++row) {
+                    start.append(RibbonRect(row));
+                }
+            }
+            ribbon_motion.stop();
+            ribbon_start = std::move(start);
+            ribbon_target = std::move(target);
+            if (!ribbon_start.isEmpty()) {
+                ribbon_motion.start();
             }
         }
-        if (target == ribbon_target) {
-            return;
+        const bool anchor = align_selection && selected >= 0;
+        if (anchor) {
+            ribbon_anchored = true;
         }
-        QList<QRectF> start;
-        if (animate && isVisible() && ribbon_target.size() == count &&
-            style()->styleHint(QStyle::SH_Widget_Animation_Duration, nullptr, this) > 0) {
-            start.reserve(count);
-            for (int row = 0; row < count; ++row) {
-                start.append(RibbonRect(row));
+        UpdateShelfRange();
+        if (anchor) {
+            const int offset = RibbonAnchorOffset();
+            if (animate &&
+                style()->styleHint(QStyle::SH_Widget_Animation_Duration, nullptr, this) > 0) {
+                AnimateTo(offset, navigating);
+            } else {
+                scroll_timer.stop();
+                horizontalScrollBar()->setValue(offset);
             }
-        }
-        ribbon_scroll_audible = !start.isEmpty() && (audible_scroll || (align_selection && navigating));
-        if (ribbon_scroll_audible) {
-            ribbon_visible = VisibleShelfRows();
-        }
-        ribbon_motion.stop();
-        ribbon_start = std::move(start);
-        ribbon_target = std::move(target);
-        if (!ribbon_start.isEmpty()) {
-            ribbon_motion.start();
         }
         viewport()->update();
+    }
+
+    void ReleaseRibbonAnchor() {
+        if (std::exchange(ribbon_anchored, false)) {
+            scroll_timer.stop();
+        }
     }
 
     QVariantAnimation& RibbonMotion() {
         return ribbon_motion;
     }
 
-    void SetRibbonInset(int inset) {
-        ribbon_inset = inset;
-        viewport()->update();
+    void LayoutShelf(const QRect& bounds, const QSize& cell, int padding) {
+        const bool align = ribbon_anchored && (gridSize() != cell || shelf_padding != padding);
+        shelf_padding = padding;
+        if (gridSize() != cell) {
+            setGridSize(cell);
+        }
+        setGeometry(bounds);
+        if (showcase) {
+            UpdateRibbonSelection(false, align);
+        } else {
+            UpdateShelfRange();
+        }
     }
 
     QRect visualRect(const QModelIndex& index) const override {
-        if (!IsShowcaseRibbon()) {
+        if (isWrapping()) {
             return QListView::visualRect(index);
         }
-        if (index.model() != model() || index.row() < 0 || index.row() >= ribbon_target.size()) {
+        if (!index.isValid() || index.model() != model()) {
             return {};
         }
-        const QRectF rect = RibbonRect(index.row());
-        const int side = gridSize().width();
-        const int cover_side = qRound(rect.width() * side);
-        const QRect cover(qRound(rect.x() * side) + ribbon_inset, ShowcaseFocusMargin, cover_side,
-                          cover_side);
-        return cover.adjusted(-TileInset, -TileInset, TileInset, TileInset);
+        const int row = index.row();
+        const QRect cover = showcase
+                                ? (row < ribbon_target.size() ? RibbonRect(row).toRect() : QRect{})
+                                : ShelfCoverRect(row, -1, gridSize().width(), shelf_padding, false);
+        if (cover.isEmpty()) {
+            return {};
+        }
+        return cover.translated(-horizontalScrollBar()->value(), 0)
+            .adjusted(-TileInset, -TileInset, TileInset, TileInset);
     }
 
     QModelIndex indexAt(const QPoint& position) const override {
-        if (!IsShowcaseRibbon()) {
+        if (isWrapping()) {
             return QListView::indexAt(position);
         }
-        for (int row = 0; row < ribbon_target.size(); ++row) {
+        if (!model() || !viewport()->rect().contains(position)) {
+            return {};
+        }
+        for (int row = 0; row < model()->rowCount(); ++row) {
             const auto index = model()->index(row, 0);
-            const auto cell = visualRect(index);
-            if (RibbonOpacity(cell) >= 0.5 &&
-                cell.adjusted(TileInset, TileInset, -TileInset, -TileInset).contains(position)) {
+            const auto tile = TileCoverRect(visualRect(index),
+                                            index.data(Qt::DecorationRole).value<QPixmap>());
+            if (tile.contains(position)) {
                 return index;
             }
         }
@@ -323,70 +351,64 @@ class ShelfView final : public QListView {
     }
 
     void scrollTo(const QModelIndex& index, ScrollHint hint) override {
-        if (pointer_selecting) {
-            return;
-        }
-        if (IsShowcaseRibbon()) {
+        if (pointer_selecting || IsShowcaseRibbon() || !index.isValid()) {
             return;
         }
         const QRect tile = visualRect(index);
-        if (hint != EnsureVisible || tile.isEmpty()) {
+        if (isWrapping() && (hint != EnsureVisible || tile.isEmpty())) {
             scroll_timer.stop();
             QListView::scrollTo(index, hint);
             return;
         }
         const bool vertical = isWrapping();
-        const int start = vertical ? tile.y() : tile.x();
-        const int end = vertical ? tile.y() + tile.height() : tile.x() + tile.width();
+        const int start = vertical ? tile.y() : tile.x() + TileInset - shelf_padding;
+        const int end = vertical ? tile.y() + tile.height()
+                                 : tile.x() + tile.width() - TileInset + shelf_padding;
         const int extent = vertical ? viewport()->height() : viewport()->width();
-        const int delta = std::min(0, start) + std::max(0, end - extent);
+        const int delta = hint == PositionAtCenter ? (start + end - extent) / 2
+                                                   : std::min(0, start) + std::max(0, end - extent);
         AnimateTo(ScrollBar()->value() + delta, navigating);
     }
 
   protected:
+    void updateGeometries() override {
+        if (isWrapping()) {
+            QListView::updateGeometries();
+        } else {
+            QAbstractItemView::updateGeometries();
+            UpdateShelfRange();
+        }
+    }
+
+    void scrollContentsBy(int dx, int dy) override {
+        if (isWrapping()) {
+            QListView::scrollContentsBy(dx, dy);
+        } else {
+            viewport()->update();
+        }
+    }
+
     void paintEvent(QPaintEvent* event) override {
-        if (!IsShowcaseRibbon()) {
+        if (isWrapping()) {
             QListView::paintEvent(event);
+            return;
+        }
+        if (!model()) {
             return;
         }
         QPainter painter(viewport());
         QStyleOptionViewItem option;
         initViewItemOption(&option);
-        for (int row = 0; row < ribbon_target.size(); ++row) {
+        for (int row = 0; row < model()->rowCount(); ++row) {
             const auto index = model()->index(row, 0);
             option.rect = visualRect(index);
-            const qreal opacity = RibbonOpacity(option.rect);
-            if (opacity > 0 && option.rect.intersects(event->rect())) {
-                painter.setOpacity(opacity);
+            if (option.rect.intersects(event->rect())) {
                 itemDelegateForIndex(index)->paint(&painter, option, index);
             }
         }
     }
 
     void wheelEvent(QWheelEvent* event) override {
-        if (IsShowcaseRibbon() && !(event->modifiers() & Qt::ControlModifier)) {
-            if (event->phase() == Qt::ScrollBegin || event->phase() == Qt::ScrollEnd) {
-                ribbon_wheel = 0;
-            }
-            const auto along_axis = [](const QPoint& delta) {
-                return delta.x() == 0 ? delta.y() : delta.x();
-            };
-            const bool pixel_scroll = !event->pixelDelta().isNull();
-            const int step = pixel_scroll ? std::max(1, gridSize().width()) : 120;
-            const int delta = along_axis(pixel_scroll ? event->pixelDelta() : event->angleDelta());
-            ribbon_wheel += delta;
-            const int steps = ribbon_wheel / step;
-            ribbon_wheel %= step;
-            if (steps && model()->rowCount() > 0) {
-                const int next = std::clamp(ribbon_anchor - steps, 0, model()->rowCount() - 1);
-                if (next != ribbon_anchor) {
-                    ribbon_anchor = next;
-                    UpdateRibbonSelection(true, false, true);
-                }
-            }
-            event->accept();
-            return;
-        }
         auto* bar = ScrollBar();
         if (event->modifiers() & Qt::ControlModifier || bar->minimum() == bar->maximum()) {
             QListView::wheelEvent(event);
@@ -396,20 +418,30 @@ class ShelfView final : public QListView {
             return isWrapping() || point.x() == 0 ? point.y() : point.x();
         };
         QScroller::scroller(viewport())->stop();
+        const bool ribbon = IsShowcaseRibbon();
+        if (ribbon) {
+            ReleaseRibbonAnchor();
+        }
         if (!event->pixelDelta().isNull()) {
             scroll_timer.stop();
-            SetScrollValue(bar->value() - along_axis(event->pixelDelta()), true);
+            const int target = bar->value() - along_axis(event->pixelDelta());
+            SetScrollValue(ribbon ? std::min(target, shelf_scroll_limit) : target, true);
+            if (ribbon) {
+                UpdateShelfRange();
+            }
         } else if (const int delta = along_axis(event->angleDelta()); delta != 0) {
             const int step = isWrapping() ? 20 * QApplication::wheelScrollLines()
                                           : std::clamp(gridSize().width() / 2, 48, 104);
             const qreal base = scroll_timer.isActive() ? scroll_target : bar->value();
-            AnimateTo(base - delta * step / 120.0, true);
+            const qreal target = base - delta * step / 120.0;
+            AnimateTo(ribbon ? std::min(target, qreal(shelf_scroll_limit)) : target, true);
         }
         event->accept();
     }
 
     void mousePressEvent(QMouseEvent* event) override {
         scroll_timer.stop();
+        ReleaseRibbonAnchor();
         if (event->button() == Qt::LeftButton) {
             pointer_press = indexAt(event->position().toPoint());
             pointer_press_position = event->position().toPoint();
@@ -475,23 +507,30 @@ class ShelfView final : public QListView {
         const auto& start = ribbon_start[row];
         const qreal progress = ribbon_motion.currentValue().toReal();
         const qreal side = std::lerp(start.width(), target.width(), progress);
-        return {std::lerp(start.x(), target.x(), progress), 0, side, side};
+        return {std::lerp(start.x(), target.x(), progress), target.y(), side, side};
     }
 
-    qreal RibbonOpacity(const QRect& cell) const {
-        const auto cover = cell.adjusted(TileInset, TileInset, -TileInset, -TileInset);
-        if (cover.isEmpty()) {
-            return 0;
-        }
-        const auto bounds = viewport()->rect();
-        if (cover.right() <= bounds.right()) {
-            return cover.right() >= bounds.left() ? 1 : 0;
-        }
-        if (ribbon_motion.state() != QAbstractAnimation::Running) {
-            return 0;
-        }
-        const qreal visible = cover.intersected(bounds).width() / qreal(cover.width());
-        return std::clamp((visible - 0.65) / 0.35, 0.0, 1.0);
+    int RibbonAnchorOffset() const {
+        const int selected = currentIndex().row();
+        const int anchor = std::max(0, selected - 1);
+        return ShelfCoverRect(anchor, selected, gridSize().width(), shelf_padding, true).x() -
+               shelf_padding;
+    }
+
+    void UpdateShelfRange() {
+        const int count = model() ? model()->rowCount() : 0;
+        const auto last = ShelfCoverRect(std::max(0, count - 1), currentIndex().row(),
+                                        gridSize().width(), shelf_padding, showcase);
+        auto* bar = horizontalScrollBar();
+        bar->setPageStep(viewport()->width());
+        const int content_width = count > 0 && !last.isEmpty() ? last.right() + 1 + shelf_padding : 0;
+        shelf_scroll_limit = std::max(0, content_width - viewport()->width());
+        // The controller can bring the last cover to the same slot as the middle covers.
+        // Preserve that position on pointer takeover until the user scrolls the shelf.
+        const int retained = IsShowcaseRibbon() && count > 0 ? bar->value() : 0;
+        const int anchored = ribbon_anchored ? RibbonAnchorOffset() : 0;
+        bar->setRange(0, std::max({shelf_scroll_limit, retained, anchored}));
+        verticalScrollBar()->setRange(0, 0);
     }
 
     QScrollBar* ScrollBar() const {
@@ -504,8 +543,7 @@ class ShelfView final : public QListView {
         const int rows = std::min(model()->rowCount(), ShelfLimit + 1);
         for (int row = 0; row < rows; ++row) {
             const auto tile = visualRect(model()->index(row, 0));
-            visible.set(row, bounds.intersects(tile.adjusted(TileInset, 0, -TileInset, 0)) &&
-                                 (!IsShowcaseRibbon() || RibbonOpacity(tile) >= 0.5));
+            visible.set(row, bounds.intersects(tile.adjusted(TileInset, 0, -TileInset, 0)));
         }
         return visible;
     }
@@ -563,7 +601,8 @@ class ShelfView final : public QListView {
             if (wrap_step * WrapScrollCueCount / wrap_steps != previous_cues && model() &&
                 model()->rowCount() > 0) {
                 const int edge = scroll_target > wrap_start ? viewport()->width() - 1 : 0;
-                const int row = (bar->value() + edge) / std::max(1, gridSize().width());
+                const int row = (bar->value() + edge - shelf_padding + TileInset) /
+                                std::max(1, gridSize().width());
                 Lichii::UiFeedback::PlayGameScroll(std::clamp(row, 0, model()->rowCount() - 1));
             }
             if (wrap_step == wrap_steps) {
@@ -578,6 +617,9 @@ class ShelfView final : public QListView {
             scroll_timer.stop();
         }
         SetScrollValue(qRound(scroll_position), scroll_audible);
+        if (!scroll_timer.isActive() && IsShowcaseRibbon()) {
+            UpdateShelfRange();
+        }
     }
 
     QTimer scroll_timer;
@@ -596,11 +638,9 @@ class ShelfView final : public QListView {
     QVariantAnimation ribbon_motion;
     QList<QRectF> ribbon_start;
     QList<QRectF> ribbon_target;
-    ShelfRows ribbon_visible;
-    int ribbon_anchor = 0;
-    int ribbon_inset = ShowcaseFocusMargin;
-    int ribbon_wheel = 0;
-    bool ribbon_scroll_audible = false;
+    int shelf_padding = 0;
+    int shelf_scroll_limit = 0;
+    bool ribbon_anchored = false;
 };
 
 class TileDelegate final : public QStyledItemDelegate {
@@ -840,11 +880,11 @@ GameHome::GameHome(GameListModel* library_, Core::System& system_,
         "{ background-color: transparent; }"));
     store_artwork->lower();
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(24, 16, 24, 12);
+    layout->setContentsMargins(0, 16, 0, 12);
     layout->setSpacing(10);
     if (presentation == Presentation::Showcase) {
         setObjectName(QStringLiteral("gameShowcaseHome"));
-        layout->setContentsMargins(34, 20, 34, 12);
+        layout->setContentsMargins(0, 20, 0, 12);
         showcase_details = new GameShowcaseDetails(library_body);
         showcase_details->hide();
         auto* play = showcase_details->PlayButton();
@@ -869,7 +909,8 @@ GameHome::GameHome(GameListModel* library_, Core::System& system_,
     }
 
     auto* status = new QHBoxLayout(status_bar);
-    status->setContentsMargins(0, 0, 0, 0);
+    const int inset = showcase_details ? ShowcaseHeaderInset : ClassicHeaderInset;
+    status->setContentsMargins(inset, 0, inset, 0);
     status->addWidget(profile_picture, 0, Qt::AlignVCenter);
     status->addWidget(profile_name, 0, Qt::AlignVCenter);
     status->addStretch();
@@ -1424,7 +1465,7 @@ void GameHome::SetLoading(bool show) {
         UpdateTileSizes();
         loading_panel->raise();
     }
-    view->setVisible(!loading);
+    view->setVisible(!loading || collection);
     sort_rail->setVisible(collection && !loading);
     loading_panel->setVisible(loading);
     store_artwork->setVisible(!collection && !loading);
@@ -1470,6 +1511,10 @@ void GameHome::ShowCollection(bool show, bool animate) {
     QPixmap outgoing = animate && collection != show && isVisible() && !loading ? grab() : QPixmap{};
     StopPageTransition();
     collection = show;
+    const int padding = showcase_details ? ShowcaseHeaderInset : ClassicHeaderInset;
+    const int inset = show ? padding : 0;
+    const auto margins = layout()->contentsMargins();
+    layout()->setContentsMargins(inset, margins.top(), inset, margins.bottom());
     store_artwork->setVisible(!show && !loading);
     if (show) {
         collection_selection = {};
@@ -1492,6 +1537,7 @@ void GameHome::ShowCollection(bool show, bool animate) {
     }
     view->setFlow(QListView::LeftToRight);
     view->setWrapping(show);
+    view->setVisible(!loading || collection);
     static_cast<ShelfView*>(view)->UpdateRibbonSelection(false, true);
     view->setVerticalScrollBarPolicy(show ? Qt::ScrollBarAlwaysOn : Qt::ScrollBarAlwaysOff);
     if (show) {
@@ -1549,6 +1595,9 @@ bool GameHome::HandleKey(Qt::Key key, bool repeated) {
     if (mouse_navigation) {
         mouse_navigation = false;
         hover_position.reset();
+        if (view->hasFocus() && IsShelfVisible()) {
+            static_cast<ShelfView*>(view)->UpdateRibbonSelection(true, true);
+        }
         UpdateTileFocus();
     }
     if (key == Qt::Key_Escape && ReturnToShelf()) {
@@ -1745,6 +1794,12 @@ bool GameHome::eventFilter(QObject* watched, QEvent* event) {
         if (input_changed || property == Lichii::KeyboardOverlay::VisibleProperty) {
             if (input_changed) {
                 mouse_navigation = !Lichii::ControllerFocus::IsControllerMode();
+                auto* shelf = static_cast<ShelfView*>(view);
+                if (mouse_navigation) {
+                    shelf->ReleaseRibbonAnchor();
+                } else if (view->hasFocus() && IsShelfVisible()) {
+                    shelf->UpdateRibbonSelection(true, true);
+                }
             }
             hover_position.reset();
             UpdateTileFocus();
@@ -1758,6 +1813,10 @@ bool GameHome::eventFilter(QObject* watched, QEvent* event) {
         }
     }
     if (watched == view) {
+        if (event->type() == QEvent::FocusIn && IsShelfVisible() &&
+            Lichii::ControllerFocus::IsControllerMode()) {
+            static_cast<ShelfView*>(view)->UpdateRibbonSelection(true, true);
+        }
         if (event->type() == QEvent::FocusIn || event->type() == QEvent::FocusOut) {
             UpdateTileFocus();
         }
@@ -1826,24 +1885,6 @@ void GameHome::UpdateTileSizes() {
             library_row->setContentsMargins(0, 0, gutter, 0);
         }
     }
-    int shelf_cell = std::min({std::clamp(available_width / 5, 82, 230), available_width,
-                               available_height});
-    if (showcase_details && !collection) {
-        constexpr int preferred_min = 44;
-        const int height_limit = std::max(
-            0, qFloor((available_height - 2 * ShowcaseFocusMargin) /
-                      ShowcaseSelectedScale));
-        shelf_cell = std::min({std::clamp(qRound(height() * 0.10), preferred_min, 130),
-                               std::max(preferred_min, available_width / 5), available_height / 4,
-                               height_limit});
-    }
-    const int showcase_top = std::max(0, qRound(height() * 0.115) - library_body->y());
-    const int center = showcase_details && !collection
-                           ? showcase_top + shelf_cell / 2
-                           : height() / (collection ? 2 : 4) - library_body->y();
-    if (loading) {
-        loading_panel->SetShelfLayout(shelf_cell, center, ShelfLimit + 1);
-    }
     if (collection) {
         // QListView wraps cells that touch the viewport edge, including an exact-fit last cell.
         const int available = std::max(1, view->viewport()->width() - 2);
@@ -1859,26 +1900,49 @@ void GameHome::UpdateTileSizes() {
         if (collection_header->contentsMargins().right() != right_margin) {
             collection_header->setContentsMargins(0, 0, right_margin, 0);
         }
-    } else if (showcase_details) {
-        const int ribbon_height =
-            qCeil(shelf_cell * ShowcaseSelectedScale) + 2 * ShowcaseFocusMargin;
-        const int top = std::clamp(showcase_top - ShowcaseFocusMargin, 0,
-                                   std::max(0, available_height - ribbon_height));
-        static_cast<ShelfView*>(view)->SetRibbonInset(showcase_inset);
-        view->setGridSize(QSize(shelf_cell, ribbon_height));
-        view->setGeometry(0, top, available_width, std::min(available_height, ribbon_height));
-        static_cast<ShelfView*>(view)->UpdateRibbonSelection(false, false);
-        PositionShowcaseDetails();
-    } else {
-        const int cell = shelf_cell;
-        if (cell <= 2 * TileInset) {
-            view->setGeometry(library_body->rect());
-            return;
+        if (loading) {
+            const auto origin = view->viewport()->mapTo(library_body, QPoint{});
+            QList<LibraryLoading::Cover> covers;
+            for (int col = 0; col < columns; ++col) {
+                const auto bounds = QRect(origin + QPoint(col * cell, 0), QSize(cell, cell));
+                const auto cover = TileCoverRect(bounds, {});
+                covers.append({cover, TileCornerRadius(cover, showcase_details != nullptr)});
+            }
+            loading_panel->SetCovers(std::move(covers));
         }
-        view->setGridSize(QSize(cell, cell));
-        const int shelf_width = std::min(available_width, std::max(1, tiles->rowCount()) * cell);
-        const int y = std::clamp(center - cell / 2, 0, available_height - cell);
-        view->setGeometry((available_width - shelf_width) / 2, y, shelf_width, cell);
+        return;
+    }
+
+    const bool showcase = showcase_details != nullptr;
+    const int padding = showcase ? ShowcaseHeaderInset : ClassicHeaderInset;
+    const int inner_width = std::max(0, available_width - 2 * padding);
+    int cell = std::min({std::clamp(inner_width / 5, 82, 230), inner_width, available_height});
+    int shelf_height = cell;
+    int preferred_top = height() / 4 - library_body->y() - cell / 2;
+    if (showcase) {
+        constexpr int preferred_min = 44;
+        const int height_limit = std::max(
+            0, qFloor((available_height - 2 * ShowcaseFocusMargin) / ShowcaseSelectedScale));
+        cell = std::min({std::clamp(qRound(height() * 0.10), preferred_min, 130),
+                         std::max(preferred_min, inner_width / 5), available_height / 4, height_limit});
+        shelf_height = qCeil(cell * ShowcaseSelectedScale) + 2 * ShowcaseFocusMargin;
+        preferred_top = qRound(height() * 0.115) - library_body->y() - ShowcaseFocusMargin;
+    }
+    const int top = std::clamp(preferred_top, 0, std::max(0, available_height - shelf_height));
+    const QRect bounds(0, top, available_width, std::min(available_height, shelf_height));
+    static_cast<ShelfView*>(view)->LayoutShelf(bounds, QSize(cell, shelf_height), padding);
+    PositionShowcaseDetails();
+
+    if (loading) {
+        QList<LibraryLoading::Cover> covers;
+        for (int row = 0; row <= ShelfLimit; ++row) {
+            const auto cover = ShelfCoverRect(row, 0, cell, padding, showcase).translated(0, top);
+            if (cover.isEmpty() || cover.left() >= available_width) {
+                break;
+            }
+            covers.append({cover, TileCornerRadius(cover, showcase)});
+        }
+        loading_panel->SetCovers(std::move(covers));
     }
 }
 

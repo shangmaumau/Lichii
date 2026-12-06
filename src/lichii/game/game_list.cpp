@@ -416,12 +416,14 @@ void GameList::UpdateLoadingPresentation() {
         return;
     }
     const bool is_home = current_page == home_view;
-    current_page->setVisible(is_home || !library_loading);
+    const bool is_grid = current_page == grid_view;
+    current_page->setVisible(is_home || is_grid || !library_loading);
     current_page->setEnabled(!library_loading);
     if (is_home) {
         home_view->SetLoading(library_loading);
     }
-    loading_panel->setVisible(library_loading && !is_home);
+    grid_view->SetLoading(library_loading && is_grid);
+    loading_panel->setVisible(library_loading && !is_home && !is_grid);
     search_field->SetInputEnabled(!library_loading);
 }
 
