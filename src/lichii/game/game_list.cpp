@@ -537,6 +537,12 @@ bool GameList::IsHomeShelfVisible() const {
     return current_page == home_view && home_view->IsShelfVisible();
 }
 
+void GameList::PrioritizeShowcaseLaunch(const QString& filename, u64 program_id) {
+    if (current_page == showcase_home && showcase_home->IsShelfVisible()) {
+        showcase_home->PrioritizeLaunch(filename, program_id);
+    }
+}
+
 bool GameList::OpenSelectedGameMenu() {
     if (spotlight_active && isVisible() && isEnabled() && m_currentView &&
         m_currentView->currentIndex().isValid()) {

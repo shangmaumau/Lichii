@@ -2595,6 +2595,7 @@ void MainWindow::BootGame(const QString& filename, Service::AM::FrontendAppletPa
     }
     const bool from_frontend = params.launch_type == Service::AM::LaunchType::FrontendInitiated;
     if (from_frontend) {
+        game_list->PrioritizeShowcaseLaunch(filename, params.program_id);
         Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::Launch);
     }
     auto [bounds, artwork] = from_frontend

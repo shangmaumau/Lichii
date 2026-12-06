@@ -112,6 +112,7 @@ public:
                                                     bool repeated);
     bool ReturnFromCollection();
     bool IsHomeShelfVisible() const;
+    void PrioritizeShowcaseLaunch(const QString& filename, u64 program_id);
     bool OpenSelectedGameMenu();
     bool IsSuspendedGame(const QString& path, u64 program_id = 0) const;
 

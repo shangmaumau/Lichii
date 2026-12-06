@@ -51,6 +51,7 @@ class GameHome final : public QWidget {
     QWidget* NavigationTarget() const;
     bool ReturnToShelf(bool animate = true);
     bool IsShelfVisible() const;
+    void PrioritizeLaunch(const QString& filename, qulonglong program_id);
     bool IsCollectionVisible() const;
     bool OpenSelectedGameMenu();
     QModelIndex SourceIndex(const QModelIndex& index) const;
@@ -141,6 +142,7 @@ class GameHome final : public QWidget {
     Sort sort = Sort::Recent;
     QString filter;
     GameKey shelf_selection;
+    GameKey shelf_launch;
     GameKey collection_selection;
     std::optional<QPoint> hover_position;
     Lichii::UiFeedback::NavigationBoundary navigation_boundary;
