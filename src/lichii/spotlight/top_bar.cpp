@@ -9,8 +9,10 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QMenu>
+#include <QMenuBar>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QStatusBar>
 #include <QTimer>
 #include <QVBoxLayout>
 #include <QWindow>
@@ -207,10 +209,17 @@ POINT NativeClientPoint(const MSG& msg) {
     return point;
 }
 
-QWidget* CaptionChildAt(QWidget& window, const MSG& msg) {
+QPoint CaptionPoint(const QWidget& window, const MSG& msg) {
     const auto point = NativeClientPoint(msg);
     const auto scale = window.devicePixelRatioF();
-    return window.childAt(qFloor(point.x / scale), qFloor(point.y / scale));
+    return {qFloor(point.x / scale), qFloor(point.y / scale)};
+}
+
+bool IsCaptionArea(const QWidget& window, QWidget* child, const QPoint& point) {
+    if (const auto* menu_bar = qobject_cast<QMenuBar*>(child)) {
+        return !menu_bar->actionAt(menu_bar->mapFrom(&window, point));
+    }
+    return qobject_cast<WindowDragBar*>(child) || qobject_cast<QStatusBar*>(child);
 }
 
 WindowButton* MaximizeButton(QWidget* child) {
@@ -344,7 +353,8 @@ bool WindowsWindowFrame::HandleMessage(QWidget& window, void* message, qintptr* 
         if (QApplication::activePopupWidget()) {
             return true;
         }
-        auto* child = CaptionChildAt(window, msg);
+        const auto point = CaptionPoint(window, msg);
+        auto* child = window.childAt(point);
         if ((style & WS_MAXIMIZEBOX) && MaximizeButton(child)) {
             *result = HTMAXBUTTON;
             return true;
@@ -356,14 +366,15 @@ bool WindowsWindowFrame::HandleMessage(QWidget& window, void* message, qintptr* 
             }
         }
         *result = NativeResizeHit(window, msg);
-        if (*result == HTCLIENT && qobject_cast<WindowDragBar*>(child)) {
+        if (*result == HTCLIENT && IsCaptionArea(window, child, point)) {
             *result = HTCAPTION;
         }
         return true;
     }
     case WM_NCMOUSEMOVE: {
         auto* button =
-            msg.wParam == HTMAXBUTTON ? MaximizeButton(CaptionChildAt(window, msg)) : nullptr;
+            msg.wParam == HTMAXBUTTON ? MaximizeButton(window.childAt(CaptionPoint(window, msg)))
+                                       : nullptr;
         if (button && !hovered_maximize) {
             TRACKMOUSEEVENT track{sizeof(TRACKMOUSEEVENT), TME_LEAVE | TME_NONCLIENT, msg.hwnd, 0};
             TrackMouseEvent(&track);
