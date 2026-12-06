@@ -57,7 +57,7 @@ QPixmap TintedPixmap(const QPixmap& source, const QColor& color) {
     return result;
 }
 
-QIcon BuildMenuIcon(const char* name, bool dark_icons) {
+QIcon BuildIcon(const char* name, bool dark_icons, bool white_on_highlight) {
     QIcon icon;
     const QString base = QStringLiteral(":/lichii/icons/menu_%1").arg(QLatin1String(name));
     QPixmap source = QtCommon::LoadPixmapForDpr(base + QStringLiteral("@2x.png"), 2.0);
@@ -68,11 +68,10 @@ QIcon BuildMenuIcon(const char* name, bool dark_icons) {
         return icon;
     }
 
-    // Match the menu text: light icons on a dark menu, dark icons on a light menu. The
-    // highlighted row is always white, whatever the menu background.
     const QColor normal = dark_icons ? QColor(0xec, 0xec, 0xef) : QColor(0x1d, 0x1d, 0x1f);
-    icon.addPixmap(TintedPixmap(source, normal), QIcon::Normal);
-    const QPixmap selected = TintedPixmap(source, Qt::white);
+    const QPixmap resting = TintedPixmap(source, normal);
+    icon.addPixmap(resting, QIcon::Normal);
+    const QPixmap selected = white_on_highlight ? TintedPixmap(source, Qt::white) : resting;
     icon.addPixmap(selected, QIcon::Active);
     icon.addPixmap(selected, QIcon::Selected);
     return icon;
@@ -99,7 +98,7 @@ QIcon MenuIcon(const char* name) {
     }
 #endif
 
-    return BuildMenuIcon(name, MenuUsesDarkIcons());
+    return BuildIcon(name, MenuUsesDarkIcons(), true);
 }
 
 QIcon WidgetIcon(const char* name) {
@@ -107,7 +106,7 @@ QIcon WidgetIcon(const char* name) {
         return {};
     }
 
-    return BuildMenuIcon(name, UISettings::IsDarkTheme());
+    return BuildIcon(name, UISettings::IsDarkTheme(), false);
 }
 
 QPixmap ThemePixmap(const char* name, const QSize& logical_size, qreal dpr) {
