@@ -21,6 +21,7 @@ class LibraryHeader final : public QWidget {
 public:
     LibraryHeader(QAction* grid, QAction* list, QMenu* artwork_size, QWidget* parent = nullptr);
     void SetCount(int games);
+    QWidget* SortControl() const;
     void SetSortLabel(const QString& column_name);
 
 signals:

@@ -518,8 +518,9 @@ QComboBoxPrivateContainer #qt_scrollarea_viewport {
 
 QComboBoxPrivateContainer QAbstractItemView::item {
     min-height: 32px;
-    padding: 0 10px;
-    border-radius: 10px;
+    margin: @comboItemMargin@px;
+    padding: 0 6px;
+    border-radius: @comboItemRadius@px;
 }
 
 QComboBoxPrivateContainer QAbstractItemView::item:selected,

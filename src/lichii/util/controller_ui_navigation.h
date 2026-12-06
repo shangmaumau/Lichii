@@ -87,11 +87,13 @@ private:
     QPointer<QAction> dialog_origin;
     QPointer<QAction> dialog_item;
     QPointer<FocusHalo> halo;
+    QPointer<QWidget> halo_occluder;
     QPointer<QWidget> halo_anchor;
     QRect halo_area;
     qreal halo_radius = 0;
     QPersistentModelIndex halo_item;
     bool halo_tracks_item = false;
+    bool halo_tracks_control = false;
     int halo_sort_section = -1;
     QPointer<QSlider> editing_slider;
     QPointer<QAbstractButton> held_step_button;

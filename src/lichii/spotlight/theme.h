@@ -136,6 +136,9 @@ constexpr qreal Pill(qreal height) {
 }
 } // namespace Radius
 
+// Room for the outline around a combo popup row, inside the item's hit area.
+inline constexpr int ComboItemMargin = 4;
+
 /// Registers the bundled Lexend and Cal Sans faces. Call once before any widget is created.
 void LoadFonts();
 

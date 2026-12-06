@@ -28,6 +28,7 @@
 #include <QScrollArea>
 #include <QScrollBar>
 #include <QStyle>
+#include <QStatusBar>
 #include <QSlider>
 #include <QTabBar>
 #include <QTextEdit>
@@ -48,6 +49,7 @@
 #include "lichii/util/controller_navigation.h"
 #include "lichii/util/controller_ui_navigation.h"
 #include "lichii/spotlight/launcher.h"
+#include "lichii/spotlight/menu.h"
 #include "lichii/spotlight/settings_page.h"
 #include "lichii/spotlight/theme.h"
 #include "lichii/spotlight/widgets.h"
@@ -187,8 +189,12 @@ void OpenContextMenu(QWidget* widget, bool require_selection = false) {
     QApplication::sendEvent(target, &event);
 }
 
-void SelectFirstAction(QMenu* menu) {
+void SelectInitialAction(QMenu* menu) {
     if (menu && !menu->activeAction()) {
+        if (auto* choice = Spotlight::SelectedMenuChoice(*menu)) {
+            menu->setActiveAction(choice);
+            return;
+        }
         // QMenu::setActiveAction opens the action's submenu. Keyboard movement only highlights it.
         SendKey(menu, Qt::Key_Down);
     }
@@ -415,7 +421,8 @@ void ControllerUiNavigation::SetHeldNavigation(Qt::Key direction, Qt::Key should
     const bool keyboard_open = !popup && keyboard->IsOpenFor(window);
     const auto* settings_page = ActiveSettingsPage(window, main_window, popup);
     const bool settings_binding =
-        settings_page && settings_page->HasShoulderTabRow(IsTriggerShoulder(shoulder));
+        settings_page && settings_page->HasShoulderTabRow(QApplication::focusWidget(),
+                                                         IsTriggerShoulder(shoulder));
     const auto* launcher = !popup && !main_menu && window == main_window && IsBumper(shoulder)
                                ? main_window->findChild<Spotlight::Launcher*>()
                                : nullptr;
@@ -461,7 +468,14 @@ bool ControllerUiNavigation::UsesFastDirectionalRepeat() const {
 
 bool ControllerUiNavigation::eventFilter(QObject* watched, QEvent* event) {
     if (event->type() == QEvent::Show) {
-        ObserveFeedbackControl(qobject_cast<QWidget*>(watched));
+        auto* shown = qobject_cast<QWidget*>(watched);
+        ObserveFeedbackControl(shown);
+        if (shown && shown->property(FocusHalo::OccludesProperty).toBool()) {
+            halo_occluder = shown;
+            if (halo && halo->window() == shown->window()) {
+                halo->hide();
+            }
+        }
         if (qobject_cast<QMenu*>(watched) &&
             (watched != top_menu || menu_focus == MenuFocus::None)) {
             Feedback::Play(Cue::MenuOpen);
@@ -525,7 +539,9 @@ bool ControllerUiNavigation::eventFilter(QObject* watched, QEvent* event) {
         pointer = type == QEvent::Wheel ? static_cast<QWheelEvent*>(event)->globalPosition()
                                         : static_cast<QMouseEvent*>(event)->globalPosition();
     } else if (hover_move) {
-        pointer = static_cast<QHoverEvent*>(event)->globalPosition();
+        // Layout and focus changes can synthesize hover events under a stationary cursor.
+        pointer = controller_active ? QPointF(QCursor::pos())
+                                    : static_cast<QHoverEvent*>(event)->globalPosition();
     } else if (pointer_enter) {
         pointer = static_cast<QEnterEvent*>(event)->globalPosition();
     }
@@ -663,7 +679,7 @@ void ControllerUiNavigation::ShowMenu(MenuFocus focus) {
         top_menu->popup(bar->mapToGlobal(bar->actionGeometry(menu_action).bottomLeft() + QPoint(0, 1)));
     }
     if (focus == MenuFocus::Items) {
-        SelectFirstAction(top_menu);
+        SelectInitialAction(top_menu);
     } else {
         top_menu->setActiveAction(nullptr);
     }
@@ -793,6 +809,11 @@ QRect ItemOutline(QAbstractItemView& view, const QModelIndex& index, qreal& radi
     if (!index.isValid() || !index.flags().testFlag(Qt::ItemIsEnabled)) {
         return {};
     }
+    if (view.window()->inherits("QComboBoxPrivateContainer")) {
+        radius = Spotlight::Radius::Small;
+        constexpr int margin = Spotlight::ComboItemMargin;
+        return view.visualRect(index).adjusted(margin, margin, -margin, -margin);
+    }
     if (const auto* home = HomeForView(view)) {
         return home->CoverFocusRect(index, radius);
     }
@@ -816,11 +837,20 @@ QRect ItemOutline(QAbstractItemView& view, const QModelIndex& index, qreal& radi
     return view.visualRect(index).adjusted(6, 3, -6, -3);
 }
 
+QRect ControlOutline(const QWidget& widget) {
+    auto area = Focus::ControlRect(widget);
+    if (qobject_cast<const QCheckBox*>(&widget) || qobject_cast<const QRadioButton*>(&widget)) {
+        area.setWidth(std::min(area.width(), widget.sizeHint().width()));
+    }
+    return area;
+}
+
 } // namespace
 
 void ControllerUiNavigation::UpdateFocusHalo() {
     auto* window = controller_active ? ActiveWindow() : FrontWindow();
-    if (!window || keyboard->IsOpenFor(window)) {
+    if (!window || keyboard->IsOpenFor(window) ||
+        (halo_occluder && halo_occluder->isVisible() && halo_occluder->window() == window)) {
         UpdateOutlinedMenus(nullptr);
         if (halo && (window || QApplication::applicationState() == Qt::ApplicationActive)) {
             halo->hide();
@@ -830,6 +860,7 @@ void ControllerUiNavigation::UpdateFocusHalo() {
 
     auto* popup_window = QApplication::activePopupWidget();
     auto* popup = qobject_cast<QMenu*>(popup_window);
+    const auto menu_chain = Focus::MenuChain(popup);
     UpdateOutlinedMenus(controller_active ? popup : nullptr);
 
     const bool from_pointer = !controller_active && !revealed_focus && last_pointer_position.has_value();
@@ -837,12 +868,14 @@ void ControllerUiNavigation::UpdateFocusHalo() {
                       : revealed_focus && !controller_active ? revealed_focus.data()
                                                             : QApplication::focusWidget();
     auto* target_window = popup_window ? popup_window : window;
+    const bool combo_popup = popup_window && popup_window->inherits("QComboBoxPrivateContainer");
     auto* bar = window == main_window && (!popup_window || popup)
                     ? main_window->menuBar()
                     : nullptr;
     auto* hovered_menu = from_pointer && bar
                              ? MenuBarActionAt(*bar, *last_pointer_position)
                              : nullptr;
+    auto* pointer_menu = from_pointer && widget ? qobject_cast<QMenu*>(widget->window()) : nullptr;
     if (widget && widget->window() != target_window) {
         widget = controller_active && popup_window ? popup_window->focusWidget() : nullptr;
     }
@@ -853,7 +886,7 @@ void ControllerUiNavigation::UpdateFocusHalo() {
                 widget = area;
                 break;
             }
-            if (Focus::IsControl(*widget)) {
+            if (Focus::IsPointerControl(*widget)) {
                 break;
             }
             widget = widget->parentWidget();
@@ -868,7 +901,8 @@ void ControllerUiNavigation::UpdateFocusHalo() {
     qreal radius = Spotlight::Radius::Small;
     QPersistentModelIndex item;
     int sort_section = -1;
-    bool hit_grid_item = false;
+    bool use_item_hit_area = false;
+    bool tracks_control = false;
     if (hovered_menu || (controller_active && bar && menu_action &&
                          (menu_focus == MenuFocus::Bar || menu_focus == MenuFocus::Preview))) {
         widget = bar;
@@ -876,15 +910,29 @@ void ControllerUiNavigation::UpdateFocusHalo() {
                    .adjusted(2, 0, -2, 0);
         radius = 8;
     } else if (popup) {
-        auto* action = controller_active
-                           ? popup->activeAction()
-                           : (from_pointer && last_pointer_window == popup
-                                  ? popup->actionAt(popup->mapFromGlobal(*last_pointer_position))
-                                  : nullptr);
+        auto* menu = from_pointer ? pointer_menu : popup;
+        auto* action = !menu_chain.contains(menu) ? nullptr
+                      : from_pointer ? menu->actionAt(menu->mapFromGlobal(*last_pointer_position))
+                                     : menu->activeAction();
+        if (!menu && from_pointer && popup->property(Spotlight::ChoiceMenuProperty).toBool()) {
+            menu = popup;
+            action = popup->activeAction();
+        }
         if (action && action->isEnabled() && !action->isSeparator() &&
-            (!controller_active || popup != top_menu || menu_focus != MenuFocus::Preview)) {
-            widget = popup;
-            area = popup->actionGeometry(action).adjusted(1, 1, -1, -1);
+            (!controller_active || menu != top_menu || menu_focus != MenuFocus::Preview)) {
+            widget = menu;
+            area = Spotlight::MenuItemSurface(menu->actionGeometry(action));
+            use_item_hit_area = true;
+        }
+    } else if (combo_popup) {
+        if (auto* view = popup_window->findChild<QAbstractItemView*>()) {
+            const auto* hovered_view = widget;
+            widget = view->viewport();
+            const bool hover_row = from_pointer && hovered_view == view;
+            item = hover_row ? view->indexAt(widget->mapFromGlobal(*last_pointer_position))
+                             : view->currentIndex();
+            area = ItemOutline(*view, item, radius);
+            use_item_hit_area = true;
         }
     } else if (auto* tabs = qobject_cast<QTabBar*>(widget)) {
         const int index = from_pointer ? tabs->tabAt(tabs->mapFromGlobal(*last_pointer_position))
@@ -894,7 +942,8 @@ void ControllerUiNavigation::UpdateFocusHalo() {
             radius = FocusHalo::Pill;
         }
     } else if (auto* segments = qobject_cast<Spotlight::SegmentedControl*>(widget);
-               segments && Focus::IsControl(*segments)) {
+               segments && (from_pointer ? Focus::IsPointerControl(*segments)
+                                         : Focus::IsControl(*segments))) {
         area = segments->FocusSegment(from_pointer
                                           ? std::optional{segments->mapFromGlobal(*last_pointer_position)}
                                           : std::nullopt);
@@ -912,12 +961,11 @@ void ControllerUiNavigation::UpdateFocusHalo() {
         item = from_pointer ? view->indexAt(widget->mapFromGlobal(*last_pointer_position))
                             : view->currentIndex();
         area = ItemOutline(*view, item, radius);
-        hit_grid_item = item.isValid() && qobject_cast<GameGrid*>(view);
-    } else if (widget && Focus::IsControl(*widget)) {
-        area = Focus::ControlRect(*widget);
-        if (qobject_cast<QCheckBox*>(widget) || qobject_cast<QRadioButton*>(widget)) {
-            area.setWidth(std::min(area.width(), widget->sizeHint().width()));
-        }
+        use_item_hit_area = item.isValid() && qobject_cast<GameGrid*>(view);
+    } else if (widget && (from_pointer ? Focus::IsPointerControl(*widget)
+                                       : Focus::IsControl(*widget))) {
+        tracks_control = true;
+        area = ControlOutline(*widget);
         if (auto* visual = qobject_cast<QWidget*>(
                 widget->property(FocusHalo::TargetProperty).value<QObject*>());
             visual && visual->isAncestorOf(widget)) {
@@ -941,10 +989,11 @@ void ControllerUiNavigation::UpdateFocusHalo() {
         }
     }
     if (area.isEmpty() || !widget || !widget->isVisible() ||
-        (from_pointer && !hovered_menu && !hit_grid_item &&
+        (from_pointer && !hovered_menu && !use_item_hit_area &&
          !area.contains(widget->mapFromGlobal(*last_pointer_position)))) {
         if (!halo_anchor || !halo_anchor->isVisible() || !halo_anchor->isEnabled() ||
-            (halo_anchor->window() != target_window && halo_anchor != bar)) {
+            (halo_anchor->window() != target_window && halo_anchor != bar &&
+             (!from_pointer || !menu_chain.contains(qobject_cast<QMenu*>(halo_anchor.data()))))) {
             if (halo) {
                 halo->hide();
             }
@@ -962,6 +1011,9 @@ void ControllerUiNavigation::UpdateFocusHalo() {
             const auto* tree = header ? qobject_cast<GameTree*>(header->parentWidget()) : nullptr;
             area = tree ? tree->SortSectionRect(halo_sort_section).adjusted(6, 4, -6, -4)
                         : QRect{};
+        } else if (halo_tracks_control) {
+            area = ControlOutline(*widget);
+            halo_area = area;
         }
     } else {
         halo_anchor = widget;
@@ -969,6 +1021,7 @@ void ControllerUiNavigation::UpdateFocusHalo() {
         halo_radius = radius;
         halo_item = item;
         halo_tracks_item = item.isValid();
+        halo_tracks_control = tracks_control;
         halo_sort_section = sort_section;
     }
     auto* surface = widget->window();
@@ -994,7 +1047,7 @@ void ControllerUiNavigation::UpdateFocusHalo() {
 
 void ControllerUiNavigation::UpdateOutlinedMenus(QMenu* popup) {
     QList<QPointer<QMenu>> menus;
-    for (auto* menu = popup; menu; menu = qobject_cast<QMenu*>(menu->parentWidget())) {
+    for (auto* menu : Focus::MenuChain(popup)) {
         menus.append(menu);
     }
     const auto set_outline = [](QMenu* menu, bool enabled) {
@@ -1024,14 +1077,16 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
     focus_update.start();
     auto* popup = QApplication::activePopupWidget();
     if (!controller_active) {
+        const bool transfer_pointer_focus = !IsShoulder(key) ||
+                                            !ActiveSettingsPage(window, main_window, popup);
         const QPointer<QWidget> pointer_focus(
-            last_pointer_position && last_pointer_window == window && !popup &&
+            transfer_pointer_focus && last_pointer_position && !popup &&
                     (!revealed_focus || revealed_focus != QApplication::focusWidget())
                 ? QApplication::widgetAt(*last_pointer_position)
                 : nullptr);
         SetControllerMode(true);
         auto* bar = window == main_window && !popup ? main_window->menuBar() : nullptr;
-        auto* hovered = bar && last_pointer_position && last_pointer_window == window
+        auto* hovered = bar && last_pointer_position
                             ? MenuBarActionAt(*bar, *last_pointer_position)
                             : nullptr;
         if (hovered) {
@@ -1041,10 +1096,21 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
         } else {
             for (auto* control = pointer_focus.data(); control && control->window() == window;
                  control = control->parentWidget()) {
-                if (Focus::IsControl(*control)) {
-                    Focus::Focus(*control);
-                    break;
+                if (!Focus::IsPointerControl(*control)) {
+                    continue;
                 }
+                const bool pointer_only = !Focus::IsControl(*control);
+                auto* target = pointer_only ? Focus::ClosestDirectionalControl(*control) : control;
+                if (target) {
+                    if (auto* page = ActiveSettingsPage(window, main_window, popup)) {
+                        page->SelectControllerCategory(target);
+                    }
+                    Focus::Focus(*target);
+                    if (pointer_only && IsDirection(key)) {
+                        return;
+                    }
+                }
+                break;
             }
         }
     }
@@ -1069,7 +1135,7 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
         return;
     }
     if (key == Qt::Key_F10 && window == main_window && !popup && open_game_menu()) {
-        SelectFirstAction(qobject_cast<QMenu*>(QApplication::activePopupWidget()));
+        SelectInitialAction(qobject_cast<QMenu*>(QApplication::activePopupWidget()));
         feedback.Fallback(Cue::Confirm);
         return;
     }
@@ -1163,6 +1229,9 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
             popup->close();
         } else if (key != Qt::Key_Menu) {
             auto* focus = QApplication::focusWidget();
+            const QPointer<QWidget> opened_popup(popup);
+            const bool returning_from_submenu = key == Qt::Key_Left &&
+                Focus::MenuChain(qobject_cast<QMenu*>(popup)).size() > 1;
             if (auto* menu = qobject_cast<QMenu*>(popup); menu && key == Qt::Key_Right) {
                 // Qt may open a submenu after dispatch returns.
                 const auto* action = menu->activeAction();
@@ -1186,9 +1255,12 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
                                                QPointer<QAction>(origin ? top_menu->activeAction()
                                                                         : nullptr));
             SendKey(focus && focus->window() == popup ? focus : popup, key);
+            if (returning_from_submenu && (!opened_popup || !opened_popup->isVisible())) {
+                feedback.Fallback(Cue::Move);
+            }
             if (key == Qt::Key_Right || key == Qt::Key_Enter) {
                 QTimer::singleShot(0, this, [] {
-                    SelectFirstAction(qobject_cast<QMenu*>(QApplication::activePopupWidget()));
+                    SelectInitialAction(qobject_cast<QMenu*>(QApplication::activePopupWidget()));
                 });
             }
         }
@@ -1200,7 +1272,7 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
             focus->contextMenuPolicy() == Qt::CustomContextMenu) {
             QTimer::singleShot(0, this, [] {
                 if (auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget())) {
-                    SelectFirstAction(menu);
+                    SelectInitialAction(menu);
                 }
             });
             OpenContextMenu(focus, true);
@@ -1264,6 +1336,11 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
     }
 
     if (window == main_window) {
+        if ((key == Qt::Key_Left || key == Qt::Key_Right) &&
+            main_window->statusBar()->isAncestorOf(target)) {
+            Focus::Move(*main_window->statusBar(), target, key);
+            return;
+        }
         if (auto* launcher = main_window->findChild<Spotlight::Launcher*>();
             launcher && launcher->HandleControllerNavigation(*target, key, repeated)) {
             return;
@@ -1311,7 +1388,15 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
             }
         }
         if (!Focus::MoveInControl(*target, key, repeated)) {
-            Focus::Move(scope, target, key);
+            if (key == Qt::Key_Left && settings_scope) {
+                if (auto* next = Focus::DirectionalTarget(scope, *target, key, true)) {
+                    Focus::Focus(*next);
+                } else if (!repeated && settings_page->BackFromControllerContent(target)) {
+                    feedback.Fallback(Cue::Move);
+                }
+            } else {
+                Focus::Move(scope, target, key);
+            }
         }
     } else if (key == Qt::Key_Enter) {
         if (auto* group = qobject_cast<QGroupBox*>(target); group && group->isCheckable()) {
@@ -1329,7 +1414,7 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
                 feedback.Fallback(*cue);
             }
             SendKey(button, Qt::Key_Space);
-            SelectFirstAction(qobject_cast<QMenu*>(QApplication::activePopupWidget()));
+            SelectInitialAction(qobject_cast<QMenu*>(QApplication::activePopupWidget()));
         } else if (auto* combo = qobject_cast<QComboBox*>(target)) {
             feedback.Fallback(Cue::Confirm);
             combo->showPopup();
@@ -1357,7 +1442,7 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
             OpenContextMenu(context_target);
         }
         if (auto* menu = qobject_cast<QMenu*>(QApplication::activePopupWidget())) {
-            SelectFirstAction(menu);
+            SelectInitialAction(menu);
             feedback.Fallback(Cue::Confirm);
         }
     } else {

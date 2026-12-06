@@ -25,6 +25,7 @@
 
 #include "lichii/spotlight/search_field.h"
 #include "lichii/spotlight/dialog.h"
+#include "lichii/spotlight/menu.h"
 #include "lichii/spotlight/theme.h"
 #include "lichii/spotlight/top_bar.h"
 #include "lichii/spotlight/widgets.h"
@@ -148,27 +149,6 @@ private:
 };
 
 namespace {
-
-/// Keeps a press on the button that opened a menu from reopening it: the press closes the menu,
-/// and Qt would otherwise replay it to the button.
-class MenuButtonPress final : public QObject {
-public:
-    MenuButtonPress(QWidget* button_, QMenu* menu) : QObject(menu), button(button_) {}
-
-protected:
-    bool eventFilter(QObject* watched, QEvent* event) override {
-        if (event->type() == QEvent::MouseButtonPress) {
-            const auto* press = static_cast<QMouseEvent*>(event);
-            if (button->rect().contains(button->mapFromGlobal(press->globalPosition().toPoint()))) {
-                static_cast<QWidget*>(watched)->setAttribute(Qt::WA_NoMouseReplay);
-            }
-        }
-        return false;
-    }
-
-private:
-    QWidget* button;
-};
 
 /// "Emulation ▾": a pill with a caret, accent-ringed while its menu is open.
 class TitleMenuButton final : public QAbstractButton {
@@ -605,6 +585,7 @@ TopBar::TopBar(SpotlightSearchField* search, QMenu* add, QAction* settings, QMen
 
     platforms->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     platforms->setFocusPolicy(Qt::NoFocus);
+    platforms->setProperty(Lichii::ControllerFocus::PointerControlProperty, true);
     platforms->setAccessibleName(tr("Filter by console"));
     connect(platforms, &SegmentedControl::CurrentChanged, this, [this](int index) {
         emit PlatformChanged(static_cast<Lichii::LibraryPlatform>(index));
@@ -621,7 +602,7 @@ TopBar::TopBar(SpotlightSearchField* search, QMenu* add, QAction* settings, QMen
         return button;
     };
     const auto link_menu = [this](CircleButton* button, QMenu* menu) {
-        menu->installEventFilter(new MenuButtonPress(button, menu));
+        SuppressMenuButtonReplay(*menu, *button);
         connect(button, &QAbstractButton::pressed, this, [button, menu] {
             button->setDown(false);
             menu->popup(button->mapToGlobal(
@@ -690,7 +671,7 @@ void RunningTitleBar::SetGameTitle(const QString& value) {
 void RunningTitleBar::AddMenu(const QString& name, QMenu* menu) {
     auto* button = new TitleMenuButton(name, menus);
     menu_row->addWidget(button);
-    menu->installEventFilter(new MenuButtonPress(button, menu));
+    SuppressMenuButtonReplay(*menu, *button);
     connect(button, &QAbstractButton::pressed, menu, [button, menu] {
         button->setDown(false);
         button->setChecked(true);

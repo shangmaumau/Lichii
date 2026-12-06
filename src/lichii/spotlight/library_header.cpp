@@ -17,6 +17,7 @@
 #include "lichii/spotlight/menu.h"
 #include "lichii/spotlight/theme.h"
 #include "lichii/spotlight/widgets.h"
+#include "lichii/util/focus_halo.h"
 
 namespace Spotlight {
 
@@ -31,6 +32,7 @@ public:
         setFont(Font(13, 600));
         setCursor(Qt::PointingHandCursor);
         setFocusPolicy(Qt::TabFocus);
+        FocusHalo::SetRadius(*this, FocusHalo::Pill);
     }
 
     QSize sizeHint() const override {
@@ -50,7 +52,7 @@ protected:
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
-        painter.setPen(HasKeyboardFocus(this) ? Color::Accent() : Color::Stroke());
+        painter.setPen(Color::Stroke());
         painter.setBrush(underMouse() || open ? Color::ControlHover() : Color::Ink(0x24, 0x14));
         painter.drawRoundedRect(QRectF(rect()).adjusted(0.5, 0.5, -0.5, -0.5), 17, 17);
         const auto ratio = devicePixelRatioF();
@@ -81,11 +83,20 @@ private:
 };
 
 void AttachMenu(LibraryMenuButton* button, QMenu* menu) {
+    menu->setProperty(ChoiceMenuProperty, true);
+    SuppressMenuButtonReplay(*menu, *button);
     QObject::connect(menu, &QMenu::aboutToShow, button, [button] { button->SetOpen(true); });
     QObject::connect(menu, &QMenu::aboutToHide, button, [button] { button->SetOpen(false); });
     QObject::connect(button, &QAbstractButton::clicked, menu, [button, menu] {
+        if (menu->isVisible()) {
+            menu->close();
+            return;
+        }
         menu->popup(button->mapToGlobal(
             QPoint(button->width() - menu->sizeHint().width(), button->height() + 5)));
+        if (auto* choice = SelectedMenuChoice(*menu)) {
+            menu->setActiveAction(choice);
+        }
     });
 }
 
@@ -154,6 +165,7 @@ LibraryHeader::LibraryHeader(QAction* grid, QAction* list, QMenu* artwork_size, 
 
     sort->setToolTip(tr("Sort library"));
     sort->setText(tr("Recently played"));
+    sort->setObjectName(QStringLiteral("spotlightLibrarySort"));
     row->addWidget(sort);
 
     auto* menu = new Menu(this);
@@ -187,6 +199,10 @@ LibraryHeader::LibraryHeader(QAction* grid, QAction* list, QMenu* artwork_size, 
 
 void LibraryHeader::SetCount(int games) {
     count->setText(games == 1 ? tr("1 game") : tr("%1 games").arg(games));
+}
+
+QWidget* LibraryHeader::SortControl() const {
+    return sort;
 }
 
 void LibraryHeader::SetSortLabel(const QString& column_name) {

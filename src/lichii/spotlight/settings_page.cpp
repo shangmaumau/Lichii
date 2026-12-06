@@ -949,6 +949,7 @@ public:
         setText(label);
         setCheckable(true);
         setAutoExclusive(true);
+        setProperty(Lichii::UiFeedback::DeferredButtonDecisionProperty, true);
         setFocusPolicy(Qt::StrongFocus);
         setCursor(Qt::PointingHandCursor);
         setAttribute(Qt::WA_Hover);
@@ -971,6 +972,13 @@ public:
     }
 
 protected:
+    void nextCheckState() override {
+        if (!isChecked()) {
+            QAbstractButton::nextCheckState();
+            Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::Tab);
+        }
+    }
+
     void focusInEvent(QFocusEvent* event) override {
         keyboard_focus = event->reason() != Qt::MouseFocusReason;
         QAbstractButton::focusInEvent(event);
@@ -1037,6 +1045,7 @@ public:
     explicit Chip(const QString& label) {
         setText(label);
         setCheckable(true);
+        setProperty(Lichii::UiFeedback::DeferredButtonDecisionProperty, true);
         setFocusPolicy(Qt::StrongFocus);
         setCursor(Qt::PointingHandCursor);
         setAttribute(Qt::WA_Hover);
@@ -1045,6 +1054,8 @@ public:
     }
 
 protected:
+    void nextCheckState() override {}
+
     void paintEvent(QPaintEvent*) override {
         QPainter painter(this);
         painter.setRenderHint(QPainter::Antialiasing);
@@ -1075,6 +1086,7 @@ public:
         auto* chip = new Chip(label);
         chip->setParent(this);
         chip->setFocusPolicy(Qt::NoFocus);
+        chip->setProperty(Lichii::ControllerFocus::PointerControlProperty, true);
         chips.append(chip);
         return chip;
     }
@@ -1573,6 +1585,8 @@ SettingsPage::SettingsPage(QWidget* parent, bool per_game) : QWidget(parent) {
     advanced_mode = new ModeSegment(tr("Advanced"), QStringLiteral("sliders-horizontal"));
     everyday_mode->setFocusPolicy(Qt::NoFocus);
     advanced_mode->setFocusPolicy(Qt::NoFocus);
+    everyday_mode->setProperty(Lichii::ControllerFocus::PointerControlProperty, true);
+    advanced_mode->setProperty(Lichii::ControllerFocus::PointerControlProperty, true);
     everyday_mode->setChecked(true);
     mode_layout->addWidget(everyday_mode);
     mode_layout->addWidget(advanced_mode);
@@ -1610,7 +1624,6 @@ int SettingsPage::AddCategory(const QString& title, const QString& subtitle_, co
         categories.isEmpty() ? static_cast<QWidget*>(search) : categories.back().button, button);
     connect(button, &QAbstractButton::clicked, this, [this, index] {
         SetCategory(index);
-        FocusContentEntry(true);
     });
 
     auto* panel = new QWidget;
@@ -1833,8 +1846,12 @@ QVBoxLayout* SettingsPage::NewSection(int category, const QString& title, const 
         auto* button = chips->Add(chip_label);
         button->setChecked(entry.chip_groups.size() == 1);
         connect(button, &QAbstractButton::clicked, this, [columns, chips, button, chip_label] {
+            const bool changed = !button->isChecked();
             chips->Select(button);
             columns->PrioritizeGroup(chip_label);
+            if (changed) {
+                Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::Tab);
+            }
         });
     }
     section->setProperty("chipGroup", chip_label);
@@ -2526,7 +2543,11 @@ void SettingsPage::PreviewBackgroundTone(bool active) {
     navigation->update();
 }
 
-bool SettingsPage::HasShoulderTabRow(bool lower) const {
+bool SettingsPage::HasShoulderTabRow(const QWidget* focus, bool lower) const {
+    const auto* scope = focus ? ControllerScope(*focus) : nullptr;
+    if (!scope || scope == navigation) {
+        return false;
+    }
     if (!lower) {
         return mode_switch->isVisible() && mode_switch->isEnabled();
     }
@@ -2573,7 +2594,7 @@ QWidget* SettingsPage::ControllerScope(const QWidget& focus) const {
     return header->isAncestorOf(&focus) ? header : nullptr;
 }
 
-void SettingsPage::FocusContentEntry(bool reveal) {
+void SettingsPage::FocusContentEntry() {
     if (current_category < 0) {
         return;
     }
@@ -2582,47 +2603,54 @@ void SettingsPage::FocusContentEntry(bool reveal) {
     panel->layout()->activate();
     if (auto* first = EdgeControl(*panel, false)) {
         Lichii::ControllerFocus::Focus(*first);
-        if (reveal) {
-            first->setProperty(FocusHalo::RevealProperty, false);
-            first->setProperty(FocusHalo::RevealProperty, true);
+    }
+}
+
+bool SettingsPage::SelectControllerCategory(const QWidget* focus) {
+    if (!focus) {
+        return false;
+    }
+    for (int index = 0; index < categories.size(); ++index) {
+        if (focus == categories[index].button) {
+            if (current_category != index || filtering) {
+                SetCategory(index);
+            }
+            return true;
         }
     }
+    return false;
+}
+
+bool SettingsPage::BackFromControllerContent(QWidget* focus) {
+    namespace Focus = Lichii::ControllerFocus;
+    if (current_category < 0 || !focus || navigation->isAncestorOf(focus)) {
+        return false;
+    }
+    int root = current_category;
+    while (categories[root].parent >= 0) {
+        root = categories[root].parent;
+    }
+    if (root != current_category || filtering) {
+        SetCategory(root);
+    }
+    auto* button = categories[root].button;
+    if (!Focus::IsControl(*button)) {
+        return false;
+    }
+    Focus::Focus(*button);
+    return true;
 }
 
 bool SettingsPage::HandleControllerNavigation(QWidget* focus, Qt::Key key) {
     namespace Focus = Lichii::ControllerFocus;
     if (key == Qt::Key_Escape) {
-        if (current_category < 0) {
-            return false;
-        }
-        int root = current_category;
-        while (categories[root].parent >= 0) {
-            root = categories[root].parent;
-        }
-        if (root == current_category && focus && navigation->isAncestorOf(focus)) {
-            return false;
-        }
-        if (root == current_category && !focus) {
-            return false;
-        }
-        if (root != current_category || filtering) {
-            SetCategory(root);
-        }
-        auto* button = categories[root].button;
-        if (!button->isVisible() || !button->isEnabled()) {
-            return false;
-        }
-        Focus::Focus(*button);
-        return true;
+        return BackFromControllerContent(focus);
     }
-    if (key == Qt::Key_Enter) {
-        for (int index = 0; index < categories.size(); ++index) {
-            if (focus != categories[index].button) {
-                continue;
-            }
-            SetCategory(index);
+    if (key == Qt::Key_Enter || key == Qt::Key_Right) {
+        if (SelectControllerCategory(focus)) {
             FocusContentEntry();
-            Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::Confirm);
+            Lichii::UiFeedback::Play(key == Qt::Key_Enter ? Lichii::UiFeedback::Cue::Confirm
+                                                        : Lichii::UiFeedback::Cue::Move);
             return true;
         }
         return false;
@@ -2654,6 +2682,9 @@ bool SettingsPage::HandleControllerNavigation(QWidget* focus, Qt::Key key) {
         return it == row.cend() ? nullptr : *it;
     };
     if (upper || lower) {
+        if (!HasShoulderTabRow(focus, lower)) {
+            return false;
+        }
         const auto row = buttons(upper);
         const int step = key == Qt::Key_Backtab || key == Qt::Key_PageUp ? -1 : 1;
         const int current = row.indexOf(selected(row));
@@ -2662,19 +2693,15 @@ bool SettingsPage::HandleControllerNavigation(QWidget* focus, Qt::Key key) {
             return false;
         }
         const QPointer<QWidget> previous(focus);
-        const bool in_sidebar = focus && navigation->isAncestorOf(focus);
-        const bool in_content = focus && panel && panel->isAncestorOf(focus);
+        const bool in_content = panel && panel->isAncestorOf(focus);
         row[next]->click();
         if (previous && Focus::IsControl(*previous)) {
             if (!previous->hasFocus()) {
                 Focus::Focus(*previous);
             }
-        } else if (current_category >= 0 && in_sidebar) {
-            Focus::Focus(*categories[current_category].button);
         } else if (current_category >= 0 && in_content) {
             FocusContentEntry();
         }
-        Lichii::UiFeedback::Play(Lichii::UiFeedback::Cue::Tab);
         return true;
     }
 
@@ -2694,6 +2721,7 @@ bool SettingsPage::HandleControllerNavigation(QWidget* focus, Qt::Key key) {
         const auto current = controls.indexOf(focus);
         const auto next = current + (key == Qt::Key_Up ? -1 : 1);
         if (current >= 0 && next >= 0 && next < controls.size()) {
+            SelectControllerCategory(controls[next]);
             Focus::Focus(*controls[next]);
         }
         return true;

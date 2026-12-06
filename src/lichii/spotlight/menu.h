@@ -10,6 +10,8 @@ class QApplication;
 
 namespace Spotlight {
 
+inline constexpr char ChoiceMenuProperty[] = "spotlightChoiceMenu";
+
 /// A menu for the menu panel of the design (context-menu.jsx). InstallMenuStyle paints every menu
 /// that way: 36 px rows, a 16 px icon column, shortcut hints and submenu carets on the right. A
 /// "\t" in an action's text separates its hint, and a "spotlightHint" property replaces it.
@@ -37,6 +39,12 @@ public:
 /// Shows a hotkey the action doesn't own as its hint, with the controller hotkey after the keyboard
 /// shortcut, as in "F4 · Home+Plus".
 void SetHotkeyHint(QAction* action, const QKeySequence& keys, const QString& controller);
+
+/// An outside press on the opener closes the popup without replaying the press to the button.
+void SuppressMenuButtonReplay(QMenu& menu, QWidget& button);
+
+QRect MenuItemSurface(const QRect& row);
+QAction* SelectedMenuChoice(const QMenu& menu);
 
 /// Paints every menu of the application as the design's panel, sized to fit its labels, in a
 /// transparent window so the rounded panel has no square corners.

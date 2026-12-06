@@ -39,14 +39,16 @@ selection. Keep focus and selection separate so directional movement can reach a
 before Confirm activates it.
 
 When controller navigation starts over a focusable control, initialize focus from the last
-pointer position in the active window. Settings sidebar highlight follows controller focus or
-pointer hover for the outline, while the active category keeps its selected fill. Use the same
+pointer position in the active window. A pointer-only control hands off to a nearby directional
+control when the controller takes over. The settings sidebar previews categories as controller
+focus moves. Pointer hover moves the outline and a click selects the category. Use the same
 outline for both input modes. Custom-painted controls supply the outline radius from their
 visual shape, including the corner radius plus the outward distance of a cover outline. Confirm
-enters the active category at the first actionable control in the leftmost content column. Keep
-directional movement inside the sidebar or the content. Back from the controls or a nested page
-returns to its sidebar category, and Back from the sidebar closes Settings. The upper-right
-content control connects to the settings window buttons.
+or Right enters the active category at the first actionable control in the leftmost content
+column, with a decision cue for Confirm and a navigation cue for Right. Left from the content's
+left edge and Back from content return to the sidebar. Left plays the direction cue and Back
+plays the cancel cue. Back from the sidebar closes Settings. The upper-right content control
+connects to the settings window buttons.
 
 The control or view owns committed selection. In the two home shelves, hovering moves the
 outline, clicking selects the game, and scrolling changes only the visible items. Controller
@@ -56,6 +58,8 @@ the shared outline that surface as its target.
 Resolve an open menu through its owning actions. Left and Right move between top-level menus,
 and Right enters a submenu when the current item has one. Left returns from a submenu. Draw the
 outline around the menu item under the pointer or controller focus, including on the menu bar.
+Keep the parent item's outline while a submenu opens under pointer navigation. Transfer it when
+the pointer enters an enabled submenu item.
 Confirm on the menu bar opens the top-level menu and focuses its first item. A separate Confirm or
 Right on a focused submenu item opens the next level. Play one cue for each level opened.
 
@@ -66,9 +70,11 @@ the first row of a tree view reaches its sortable headers. Include action rows s
 Directory in the same navigation as other selectable rows.
 
 Bind shoulder buttons explicitly. The new launcher uses L/R for its console filter. Settings
-with layered sections use L/R for the upper mode and L2/R2 for the lower section row. Keep these
+with layered sections use L/R for the upper mode and L2/R2 for the lower section row once focus
+enters the content. Shoulder presses on the sidebar leave the preview unchanged. Keep these
 shoulder-only rows out of directional focus traversal while allowing pointer activation. Shoulder
 shortcuts change selection and preserve directional focus while the focused control is available.
+Play the tab cue once when either pointer or shoulder input changes a selection in these rows.
 Use directional navigation for the standard top-level menus and window controls.
 
 Bind shoulder shortcuts at the screen that owns the row. Settings uses L/R for Everyday and

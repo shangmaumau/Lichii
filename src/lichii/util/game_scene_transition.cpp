@@ -10,6 +10,7 @@
 #include <QPainterPath>
 
 #include "lichii/util/game_scene_transition.h"
+#include "lichii/util/focus_halo.h"
 
 namespace {
 
@@ -74,6 +75,7 @@ GameSceneTransition::GameSceneTransition(QWidget* surface) : QWidget(surface) {
     setAttribute(Qt::WA_TransparentForMouseEvents);
     setAttribute(Qt::WA_NoSystemBackground);
     hide();
+    setProperty(FocusHalo::OccludesProperty, true);
     surface->installEventFilter(this);
 
     connect(&motion, &QVariantAnimation::valueChanged, this, qOverload<>(&QWidget::update));

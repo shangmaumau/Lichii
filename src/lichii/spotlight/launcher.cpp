@@ -243,6 +243,21 @@ bool Launcher::HandleControllerNavigation(const QWidget& focus, Qt::Key key, boo
     const bool in_hero = hero->isAncestorOf(&focus);
     const bool in_tools = library->isAncestorOf(&focus);
     if (horizontal && (in_hero || in_tools)) {
+        auto* sort_control = library->SortControl();
+        auto* play_control = hero->PlayControl();
+        auto* menu_control = hero->MenuControl();
+        QWidget* shortcut = nullptr;
+        if (key == Qt::Key_Left && (&focus == sort_control || &focus == menu_control)) {
+            shortcut = play_control;
+        } else if (&focus == play_control) {
+            shortcut = menu_control;
+        } else if (&focus == menu_control) {
+            shortcut = sort_control;
+        }
+        if (shortcut && Focus::IsControl(*shortcut)) {
+            Focus::Focus(*shortcut);
+            return true;
+        }
         const auto& row = in_hero ? static_cast<const QWidget&>(*hero) : *library;
         if (auto* next = Focus::DirectionalTarget(row, focus, key, true)) {
             Focus::Focus(*next);

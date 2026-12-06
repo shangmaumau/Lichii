@@ -115,6 +115,8 @@ QString ResolveStyleSheet(QString sheet) {
     };
     sheet.replace(QStringLiteral("@asset@"), IsLight() ? QStringLiteral("_light") : QString{});
     sheet.replace(QStringLiteral("@appletAsset@"), IsLight() ? QString{} : QStringLiteral("_dark"));
+    sheet.replace(QStringLiteral("@comboItemMargin@"), QString::number(ComboItemMargin));
+    sheet.replace(QStringLiteral("@comboItemRadius@"), QString::number(Radius::Small));
     static const QRegularExpression pattern(QStringLiteral("@([a-zA-Z]+)(\\d+)?@"));
     auto matches = pattern.globalMatch(sheet);
     QString resolved;

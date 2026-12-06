@@ -15,10 +15,12 @@ class QTabBar;
 class QSlider;
 class QAction;
 class QMenuBar;
+class QMenu;
 
 namespace Lichii::ControllerFocus {
 
 inline constexpr auto ControllerInputProperty = "lichiiControllerInput";
+inline constexpr auto PointerControlProperty = "lichiiPointerControl";
 bool IsControllerMode();
 
 struct NavigationState {
@@ -43,7 +45,10 @@ RowStep StepAcrossRow(int current, int count, int step, bool repeated);
 
 QWidget* ResolveWindow(QWidget* active, QWidget* modal, QWidget* popup);
 QMenuBar* MenuBarForPopup(const QWidget* popup, QAction** root = nullptr);
+QList<QMenu*> MenuChain(QMenu* popup);
 bool IsControl(const QWidget& widget);
+bool IsPointerControl(const QWidget& widget);
+QWidget* ClosestDirectionalControl(const QWidget& pointer_control);
 QList<QWidget*> Controls(const QWidget& scope);
 QRect ControlRect(const QWidget& widget);
 QWidget* DirectionalTarget(const QWidget& scope, const QWidget& current, Qt::Key key,

@@ -6,8 +6,10 @@
 #include <QApplication>
 #include <QLabel>
 #include <QMenuBar>
+#include <QMouseEvent>
 #include <QPaintEvent>
 #include <QPainter>
+#include <QPointer>
 #include <QStyleOptionMenuItem>
 #include <QWidgetAction>
 
@@ -19,6 +21,27 @@
 namespace Spotlight {
 
 namespace {
+
+class MenuButtonPress final : public QObject {
+public:
+    MenuButtonPress(QMenu& menu, QWidget& opener) : QObject(&menu), button(&opener) {}
+
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override {
+        if (button && button->isVisible() &&
+            (event->type() == QEvent::MouseButtonPress ||
+             event->type() == QEvent::MouseButtonDblClick)) {
+            const auto global = static_cast<QMouseEvent*>(event)->globalPosition().toPoint();
+            if (button->rect().contains(button->mapFromGlobal(global))) {
+                static_cast<QWidget*>(watched)->setAttribute(Qt::WA_NoMouseReplay);
+            }
+        }
+        return false;
+    }
+
+private:
+    QPointer<QWidget> button;
+};
 
 constexpr char PanelIcon[] = "spotlightIcon";
 constexpr char HotkeyHint[] = "spotlightHotkeyHint";
@@ -98,7 +121,7 @@ void PaintMenu(QMenu& menu, const QPaintEvent& event) {
         if (action == menu.activeAction() && enabled && !qobject_cast<QWidgetAction*>(action)) {
             painter.setPen(Qt::NoPen);
             painter.setBrush(Color::RowHover());
-            painter.drawRoundedRect(row, Radius::Small, Radius::Small);
+            painter.drawRoundedRect(MenuItemSurface(row), Radius::Small, Radius::Small);
         }
         const auto visual = [&](const QRect& logical) {
             return QStyle::visualRect(direction, row, logical);
@@ -184,6 +207,26 @@ protected:
 } // namespace
 
 Menu::Menu(QWidget* parent) : QMenu(parent) {}
+
+QRect MenuItemSurface(const QRect& row) {
+    return row.adjusted(0, 4, 0, -4);
+}
+
+QAction* SelectedMenuChoice(const QMenu& menu) {
+    if (menu.property(ChoiceMenuProperty).toBool()) {
+        for (auto* choice : menu.actions()) {
+            if (choice->isChecked() && choice->isEnabled() && choice->isVisible() &&
+                !choice->menu()) {
+                return choice;
+            }
+        }
+    }
+    return nullptr;
+}
+
+void SuppressMenuButtonReplay(QMenu& menu, QWidget& button) {
+    menu.installEventFilter(new MenuButtonPress(menu, button));
+}
 
 Menu* Menu::AddSubmenu(const QIcon& icon, const QString& title) {
     auto* menu = new Menu(this);

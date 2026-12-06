@@ -157,8 +157,10 @@ public:
                            const QString& description, QWidget* control);
     void SetCategory(int category);
     void PreviewBackgroundTone(bool active);
-    bool HasShoulderTabRow(bool lower) const;
+    bool HasShoulderTabRow(const QWidget* focus, bool lower) const;
     bool HandleControllerNavigation(QWidget* focus, Qt::Key key);
+    bool SelectControllerCategory(const QWidget* focus);
+    bool BackFromControllerContent(QWidget* focus);
     QWidget* ControllerScope(const QWidget& focus) const;
     void ShowAdvancedPage(int category, QWidget* page);
     void SetFooter(QWidget* widget);
@@ -278,7 +280,7 @@ private:
     QString SearchContext(const Category& entry, const QWidget* row, bool advanced) const;
     bool ShowsAdvanced(int category) const;
     void UpdateMode();
-    void FocusContentEntry(bool reveal = false);
+    void FocusContentEntry();
     bool RefreshCategory(int category);
     void UpdateAdvanced();
     void UpdateSearch();

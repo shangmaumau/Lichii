@@ -26,6 +26,8 @@ public:
     void SetEmpty(bool has_library, bool filtered);
     void ShowCover(bool visible);
     QRectF CoverRect() const;
+    QWidget* PlayControl() const;
+    QWidget* MenuControl() const;
 
 signals:
     void PlayRequested();

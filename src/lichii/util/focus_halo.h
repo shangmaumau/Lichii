@@ -17,6 +17,7 @@ public:
     static constexpr qreal Pill = -1.0;
     static constexpr auto RadiusProperty = "focusHaloRadius";
     static constexpr auto RevealProperty = "focusHaloReveal";
+    static constexpr auto OccludesProperty = "focusHaloOccludes";
     static constexpr auto TargetProperty = "focusHaloTarget";
     static constexpr auto GapProperty = "focusHaloGap";
 

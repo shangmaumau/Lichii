@@ -116,6 +116,14 @@ void Hero::ShowCover(bool visible) {
     }
 }
 
+QWidget* Hero::PlayControl() const {
+    return play;
+}
+
+QWidget* Hero::MenuControl() const {
+    return menu;
+}
+
 QRectF Hero::CoverRect() const {
     if (!cover_visible || width() < 720) {
         return {};

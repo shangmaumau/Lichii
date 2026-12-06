@@ -128,6 +128,29 @@ bool IsControl(const QWidget& widget) {
     return !line || !line->isReadOnly();
 }
 
+bool IsPointerControl(const QWidget& widget) {
+    return IsControl(widget) || (widget.isVisible() && widget.isEnabled() &&
+                                 widget.property(PointerControlProperty).toBool());
+}
+
+QList<QMenu*> MenuChain(QMenu* popup) {
+    QList<QMenu*> chain;
+    while (popup && popup->isVisible() && !chain.contains(popup)) {
+        chain.append(popup);
+        auto* parent = qobject_cast<QMenu*>(popup->parentWidget());
+        for (auto* owner : popup->menuAction()->associatedObjects()) {
+            if (auto* menu = qobject_cast<QMenu*>(owner);
+                menu && menu != popup && menu->isVisible() &&
+                menu->activeAction() == popup->menuAction()) {
+                parent = menu;
+                break;
+            }
+        }
+        popup = parent;
+    }
+    return chain;
+}
+
 QRect ControlRect(const QWidget& widget) {
     const auto* group = qobject_cast<const QGroupBox*>(&widget);
     if (!group || !group->isCheckable()) {
@@ -205,6 +228,29 @@ QList<QWidget*> Controls(const QWidget& scope) {
         }
     }
     return controls;
+}
+
+QWidget* ClosestDirectionalControl(const QWidget& pointer_control) {
+    for (auto* scope = pointer_control.parentWidget(); scope; scope = scope->parentWidget()) {
+        const auto origin = InScope(pointer_control, *scope);
+        const auto controls = Controls(*scope);
+        const auto distance = [&](const QWidget* widget) {
+            const auto target = InScope(*widget, *scope);
+            const int dx = std::max({0, target.left() - origin.right(), origin.left() - target.right()});
+            const int dy = std::max({0, target.top() - origin.bottom(), origin.top() - target.bottom()});
+            return std::tuple{qint64{dx} * dx + qint64{dy} * dy,
+                              (target.center() - origin.center()).manhattanLength()};
+        };
+        const auto closest = std::min_element(controls.begin(), controls.end(),
+                                              [&](auto* a, auto* b) { return distance(a) < distance(b); });
+        if (closest != controls.end()) {
+            return *closest;
+        }
+        if (scope->isWindow()) {
+            break;
+        }
+    }
+    return nullptr;
 }
 
 void Focus(QWidget& widget, Qt::FocusReason reason) {
