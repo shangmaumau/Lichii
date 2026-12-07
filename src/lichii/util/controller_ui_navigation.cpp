@@ -1143,10 +1143,10 @@ void ControllerUiNavigation::Dispatch(Qt::Key key, bool repeated) {
                     Focus::Focus(*target);
                     if (file_browser && file_browser->IsListing(target) && pointer_position) {
                         auto* view = static_cast<QAbstractItemView*>(target);
-                        const auto hovered =
+                        const auto file_row =
                             view->indexAt(view->viewport()->mapFromGlobal(*pointer_position));
-                        if (hovered.isValid()) {
-                            view->selectionModel()->setCurrentIndex(hovered, QItemSelectionModel::NoUpdate);
+                        if (file_row.isValid()) {
+                            view->selectionModel()->setCurrentIndex(file_row, QItemSelectionModel::NoUpdate);
                         }
                     }
                     if (pointer_only && IsDirection(key)) {

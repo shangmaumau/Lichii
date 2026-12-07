@@ -327,16 +327,16 @@ struct FileBrowser::Private {
         auto* watcher = new QFutureWatcher<QJsonObject>(&owner);
         job = watcher;
         QObject::connect(watcher, &QFutureWatcher<QJsonObject>::resultsReadyAt, &owner,
-                         [this, watcher, receive = std::move(receive),
-                          completed = std::move(completed)](int begin, int end) {
+                         [this, watcher, on_result = std::move(receive),
+                          on_complete = std::move(completed)](int begin, int end) {
             for (int i = begin; i < end && job == watcher; ++i) {
                 const auto message = watcher->resultAt(i);
                 const auto done = message.value(QStringLiteral("completed"));
                 if (done.isBool()) {
                     job = nullptr;
-                    completed(done.toBool());
+                    on_complete(done.toBool());
                 } else {
-                    receive(message);
+                    on_result(message);
                 }
             }
         });
@@ -478,18 +478,19 @@ struct FileBrowser::Private {
             Accept(SelectedFiles());
             return;
         }
-        const QString path = CleanPath(filename->text(), directory);
+        const QString requested_path = CleanPath(filename->text(), directory);
         const auto patterns = Patterns(filters->currentText());
         const auto suffix = patterns.value(0);
         QString extension;
-        if (mode == Mode::Save && QFileInfo(path).suffix().isEmpty() && suffix.startsWith(QStringLiteral("*.")) &&
+        if (mode == Mode::Save && QFileInfo(requested_path).suffix().isEmpty() &&
+            suffix.startsWith(QStringLiteral("*.")) &&
             !suffix.mid(2).contains(u'*') && !suffix.mid(2).contains(u'?')) {
             extension = suffix.mid(1);
         }
         loading = false;
         inspecting = true;
         UpdateActions();
-        StartJob({QStringLiteral("inspect"), path, extension}, [this](const QJsonObject& info) {
+        StartJob({QStringLiteral("inspect"), requested_path, extension}, [this](const QJsonObject& info) {
             const QString path = info.value(QStringLiteral("path")).toString();
             if (info.value(QStringLiteral("directory")).toBool()) {
                 Browse(path);

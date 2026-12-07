@@ -70,26 +70,146 @@ static_assert([] {
     return std::ranges::all_of(present, [](bool value) { return value; });
 }());
 
-std::vector<float> Synthesize(Cue cue) {
-    const bool move = cue == Cue::Move;
-    const bool back = cue == Cue::Back;
-    const bool blocked = cue == Cue::CursorError;
-    const int duration = blocked ? 37 : move ? 8 : back ? 21 : 19;
-    const float first = blocked ? 390.0f : move ? 680.0f : back ? 1190.0f : 1020.0f;
-    const float last = blocked ? 250.0f : move ? 680.0f : back ? 580.0f : 1660.0f;
-    const float attack = move ? 0.0008f : 0.00035f;
-    const float ratio = move ? 1100.0f / 680.0f : 2.12f;
-    const float overtone = move ? 0.26f : 0.37f;
-    std::vector<float> wave(Format.freq * duration / 1000);
-    for (std::size_t i = 0; i < wave.size(); ++i) {
+struct Tone {
+    int duration_ms;
+    float start_hz;
+    float end_hz;
+    float overtone = 0.26f;
+};
+
+constexpr Tone BuiltInTone(Cue cue) {
+    switch (cue) {
+    case Cue::Move:
+    case Cue::SelectionFocus:
+        return {8, 680, 680};
+    case Cue::GameFocus:
+    case Cue::AllGamesFocus:
+    case Cue::SettingsCategoryFocus:
+    case Cue::ProfileFocus:
+    case Cue::AccountFocus:
+        return {15, 520, 740};
+    case Cue::GameScroll:
+        return {27, 340, 510};
+    case Cue::Tab:
+    case Cue::CandidatePage:
+        return {31, 620, 1120};
+    case Cue::Confirm:
+    case Cue::RadioSelect:
+    case Cue::AccountSelect:
+    case Cue::AvatarSelect:
+    case Cue::Binding:
+        return {19, 1020, 1660, 0.37f};
+    case Cue::Back:
+    case Cue::Collapse:
+    case Cue::ToggleOff:
+    case Cue::FavoriteOff:
+    case Cue::ShiftOff:
+        return {21, 1190, 580, 0.37f};
+    case Cue::ToggleOn:
+    case Cue::FavoriteOn:
+    case Cue::Expand:
+    case Cue::ShiftOnce:
+    case Cue::ShiftLock:
+        return {36, 540, 1080};
+    case Cue::SliderTick:
+        return {13, 820, 1240};
+    case Cue::SliderRelease:
+        return {23, 730, 590};
+    case Cue::KeyFocus:
+    case Cue::DeleteFocus:
+    case Cue::FinishFocus:
+    case Cue::OptionFocus:
+    case Cue::CandidateFocus:
+    case Cue::CursorMove:
+    case Cue::CursorTouch:
+        return {12, 880, 810};
+    case Cue::Key:
+    case Cue::KeyDown:
+    case Cue::KeyRepeat:
+        return {24, 630, 980, 0.41f};
+    case Cue::KeyUp:
+        return {11, 730, 470};
+    case Cue::Delete:
+    case Cue::DeleteRepeat:
+        return {24, 470, 260, 0.41f};
+    case Cue::Option:
+    case Cue::OptionRepeat:
+    case Cue::OptionsOpen:
+    case Cue::CandidateCommit:
+        return {28, 710, 1150};
+    case Cue::KeyboardFinishDown:
+        return {13, 640, 850};
+    case Cue::Finish:
+    case Cue::KeyboardFinish:
+    case Cue::KeyboardFinishUp:
+        return {50, 660, 1320};
+    case Cue::AmiiboError:
+    case Cue::NetworkError:
+    case Cue::KeyboardError:
+    case Cue::CursorError:
+    case Cue::ScrollError:
+        return {37, 390, 250, 0.37f};
+    case Cue::MenuOpen:
+    case Cue::KeyboardShow:
+        return {90, 350, 760};
+    case Cue::KeyboardHide:
+    case Cue::Reset:
+        return {62, 740, 360};
+    case Cue::AllGamesOpen:
+    case Cue::SettingsOpen:
+    case Cue::ProfileOpen:
+        return {125, 400, 820, 0.16f};
+    case Cue::ProfileShown:
+        return {310, 550, 870, 0.16f};
+    case Cue::HomeReturn:
+        return {145, 780, 430, 0.16f};
+    case Cue::Launch:
+    case Cue::Resume:
+        return {175, 440, 990, 0.16f};
+    case Cue::AmiiboComplete:
+    case Cue::NetworkJoined:
+    case Cue::LibraryGamesAdded:
+        return {139, 620, 1280, 0.16f};
+    case Cue::Screenshot:
+        return {29, 1590, 470, 0.46f};
+    case Cue::Count:
+        break;
+    }
+    return {};
+}
+
+static_assert([] {
+    for (int index = 0; index < static_cast<int>(Cue::Count); ++index) {
+        if (BuiltInTone(static_cast<Cue>(index)).duration_ms <= 0) {
+            return false;
+        }
+    }
+    return true;
+}());
+
+void AppendTone(std::vector<float>& wave, Tone tone) {
+    const auto count = static_cast<std::size_t>(Format.freq * tone.duration_ms / 1000);
+    const auto start = wave.size();
+    wave.resize(start + count);
+    const float attack = std::min(0.008f, tone.duration_ms * 0.000065f);
+    for (std::size_t i = 0; i < count; ++i) {
         const float time = static_cast<float>(i) / Format.freq;
-        const float position = static_cast<float>(i) / (wave.size() - 1);
+        const float position = static_cast<float>(i) / (count - 1);
         const float remaining = 1.0f - position;
         const float envelope = std::min(time / attack, 1.0f) * remaining * remaining;
-        const float phase =
-            2.0f * std::numbers::pi_v<float> * time * std::lerp(first, last, position / 2.0f);
-        wave[i] = 0.12f * envelope * (std::sin(phase) + overtone * std::sin(phase * ratio));
+        const float pitch = std::lerp(tone.start_hz, tone.end_hz, position / 2.0f);
+        const float phase = 2.0f * std::numbers::pi_v<float> * time * pitch;
+        wave[start + i] = 0.12f * envelope *
+                          (std::sin(phase) + tone.overtone * std::sin(phase * 2.12f));
     }
+}
+
+std::vector<float> Synthesize(Cue cue) {
+    std::vector<float> wave;
+    if (cue == Cue::ProfileShown) {
+        AppendTone(wave, {125, 465, 660, 0.20f});
+    }
+    AppendTone(wave, BuiltInTone(cue));
     return wave;
 }
 
@@ -151,16 +271,15 @@ Audio::Audio() : step_audio(Format.freq * StepFadeMs / 1000) {
             wave.insert(wave.end(), part.begin(), part.end());
         }
     }
-    for (const auto cue : {Cue::Move, Cue::Confirm, Cue::Back, Cue::CursorError}) {
-        auto& wave = samples[static_cast<std::size_t>(cue)];
-        if (wave.empty()) {
-            wave = Synthesize(cue);
-        }
-    }
     for (const auto& asset : Assets) {
         auto& wave = samples[static_cast<std::size_t>(asset.cue)];
         if (wave.empty() && asset.fallback) {
             wave = samples[static_cast<std::size_t>(*asset.fallback)];
+        }
+    }
+    for (std::size_t index = 0; index < samples.size(); ++index) {
+        if (samples[index].empty()) {
+            samples[index] = Synthesize(static_cast<Cue>(index));
         }
     }
     const auto& scroll = samples[static_cast<std::size_t>(Cue::GameScroll)];

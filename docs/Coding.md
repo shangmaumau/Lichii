@@ -110,7 +110,8 @@ an extracted source directory containing `by_applet/<applet>/wav`. CMake embeds 
 files with Qt resources and applies their archive volume metadata when available. Configuring
 with a sound pack validates that all mapped samples exist. The resulting executable carries
 its samples and resolves them through Qt resources. Builds configured without a pack use
-the built-in navigation tones.
+the complete built-in sound bank. Each cue has a synthesized sound in the executable,
+and optional samples from a supplied pack can override those sounds.
 
 For firmware references, verify the UI action's sound label and resolve its archive file ID
 through the archive and group tables. Confirm the exported PCM before replacing a sample.

@@ -327,10 +327,10 @@ bool KeyboardController::Open(QWidget* field, bool controller) {
                                           &KeyboardController::UpdateEditorState);
         editor_selection_connection = connect(text, &QTextEdit::selectionChanged, this,
                                               &KeyboardController::UpdateEditorState);
-    } else if (auto* text = qobject_cast<QPlainTextEdit*>(field)) {
-        editor_state_connection = connect(text, &QPlainTextEdit::cursorPositionChanged, this,
+    } else if (auto* plain_text = qobject_cast<QPlainTextEdit*>(field)) {
+        editor_state_connection = connect(plain_text, &QPlainTextEdit::cursorPositionChanged, this,
                                           &KeyboardController::UpdateEditorState);
-        editor_selection_connection = connect(text, &QPlainTextEdit::selectionChanged, this,
+        editor_selection_connection = connect(plain_text, &QPlainTextEdit::selectionChanged, this,
                                               &KeyboardController::UpdateEditorState);
     }
     panel->BeginSession(controller);
@@ -424,8 +424,8 @@ void KeyboardController::Cancel() {
         cursor.setPosition(position, QTextCursor::KeepAnchor);
         if (auto* text = qobject_cast<QTextEdit*>(target.data())) {
             text->setTextCursor(cursor);
-        } else if (auto* text = qobject_cast<QPlainTextEdit*>(target.data())) {
-            text->setTextCursor(cursor);
+        } else if (auto* plain_text = qobject_cast<QPlainTextEdit*>(target.data())) {
+            plain_text->setTextCursor(cursor);
         }
     }
 }
@@ -505,8 +505,9 @@ void KeyboardController::UpdateEditorState() {
         }
     } else if (const auto* text = qobject_cast<QTextEdit*>(editor.data())) {
         can_delete |= text->textCursor().position() > 0 || text->textCursor().hasSelection();
-    } else if (const auto* text = qobject_cast<QPlainTextEdit*>(editor.data())) {
-        can_delete |= text->textCursor().position() > 0 || text->textCursor().hasSelection();
+    } else if (const auto* plain_text = qobject_cast<QPlainTextEdit*>(editor.data())) {
+        can_delete |= plain_text->textCursor().position() > 0 ||
+                      plain_text->textCursor().hasSelection();
     }
     panel->SetEditorState(can_delete, can_confirm);
     panel->SetLength(length, maximum);
