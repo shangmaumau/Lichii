@@ -258,7 +258,7 @@ void LoadingScreen::Prepare(Loader::AppLoader& loader, u64 title_id, QString gam
     hero_art = HeroArt::Instance().Image(program_id);
     tint = HeroArt::Tint(icon);
     title = game_title.isEmpty() ? tr("Starting game") : std::move(game_title);
-    version = game_version.isEmpty() ? QString{} : tr("v%1").arg(game_version);
+    version = std::move(game_version);
     switch2 = Settings::CurrentProgramIsSwitch2();
     previous_time = {};
     slow_shader_start = {};

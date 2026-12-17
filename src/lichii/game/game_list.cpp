@@ -30,6 +30,10 @@
 #include <QStyle>
 #include <QToolButton>
 #include <QFutureWatcher>
+#include <QShortcut>
+#include <QSignalBlocker>
+#include <QSortFilterProxyModel>
+#include <QTimer>
 #include <QVariantAnimation>
 #include <QWheelEvent>
 #include <QtConcurrent/QtConcurrentRun>
@@ -47,24 +51,31 @@
 #endif
 #include "core/file_sys/patch_manager.h"
 #include "core/file_sys/registered_cache.h"
+#include "frontend_common/content_manager.h"
+#include "lichii/game/game_grid.h"
+#include "lichii/game/game_list.h"
+#include "lichii/game/game_tree.h"
+#include "lichii/game/search_field.h"
+#include "lichii/main_window.h"
+#include "lichii/shader_warm_dialog.h"
+#include "lichii/spotlight/hero_art.h"
+#include "lichii/spotlight/menu.h"
+#include "lichii/spotlight/theme.h"
+#include "lichii/spotlight/widgets.h"
+#include "lichii/util/controller_navigation.h"
+#include "lichii/util/icon_search.h"
+#include "lichii/util/steamgriddb.h"
+#include "lichii/util/util.h"
 #include "qt_common/config/uisettings.h"
 #include "qt_common/game_list/game_list_p.h"
 #include "qt_common/game_list/model.h"
 #include "qt_common/qt_common.h"
 #include "qt_common/util/game.h"
-#include "lichii/game/game_grid.h"
 #include "lichii/game/game_home.h"
-#include "lichii/game/game_list.h"
-#include "lichii/game/game_tree.h"
 #include "lichii/game/library_artwork.h"
 #include "lichii/game/library_loading.h"
-#include "lichii/game/search_field.h"
 #include "lichii/util/focus_halo.h"
 #include "lichii/util/keyboard_overlay.h"
-#include "lichii/main_window.h"
-#include "lichii/shader_warm_dialog.h"
-#include "lichii/util/icon_search.h"
-#include "lichii/util/util.h"
 
 namespace {
 // A few at a time keeps SteamGridDB happy and the scan of a large library short.
@@ -202,6 +213,16 @@ GameList::GameList(FileSys::VirtualFilesystem vfs_, FileSys::ManualContentProvid
     }
 
     connect(item_model, &GameListModel::RowsReady, this, &GameList::OnRowsReady);
+    connect(item_model, &GameListModel::RowsAdded, this, [this] {
+        if (!std::exchange(library_update_pending, true)) {
+            QTimer::singleShot(250, this, [this] {
+                library_update_pending = false;
+                if (!library_loading) {
+                    RefreshLibraryView();
+                }
+            });
+        }
+    });
     connect(item_model, &GameListModel::PopulatingCompleted, this,
             &GameList::PopulatingCompleted);
 
@@ -382,7 +403,7 @@ bool GameList::IsPopulating() const {
 }
 
 bool GameList::IsVerifyingVisibleRows() const {
-    return !m_populating && item_model->IsVerifying();
+    return !m_populating && item_model->IsVerifying() && !item_model->IsContentReady();
 }
 
 void GameList::OnPopulate() {
@@ -429,6 +450,10 @@ void GameList::UpdateLoadingPresentation() {
 
 void GameList::PopulateAsync(QVector<UISettings::GameDir>& game_dirs) {
     item_model->PopulateAsync(game_dirs);
+}
+
+bool GameList::IsScanEnabled() const {
+    return item_model->IsScanEnabled();
 }
 
 void GameList::SetScanEnabled(bool enabled, bool stop_worker) {
@@ -822,6 +847,33 @@ QString GameList::GameTitle(u64 program_id, bool only_without_artwork) const {
 }
 
 void GameList::QueueArtworkLookups() {
+    if (!UISettings::values.steamgriddb_auto_art.GetValue()) {
+        // Automatic lookups are dropped, and running ones save nothing; lookups the user asked
+        // for still run. Turning it back on looks the dropped games up again.
+        artwork_queue.removeIf([this](const ArtworkLookup& queued) {
+            if (queued.forced) {
+                return false;
+            }
+            // A running forced lookup keeps the newest entry, which a rename looks for.
+            if (artwork_newest.value(queued.program_id) == queued.serial &&
+                !artwork_forced.contains(queued.program_id)) {
+                artwork_newest.remove(queued.program_id);
+            }
+            artwork_attempted.remove(queued.program_id);
+            return true;
+        });
+        QSet<u64> forced_ids = artwork_forced;
+        for (const auto& queued : artwork_queue) {
+            forced_ids.insert(queued.program_id);
+        }
+        for (const u64 program_id : artwork_newest.keys()) {
+            if (!forced_ids.contains(program_id)) {
+                artwork_newest.remove(program_id);
+                artwork_attempted.remove(program_id);
+            }
+        }
+        return;
+    }
     const int language = static_cast<int>(Settings::values.language_index.GetValue());
     const auto language_tag = FileSys::GetConfiguredLanguageTag();
     bool has_homebrew = false;
@@ -830,16 +882,23 @@ void GameList::QueueArtworkLookups() {
             const QStandardItem* item = parent->child(row);
             if (item->data(GameListItem::TypeRole).value<GameListItemType>() ==
                 GameListItemType::Game) {
-                const auto id = item->data(GameListItemPath::ProgramIdRole).toULongLong();
+                const auto program_id = item->data(GameListItemPath::ProgramIdRole).toULongLong();
                 if (GameListItemPath::CanUseStoreArtwork(
-                        id, item->data(GameListItemPath::FileTypeRole).toString())) {
+                        program_id, item->data(GameListItemPath::FileTypeRole).toString())) {
                     library_artwork->QueueGame(
-                        id, language, language_tag,
+                        program_id, language, language_tag,
                         item->data(GameListItemPath::PackagedCoverSizeRole).toInt(),
                         item->data(GameListItemPath::CustomCoverRole).toBool());
                 } else {
                     has_homebrew = true;
                 }
+                const QString title = item->data(GameListItemPath::TitleRole).toString();
+                if (!GameListItemPath::CanUseStoreArtwork(
+                        program_id, item->data(GameListItemPath::FileTypeRole).toString()) &&
+                    !item->data(GameListItemPath::HasIconRole).toBool()) {
+                    QueueArtworkLookup(program_id, title, false);
+                }
+                Spotlight::HeroArt::Instance().Prefetch(program_id, title);
             } else {
                 visit(item);
             }
@@ -853,7 +912,9 @@ void GameList::QueueArtworkLookups() {
 
 void GameList::QueueArtworkLookup(u64 program_id, const QString& title, bool forced) {
     const std::string& key = UISettings::values.steamgriddb_api_key.GetValue();
-    if (program_id == 0 || (!forced && key.empty())) {
+    if (program_id == 0 || title.trimmed().isEmpty() ||
+        (!forced && (!UISettings::values.steamgriddb_auto_art.GetValue() ||
+                     SteamGridDb::ArtworkDeclined(program_id)))) {
         return;
     }
     // A new key gives the games looked up with the old one another try.
@@ -917,13 +978,19 @@ void GameList::StartArtworkLookups() {
                 artwork_forced.remove(lookup.program_id);
             }
             // An automatic lookup only fills a game without artwork: artwork the user set while
-            // it ran stays.
+            // it ran stays. Once automatic artwork was turned off it saves nothing, and the game
+            // is looked up again when it is turned back on.
+            const bool auto_off =
+                !lookup.forced && !UISettings::values.steamgriddb_auto_art.GetValue();
+            if (auto_off && newest) {
+                artwork_attempted.remove(lookup.program_id);
+            }
             std::error_code ec;
             const bool artwork_added =
                 !lookup.forced &&
-                std::filesystem::exists(QtCommon::Game::CustomArtworkPath(lookup.program_id), ec);
-            // A SteamGridDB lookup whose key was cleared or replaced while it ran saves nothing.
-            // Nintendo's store is keyed by title ID, so its result is always current.
+                (auto_off ||
+                 std::filesystem::exists(QtCommon::Game::CustomArtworkPath(lookup.program_id), ec));
+            // A lookup whose key was cleared or replaced while it ran saves nothing.
             const bool key_current =
                 result.from_official_store ||
                 lookup.key == UISettings::values.steamgriddb_api_key.GetValue();
@@ -940,12 +1007,16 @@ void GameList::StartArtworkLookups() {
                                                           lookup.language_tag);
                 if (saved) {
                     LOG_INFO(Frontend, "Artwork saved for {:016X}", lookup.program_id);
+                    if (lookup.forced) {
+                        SteamGridDb::SetArtworkDeclined(lookup.program_id, false);
+                    }
                     artwork_saved.insert(lookup.program_id);
                     ShowArtwork(lookup.program_id);
                     emit ArtworkUpdated(lookup.program_id);
                 }
             } else if (newest && result.status != ArtworkLookupStatus::Found &&
                        result.status != ArtworkLookupStatus::Cancelled &&
+                       result.status != ArtworkLookupStatus::ProxyUnavailable &&
                        !artwork_failure_logged) {
                 // A found picture that was dropped is no failure, and neither is the result of a
                 // lookup replaced by a newer one, so the one log stays free.
@@ -981,10 +1052,9 @@ void GameList::StartArtworkLookups() {
                         return official;
                     }
                 }
-                if (!key.empty()) {
-                    return LookUpSteamGridDbArtwork(title, key, *cancel, prefer_newest);
-                }
-                return official;
+                return LookUpSteamGridDbArtwork(title, key, *cancel, prefer_newest,
+                                                SteamGridDbArt::Square,
+                                                SteamGridDb::ChosenGame(program_id));
             }));
     }
 }
@@ -1085,10 +1155,15 @@ void GameList::SetGameTitle(u64 program_id, const QString& title) {
     const bool forced = artwork_forced.contains(program_id);
     artwork_newest.remove(program_id);
     artwork_forced.remove(program_id);
-    // An automatic lookup only fills a game that still has no artwork.
+    // An automatic lookup only fills a game that still has no artwork. One dropped because
+    // automatic artwork is off runs again when it is turned back on.
+    if (!forced && !UISettings::values.steamgriddb_auto_art.GetValue()) {
+        artwork_attempted.remove(program_id);
+        return;
+    }
     std::error_code ec;
-    if (!forced &&
-        std::filesystem::exists(QtCommon::Game::CustomArtworkPath(program_id), ec)) {
+    if (search_title.isEmpty() ||
+        (!forced && std::filesystem::exists(QtCommon::Game::CustomArtworkPath(program_id), ec))) {
         return;
     }
     const u64 serial = ++artwork_serial;
@@ -1105,6 +1180,10 @@ void GameList::SetGameTitle(u64 program_id, const QString& title) {
 }
 
 void GameList::OnCustomArtworkChanged(u64 program_id) {
+    // Artwork the user removed is not looked up again on its own.
+    std::error_code ec;
+    SteamGridDb::SetArtworkDeclined(
+        program_id, !std::filesystem::exists(QtCommon::Game::CustomArtworkPath(program_id), ec));
     // A running lookup's result is dropped and a waiting one is not started.
     artwork_newest.remove(program_id);
     artwork_forced.remove(program_id);
@@ -1278,6 +1357,10 @@ void GameList::SetReportableProgramId(u64 program_id) {
     reportable_program_id = program_id;
 }
 
+void GameList::SetInstallAction(QAction* action) {
+    install_action = action;
+}
+
 void GameList::AddGamePopup(QMenu& context_menu, const QModelIndex& game) {
     const auto program_id = game.data(GameListItemPath::ProgramIdRole).toULongLong();
     const auto game_path = game.data(GameListItemPath::FullPathRole).toString();
@@ -1321,8 +1404,30 @@ void GameList::AddGamePopup(QMenu& context_menu, const QModelIndex& game) {
     QAction* ryujinx = context_menu.addAction(tr("Link to Ryujinx"));
     context_menu.addSeparator();
     QMenu* remove_menu = context_menu.addMenu(tr("Remove"));
-    QAction* remove_update = remove_menu->addAction(tr("Remove Installed Update"));
-    QAction* remove_dlc = remove_menu->addAction(tr("Remove All Installed DLC"));
+    QMenu* updates = context_menu.addMenu(tr("Updates and DLC"));
+    updates->menuAction()->setIcon(MenuIcon("download"));
+    updates->menuAction()->setVisible(program_id != 0);
+    QAction* install_content = updates->addAction(tr("Install update or DLC…"));
+    updates->addSeparator();
+    QAction* remove_update = updates->addAction(tr("Remove installed update"));
+    QAction* remove_dlc = updates->addAction(tr("Remove all installed DLC"));
+    // While an install writes the NAND, its contents can't be read or removed here.
+    const bool installing = install_action != nullptr && !install_action->isEnabled();
+    if (install_action != nullptr) {
+        install_content->setEnabled(install_action->isEnabled());
+        connect(install_action, &QAction::changed, install_content,
+                [install_content, source = install_action] {
+                    install_content->setEnabled(source->isEnabled());
+                });
+    }
+    if (program_id != 0 && !installing) {
+        remove_update->setEnabled(
+            ContentManager::HasInstalledUpdate(system.GetFileSystemController(), program_id));
+        remove_dlc->setEnabled(ContentManager::HasInstalledDLC(system, program_id));
+    } else {
+        remove_update->setEnabled(false);
+        remove_dlc->setEnabled(false);
+    }
     QAction* remove_custom_config = remove_menu->addAction(tr("Remove Custom Configuration"));
     QAction* remove_cache_storage = remove_menu->addAction(tr("Remove Cache Storage"));
     QAction* remove_gl_shader_cache = remove_menu->addAction(tr("Remove OpenGL Pipeline Cache"));
@@ -1459,6 +1564,8 @@ void GameList::AddGamePopup(QMenu& context_menu, const QModelIndex& game) {
     connect(remove_all_content, &QAction::triggered, this, [this, program_id]() {
         emit RemoveInstalledEntryRequested(program_id, QtCommon::Game::InstalledEntryType::Game);
     });
+    connect(install_content, &QAction::triggered, this,
+            [this, program_id]() { emit InstallContentRequested(program_id); });
     connect(remove_update, &QAction::triggered, this, [this, program_id]() {
         emit RemoveInstalledEntryRequested(program_id, QtCommon::Game::InstalledEntryType::Update);
     });

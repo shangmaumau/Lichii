@@ -94,12 +94,16 @@ public:
                                                   const QWidget& surface) const;
     void SetFilterVisible(bool visibility);
     bool IsEmpty() const;
+    QModelIndex SelectedGame() const;
     bool IsPopulating() const;
     bool IsVerifyingVisibleRows() const;
 
     void PopulateAsync(QVector<UISettings::GameDir>& game_dirs);
     void SetScanEnabled(bool enabled, bool stop_worker = true);
+    bool IsScanEnabled() const;
     void SetReportableProgramId(u64 program_id);
+    /// The File menu's NAND install action: while it is disabled an install is running.
+    void SetInstallAction(QAction* action);
 
     void SaveInterfaceLayout();
     void LoadInterfaceLayout();
@@ -162,6 +166,7 @@ signals:
     void PrepareShaderWarmRequested(u64 program_id, const std::string& game_path);
     void DeleteShaderWarmRequested(u64 program_id);
     void PrecompileShadersRequested(u64 program_id, const std::string& game_path, bool on);
+    void InstallContentRequested(u64 program_id);
     void RemoveInstalledEntryRequested(u64 program_id, QtCommon::Game::InstalledEntryType type);
     void RemoveFileRequested(u64 program_id, QtCommon::Game::GameListRemoveTarget target,
                              const std::string& game_path);
@@ -219,6 +224,8 @@ private:
 
     void RetranslateUI();
 
+    /// Queues a SteamGridDB lookup for every game without artwork and a banner prefetch for every
+    /// game, once per game per session, while automatic artwork is on.
     void QueueArtworkLookups();
     bool RecordLibraryChanges();
     /// Queues one game; forced lookups run again and replace existing custom artwork.
@@ -271,12 +278,14 @@ private:
     bool m_isTreeMode = true;
     bool m_populating = false;
     bool library_loading = true;
+    bool library_update_pending = false;
     QString refreshing_game_path;
     u64 refreshing_game_id{};
     QPoint refreshing_scroll;
     bool nup_conversion_running{};
     bool nx_tool_running{};
     u64 reportable_program_id{};
+    QAction* install_action{};
     QAbstractItemView* m_currentView = nullptr;
     QWidget* current_page = nullptr;
 

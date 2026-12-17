@@ -5,9 +5,11 @@
 #include <QLineEdit>
 #include <QTreeView>
 
+#include "lichii/game/game_home.h"
 #include "lichii/game/game_list.h"
 #include "lichii/game/search_field.h"
 #include "qt_common/config/uisettings.h"
+#include "qt_common/game_list/game_list_p.h"
 #include "qt_common/game_list/model.h"
 
 void GameList::SetSpotlightSearch(QLineEdit* editor) {
@@ -139,4 +141,17 @@ QModelIndex GameList::SpotlightSelection() {
         return spotlight_count == 1 ? GetFilterResult() : QModelIndex{};
     }
     return selected;
+}
+
+QModelIndex GameList::SelectedGame() const {
+    if (!m_currentView) {
+        return {};
+    }
+    const auto index = m_currentView->currentIndex().siblingAtColumn(0);
+    if (current_page == home_view && index.isValid()) {
+        return home_view->SourceIndex(index);
+    }
+    return index.data(GameListItem::TypeRole).value<GameListItemType>() == GameListItemType::Game
+               ? index
+               : QModelIndex{};
 }

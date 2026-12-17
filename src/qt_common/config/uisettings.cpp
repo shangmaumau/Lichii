@@ -49,7 +49,7 @@ const std::array<Shortcut, 36> default_hotkeys{{
     {QStringLiteral(QT_TRANSLATE_NOOP("Hotkeys", "Load/Remove Amiibo")).toStdString(),         QStringLiteral(QT_TRANSLATE_NOOP("Hotkeys", "Main Window")).toStdString(), {std::string("F2"),      std::string(""), Qt::WidgetWithChildrenShortcut, false}},
     {QStringLiteral(QT_TRANSLATE_NOOP("Hotkeys", "Browse Public Game Lobby")).toStdString(),   QStringLiteral(QT_TRANSLATE_NOOP("Hotkeys", "Main Window")).toStdString(), {std::string("Ctrl+B"),  std::string(""), Qt::ApplicationShortcut, false}},
     {QStringLiteral(QT_TRANSLATE_NOOP("Hotkeys", "Create Room")).toStdString(),                QStringLiteral(QT_TRANSLATE_NOOP("Hotkeys", "Main Window")).toStdString(), {std::string("Ctrl+N"),  std::string(""), Qt::ApplicationShortcut, false}},
-    {QStringLiteral(QT_TRANSLATE_NOOP("Hotkeys", "Direct Connect to Room")).toStdString(),     QStringLiteral(QT_TRANSLATE_NOOP("Hotkeys", "Main Window")).toStdString(), {std::string("Ctrl+C"),  std::string(""), Qt::ApplicationShortcut, false}},
+    {QStringLiteral(QT_TRANSLATE_NOOP("Hotkeys", "Direct Connect to Room")).toStdString(),     QStringLiteral(QT_TRANSLATE_NOOP("Hotkeys", "Main Window")).toStdString(), {std::string("Ctrl+C"),  std::string(""), Qt::WindowShortcut, false}},
     {QStringLiteral(QT_TRANSLATE_NOOP("Hotkeys", "Leave Room")).toStdString(),                 QStringLiteral(QT_TRANSLATE_NOOP("Hotkeys", "Main Window")).toStdString(), {std::string("Ctrl+L"),  std::string(""), Qt::ApplicationShortcut, false}},
     {QStringLiteral(QT_TRANSLATE_NOOP("Hotkeys", "Show Current Room")).toStdString(),          QStringLiteral(QT_TRANSLATE_NOOP("Hotkeys", "Main Window")).toStdString(), {std::string("Ctrl+R"),  std::string(""), Qt::ApplicationShortcut, false}},
     {QStringLiteral(QT_TRANSLATE_NOOP("Hotkeys", "Pause and Return to Game Library")).toStdString(), QStringLiteral(QT_TRANSLATE_NOOP("Hotkeys", "Main Window")).toStdString(), {std::string("Ctrl+Shift+H"), std::string("Home"), Qt::ApplicationShortcut, false}},
@@ -71,18 +71,24 @@ const std::array<Shortcut, 36> default_hotkeys{{
 // clang-format on
 
 const Themes themes{{
-    {"Lichii Dark", "lichii"},
-    {"Lichii Light", "lichii_light"},
+    {"Dark", "lichii"},
+    {"Light", "lichii_light"},
 }};
 
+std::string ThemeFromConfig(const std::string& theme) {
+    const bool light = theme == themes[size_t(Theme::Light)].second || theme == "default" ||
+                       theme == "colorful";
+    return themes[size_t(light ? Theme::Light : Theme::Dark)].second;
+}
+
 bool IsDarkTheme() {
-    return values.theme != "lichii_light";
+    return values.theme != themes[size_t(Theme::Light)].second;
 }
 
 bool IsLichiiTheme() {
-    return values.theme == "lichii" || values.theme == "lichii_light";
+    return values.theme == themes[size_t(Theme::Dark)].second ||
+           values.theme == themes[size_t(Theme::Light)].second;
 }
-
 
 Values values = {};
 
@@ -94,6 +100,8 @@ u32 CalculateWidth(u32 height, Settings::AspectRatio ratio) {
         return height * 21 / 9;
     case Settings::AspectRatio::R16_10:
         return height * 16 / 10;
+    case Settings::AspectRatio::R32_9:
+        return height * 32 / 9;
     case Settings::AspectRatio::R16_9:
     case Settings::AspectRatio::Stretch:
         // TODO: Move this function wherever appropriate to implement Stretched aspect

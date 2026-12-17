@@ -117,7 +117,6 @@ Launcher::Launcher(GameList* games_, const PlayTime::PlayTimeManager& playtime_,
     auto* more = new Menu(this);
     more->AddSharedMenu(actions.views, Icon(u"grid-four", Color::MenuInk, 16));
     more->AddSharedMenu(actions.tools, Icon(u"wrench", Color::MenuInk, 16));
-    more->AddSharedMenu(actions.multiplayer, Icon(u"users", Color::MenuInk, 16));
     more->AddSharedMenu(actions.help, Icon(u"question", Color::MenuInk, 16));
     if (actions.pin_menu) {
         more->addSeparator();
@@ -132,7 +131,7 @@ Launcher::Launcher(GameList* games_, const PlayTime::PlayTimeManager& playtime_,
                                      .toString(QKeySequence::NativeText)
                                      .replace(QLatin1Char('+'), QLatin1Char(' ')));
     });
-    top = new TopBar(search, add, actions.settings, more, this);
+    top = new TopBar(search, actions.multiplayer, add, actions.settings, more, this);
     top_bar = top;
     auto* column = new QVBoxLayout(this);
     column->setContentsMargins(0, 0, 0, 0);
@@ -156,6 +155,8 @@ Launcher::Launcher(GameList* games_, const PlayTime::PlayTimeManager& playtime_,
     connect(hero, &Hero::PlayRequested, games, &GameList::PlaySelected);
     connect(hero, &Hero::MenuRequested, games, &GameList::ShowSelectedGameMenu);
     connect(hero, &Hero::AddDirectoryRequested, games, &GameList::AddDirectory);
+    connect(hero, &Hero::HeightDragged, this, &Launcher::SetBannerHeight);
+    connect(hero, &Hero::HeightReset, this, [this] { SetBannerHeight(0); });
     connect(library, &LibraryHeader::SortChanged, games, &GameList::SetLibrarySort);
     connect(games, &GameList::LibraryChanged, this, &Launcher::UpdateSelection);
     connect(games, &GameList::LibrarySortChanged, library, &LibraryHeader::SetSortLabel);
@@ -168,7 +169,7 @@ Launcher::Launcher(GameList* games_, const PlayTime::PlayTimeManager& playtime_,
     fade.setDuration(150);
     connect(&fade, &QVariantAnimation::valueChanged, this, qOverload<>(&QWidget::update));
     connect(&HeroArt::Instance(), &HeroArt::Ready, this, [this](u64 program_id) {
-        if (program_id == art_id) {
+        if (program_id == art_id && UISettings::values.show_library_banner.GetValue()) {
             ShowArt(HeroArt::Instance().Image(program_id), tint);
         }
     });
@@ -188,7 +189,7 @@ void Launcher::SetLibraryAvailable(bool available) {
 
 void Launcher::SetActive(bool active) {
     spotlight_active = active;
-    hero->setVisible(active && height() >= 560);
+    LayoutHero();
     if (active) {
         games->UpdateSpotlightSelection();
         RequestBackdrop();
@@ -334,6 +335,7 @@ void Launcher::UpdateSelection(const QModelIndex& game, int count) {
         return;
     }
     showing_game = game.isValid();
+    library_count = count;
     library->SetCount(count);
     QString title = game.data(GameListItemPath::TitleRole).toString();
     if (title.isEmpty()) {
@@ -341,9 +343,21 @@ void Launcher::UpdateSelection(const QModelIndex& game, int count) {
     }
     const u64 id = game.data(GameListItemPath::ProgramIdRole).toULongLong();
     if (game.isValid()) {
-        hero->SetGame(title, Lichii::PlatformOf(game), playtime.GetPlayTime(id), id);
+        hero->SetGame(title, Lichii::PlatformOf(game), playtime.GetPlayTime(id), id,
+                      game.data(GameListItemPath::VersionRole).toString());
     } else {
         hero->SetEmpty(library_available, count == 0 && !games->IsPopulating());
+    }
+
+    if (!UISettings::values.show_library_banner.GetValue()) {
+        if (art_id != 0 || art_key != 0 || !art.isNull() || tint.isValid() ||
+            !fallback_art.isNull()) {
+            art_id = 0;
+            art_key = 0;
+            fallback_art = {};
+            ShowArt({}, {});
+        }
+        return;
     }
 
     const QPixmap icon = game.data(GameListItemPath::HasIconRole).toBool()
@@ -374,11 +388,12 @@ QRect Launcher::HeroArea() const {
 }
 
 Launcher::BackdropScene Launcher::Scene(QSize pixels, qreal ratio) const {
+    const bool show_banner = UISettings::values.show_library_banner.GetValue();
     BackdropScene out{
         .pixels = pixels,
         .ratio = ratio,
-        .art = art,
-        .tint = tint,
+        .art = show_banner ? art : QImage{},
+        .tint = show_banner ? tint : QColor{},
         .hero = HeroArea(),
         .light = IsLight(),
         .window = Color::Window(),
@@ -386,7 +401,7 @@ Launcher::BackdropScene Launcher::Scene(QSize pixels, qreal ratio) const {
         .scrim = Color::Scrim(),
     };
     const auto cover = hero->CoverRect();
-    if (!out.hero.isNull() && !cover.isEmpty()) {
+    if (show_banner && !out.hero.isNull() && !cover.isEmpty()) {
         out.icon = fallback_art.toImage();
         out.icon_target = cover.translated(out.hero.topLeft());
     }
@@ -509,11 +524,43 @@ bool Launcher::event(QEvent* event) {
 }
 
 void Launcher::resizeEvent(QResizeEvent* event) {
-    const auto size = event->size();
-    hero->setVisible(spotlight_active && size.height() >= 560);
-    const int height_budget = 206 + (size.height() - 800) * 45 / 100;
-    hero->setMaximumHeight(std::clamp(std::min(size.width() / 4, height_budget), 200, 290));
+    LayoutHero();
     QWidget::resizeEvent(event);
+}
+
+// A dragged banner keeps its height up to two fifths of the launcher, so the library keeps room.
+int Launcher::BannerLimit() const {
+    return std::clamp(height() * 2 / 5, Hero::MinimumHeight, Hero::MaximumHeight);
+}
+
+void Launcher::SetBannerHeight(int height) {
+    UISettings::values.banner_height =
+        height == 0 ? u16{0}
+                    : static_cast<u16>(std::clamp(height, Hero::MinimumHeight, BannerLimit()));
+    LayoutHero();
+}
+
+void Launcher::UpdateBannerVisibility() {
+    LayoutHero();
+    fade.stop();
+    backdrop = {};
+    previous_backdrop = {};
+    UpdateSelection(games->SelectedGame(), library_count);
+    backdrop_scene = ++scene;
+    update();
+}
+
+void Launcher::LayoutHero() {
+    hero->setVisible(spotlight_active && UISettings::values.show_library_banner.GetValue() &&
+                     height() >= 560);
+    const int chosen = UISettings::values.banner_height.GetValue();
+    if (chosen != 0) {
+        hero->setFixedHeight(std::clamp(chosen, Hero::MinimumHeight, BannerLimit()));
+        return;
+    }
+    const int height_budget = 186 + (height() - 800) * 45 / 100;
+    hero->setMinimumHeight(0);
+    hero->setMaximumHeight(std::clamp(std::min(width() / 4, height_budget), 180, 260));
 }
 
 void Launcher::paintEvent(QPaintEvent*) {

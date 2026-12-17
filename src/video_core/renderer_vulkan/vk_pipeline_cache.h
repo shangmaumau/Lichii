@@ -203,6 +203,12 @@ using VideoCommon::ShaderPools;
 struct ComputePipelineCacheEntry {
     std::unique_ptr<ComputePipeline> pipeline;
     std::string failure;
+    /// The bound-buffer register a CheckComputeHandleBanks refusal of that register's bank was
+    /// translated with (RetryableComputeHandleBank): the lookup key leaves it out, so a dispatch
+    /// that sets a usable one translates again
+    std::optional<u32> refused_bound_buffer;
+    /// Those translations so far, apart from the rebuilds (MaxComputeRebuilds)
+    u32 handle_bank_retries{};
     /// Constant buffer slots that were null pointers at translation (see NullStoragePointerSlots)
     std::vector<std::pair<u32, u32>> null_pointer_slots;
     /// Constant buffer slots bound as storage buffer pointers (see MappedStoragePointerKeys)
@@ -213,6 +219,10 @@ struct ComputePipelineCacheEntry {
     u32 rebuilds{};
     /// Whether a dispatch looked it up yet (kept only with EDEN_NX2_STUTTER_TRACE)
     bool used{};
+    /// Last Nx2ComputeWrites generation/address published for this entry's native shader.
+    u64 write_schema_generation{};
+    u64 write_schema_addr{};
+    u64 write_schema_as{};
     /// A rebuild whose driver compile runs on a worker; this entry's pipeline is used until it is
     /// built (a compile waited on by the dispatch stalled every GPU channel for 2-3 s)
     std::unique_ptr<ComputePipelineCacheEntry> pending_rebuild;
@@ -246,7 +256,7 @@ public:
         return dynamic_features;
     }
 
-    void TickFrame();
+    void TickFrame(bool allow_evict = true);
 
     [[nodiscard]] ComputePipeline* CurrentComputePipeline(u64& native_key);
     /// EDEN_NX2_RENDER_UNLEND_DISPATCH, on the back: CurrentComputePipeline when it is a plain
@@ -370,9 +380,12 @@ private:
     /// Cancels the v2 prebuild and waits for its running stages
     void StopBackgroundJobs();
 
-    /// Returns true when the file was written and replaced the previous one.
+    /// Returns true when the file was written and replaced the previous one. `whole`, if given,
+    /// says whether what was written holds all of the cache: false after a build overtook the
+    /// read (VK_INCOMPLETE) and the smaller cache the driver returned was written instead.
     bool SerializeVulkanPipelineCache(const std::filesystem::path& filename,
-                                      const vk::PipelineCache& pipeline_cache, u32 cache_version);
+                                      const vk::PipelineCache& pipeline_cache, u32 cache_version,
+                                      bool* whole = nullptr);
 
     /// Sets vulkan_pipeline_cache_restored when the file's contents were read back.
     vk::PipelineCache LoadVulkanPipelineCache(const std::filesystem::path& filename,

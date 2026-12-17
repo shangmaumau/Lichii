@@ -8,6 +8,15 @@ add_executable(nup_dialog_tests
     ../../lichii/game/artwork_image.cpp
     ../../lichii/util/icon_search.cpp
     ../../lichii/util/icon_search.h
+    ../../lichii/util/steamgriddb.cpp
+    ../../lichii/util/steamgriddb.h
+    ../../lichii/spotlight/dialog.cpp
+    ../../lichii/spotlight/menu.cpp
+    ../../lichii/spotlight/notice.cpp
+    ../../lichii/spotlight/style.cpp
+    ../../lichii/spotlight/theme.cpp
+    ../../lichii/spotlight/widgets.cpp
+    ../../../dist/qt_themes/lichii/spotlight.qrc
 )
 target_include_directories(nup_dialog_tests PRIVATE ../..)
 target_link_libraries(nup_dialog_tests PRIVATE

@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 
 #include <algorithm>
+#include <cstdlib>
 
 #include "lichii/spotlight/theme.h"
 
@@ -21,10 +22,28 @@ bool light_theme = false;
 int background_tone = 0;
 
 // At the highest tone Dark lifts its surfaces by 32 levels (#0b0c10 to #2b2c30) and Light lowers
-// them by 24 (#f6f4f8 to #dedce0); text ink closes 35% of its gap to full strength there.
+// them by 24 (#f6f4f8 to #dedce0); text ink closes 35% of its gap to full strength there. At the
+// lowest tone every surface keeps 40% of its distance to black (Dark) or white (Light), so raised
+// surfaces, menus and the settings deepen as far as the window does and keep their steps.
 constexpr int DarkLift = 32;
 constexpr int LightLift = 24;
+constexpr qreal DeepestShare = 0.4;
 constexpr qreal TextInkBoost = 0.35;
+#ifdef _WIN32
+constexpr auto WindowsChineseFallback = "Microsoft YaHei";
+bool has_windows_chinese_fallback = false;
+#endif
+
+QFont MakeFont(const QString& family) {
+#ifdef _WIN32
+    if (has_windows_chinese_fallback) {
+        QFont font;
+        font.setFamilies({family, QLatin1String(WindowsChineseFallback)});
+        return font;
+    }
+#endif
+    return QFont(family);
+}
 } // namespace
 
 bool IsLight() {
@@ -45,11 +64,18 @@ void SetBackgroundTone(int tone) {
 
 QColor Color::Surface(QRgb dark, QRgb light) {
     QColor color = Pick(dark, light);
-    const int lift = qRound(background_tone * (IsLight() ? -LightLift : DarkLift) / 100.0);
-    if (lift == 0) {
+    if (background_tone == 0) {
         return color;
     }
-    const auto move = [lift](int channel) { return std::clamp(channel + lift, 0, 255); };
+    const int extreme = IsLight() ? 255 : 0;
+    const auto move = [extreme](int channel) {
+        const int distance = std::abs(channel - extreme);
+        const qreal moved =
+            background_tone > 0
+                ? distance + background_tone * (IsLight() ? LightLift : DarkLift) / 100.0
+                : distance * (1 - (1 - DeepestShare) * background_tone / MinBackgroundTone);
+        return std::clamp(extreme == 0 ? qRound(moved) : 255 - qRound(moved), 0, 255);
+    };
     return QColor(move(color.red()), move(color.green()), move(color.blue()));
 }
 
@@ -144,10 +170,21 @@ void LoadFonts() {
                              "CalSans-Regular"}) {
         QFontDatabase::addApplicationFont(QStringLiteral(":/spotlight/fonts/%1.ttf").arg(QLatin1String(face)));
     }
+#ifdef _WIN32
+    const QString yahei = QLatin1String(WindowsChineseFallback);
+    has_windows_chinese_fallback = QFontDatabase::hasFamily(yahei);
+    if (has_windows_chinese_fallback) {
+        for (const QString& family : {QStringLiteral("Lexend"), QStringLiteral("Cal Sans")}) {
+            if (!QFont::substitutes(family).contains(yahei)) {
+                QFont::insertSubstitution(family, yahei);
+            }
+        }
+    }
+#endif
 }
 
 QFont Font(int pixel_size, int weight) {
-    QFont font(QStringLiteral("Lexend"));
+    QFont font = MakeFont(QStringLiteral("Lexend"));
     font.setPixelSize(pixel_size);
     font.setWeight(QFont::Weight(weight));
     font.setHintingPreference(QFont::PreferNoHinting);
@@ -155,7 +192,7 @@ QFont Font(int pixel_size, int weight) {
 }
 
 QFont DisplayFont(int pixel_size) {
-    QFont font(QStringLiteral("Cal Sans"));
+    QFont font = MakeFont(QStringLiteral("Cal Sans"));
     font.setPixelSize(pixel_size);
     font.setHintingPreference(QFont::PreferNoHinting);
     return font;

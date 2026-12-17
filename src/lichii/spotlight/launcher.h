@@ -58,6 +58,7 @@ public:
     bool IsEditingSearch(const QWidget* widget) const;
     bool HasControllerPlatformFilter() const;
     bool HandleControllerNavigation(const QWidget& focus, Qt::Key key, bool repeated);
+    void UpdateBannerVisibility();
 
 signals:
     void RescanRequested();
@@ -69,6 +70,9 @@ protected:
     void resizeEvent(QResizeEvent* event) override;
 
 private:
+    void LayoutHero();
+    int BannerLimit() const;
+    void SetBannerHeight(int height);
     void UpdateSelection(const QModelIndex& game, int count);
     void ShowArt(const QImage& image, const QColor& color);
     struct BackdropScene;
@@ -87,6 +91,7 @@ private:
     QWidget* top_bar = nullptr;
     bool spotlight_active = false;
     bool library_available = false;
+    int library_count = 0;
     bool showing_game = false;
 
     QImage art;

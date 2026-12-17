@@ -19,7 +19,8 @@ class WhatsNewDialog final : public QDialog {
 public:
     enum class StartupAction { None, Remember, Show };
 
-    explicit WhatsNewDialog(quint32 build, QDate build_date, bool include_pending, QWidget* parent);
+    explicit WhatsNewDialog(quint32 build, QDate build_date, bool include_pending, QWidget* parent,
+                            QString build_label = {});
 
     [[nodiscard]] static quint32 ParseBuildTag(std::string_view tag);
     [[nodiscard]] static StartupAction OnStartup(quint32 build, quint32 last_seen, bool first_start,
@@ -44,6 +45,7 @@ private:
     void ShowRelease(qsizetype index);
 
     const QList<Release> releases;
+    const QString current_label;
     qsizetype current_index{};
     QLabel* metadata{};
     QLabel* summary{};

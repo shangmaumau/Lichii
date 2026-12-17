@@ -80,6 +80,7 @@ struct Row {
     QString name;
     QString file_type;
     QString patches;
+    QString version;
     QString missing_key_reason;
     QString publisher;
     QByteArray icon;
@@ -154,13 +155,15 @@ inline QDataStream& operator>>(QDataStream& in, Stamp& stamp) {
 }
 
 inline QDataStream& operator<<(QDataStream& out, const Row& row) {
-    return out << row.path << row.name << row.file_type << row.patches << row.missing_key_reason << row.publisher
+    return out << row.path << row.name << row.file_type << row.patches << row.version
+               << row.missing_key_reason << row.publisher
                << row.icon << row.configuration << row.program_id << row.size << row.switch2 << row.loose
                << row.can_forward;
 }
 
 inline QDataStream& operator>>(QDataStream& in, Row& row) {
-    return in >> row.path >> row.name >> row.file_type >> row.patches >> row.missing_key_reason >> row.publisher >>
+    return in >> row.path >> row.name >> row.file_type >> row.patches >> row.version >>
+           row.missing_key_reason >> row.publisher >>
            row.icon >> row.configuration >> row.program_id >> row.size >> row.switch2 >> row.loose >>
            row.can_forward;
 }
@@ -257,7 +260,7 @@ struct Cache {
 
 private:
     static constexpr quint32 MAGIC = 0x4c58474c;
-    static constexpr quint32 VERSION = 4;
+    static constexpr quint32 VERSION = 7;
     static constexpr qint64 MAX_SIZE = 128 * 1024 * 1024;
 };
 

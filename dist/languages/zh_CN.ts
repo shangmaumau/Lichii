@@ -6535,6 +6535,58 @@ Restore defaults</source>
         <source>Stop the game to change the adapter.</source>
         <translation>请结束游戏后再更改网络适配器。</translation>
     </message>
+    <message>
+        <source>Save &amp; review</source>
+        <translation>保存并查看</translation>
+    </message>
+    <message>
+        <source>Saves your edits first. If you apply, all games use these settings instead of their own.</source>
+        <translation>先保存当前修改。应用后，所有游戏都会使用这些设置。</translation>
+    </message>
+    <message>
+        <source>Stop the game to apply recommended settings.</source>
+        <translation>请先停止游戏，再应用推荐设置。</translation>
+    </message>
+    <message>
+        <source>Show game banner</source>
+        <translation>显示游戏横幅</translation>
+    </message>
+    <message>
+        <source>Banner and background artwork above the library</source>
+        <translation>游戏库上方的横幅和背景图</translation>
+    </message>
+    <message>
+        <source>Show fullscreen controls hint</source>
+        <translation>显示全屏操作提示</translation>
+    </message>
+    <message>
+        <source>How to open the in-game menu and leave fullscreen</source>
+        <translation>提示如何打开游戏内菜单和退出全屏</translation>
+    </message>
+    <message>
+        <source>Show shader building popup in fullscreen</source>
+        <translation>在全屏时显示着色器编译提示</translation>
+    </message>
+    <message>
+        <source>Back off spinning threads</source>
+        <translation>让空转线程释放 CPU</translation>
+    </message>
+    <message>
+        <source>Gives the host CPU core away when a guest thread spins on empty yields</source>
+        <translation>游戏线程反复空转让步时，释放宿主 CPU 核心</translation>
+    </message>
+    <message>
+        <source>Select a game in the library to edit its settings.</source>
+        <translation>在游戏库中选择要调整设置的游戏。</translation>
+    </message>
+    <message>
+        <source>Also scan game folders for updates and DLC</source>
+        <translation>同时在游戏目录中扫描更新与 DLC</translation>
+    </message>
+    <message>
+        <source>For updates and DLC kept next to the games</source>
+        <translation>适用于与游戏存放在同一目录的更新与 DLC</translation>
+    </message>
 </context>
 
 <context>
@@ -11902,6 +11954,22 @@ Drag points to change position, or double-click table cells to edit values.</sou
         <source>%1 games</source>
         <translation>%1 个游戏</translation>
     </message>
+    <message>
+        <source>Updates and DLC</source>
+        <translation>更新与 DLC</translation>
+    </message>
+    <message>
+        <source>Install update or DLC…</source>
+        <translation>安装更新或 DLC…</translation>
+    </message>
+    <message>
+        <source>Remove installed update</source>
+        <translation>移除已安装的更新</translation>
+    </message>
+    <message>
+        <source>Remove all installed DLC</source>
+        <translation>移除所有已安装的 DLC</translation>
+    </message>
 </context>
 
 <context>
@@ -15667,6 +15735,38 @@ Would you like to bypass this and exit anyway?</source>
         <location filename="../../src/lichii/main_window.cpp" line="7298"></location>
         <source>The running game asked Lichii not to exit. Any unsaved progress will be lost.</source>
         <translation>当前游戏请求 Lichii 保持运行。退出将丢失未保存的进度。</translation>
+    </message>
+    <message>
+        <source>Export Settings</source>
+        <translation>导出设置</translation>
+    </message>
+    <message>
+        <source>Import Settings</source>
+        <translation>导入设置</translation>
+    </message>
+    <message>
+        <source>&amp;Export Settings...</source>
+        <translation>导出设置(&amp;E)…</translation>
+    </message>
+    <message>
+        <source>&amp;Import Settings...</source>
+        <translation>导入设置(&amp;I)…</translation>
+    </message>
+    <message>
+        <source>Undo Settings Import</source>
+        <translation>撤销设置导入</translation>
+    </message>
+    <message>
+        <source>Install Update or DLC</source>
+        <translation>安装更新或 DLC</translation>
+    </message>
+    <message>
+        <source>Running game</source>
+        <translation>当前运行的游戏</translation>
+    </message>
+    <message>
+        <source>Lichii settings (*.%1)</source>
+        <translation>Lichii 设置 (*.%1)</translation>
     </message>
 </context>
 
@@ -21018,6 +21118,46 @@ p, li { white-space: pre-wrap; }
         <source>Use global setting</source>
         <translation>使用全局设置</translation>
     </message>
+    <message>
+        <source>Quick settings</source>
+        <translation>快速设置</translation>
+    </message>
+    <message>
+        <source>Global settings</source>
+        <translation>全局设置</translation>
+    </message>
+    <message>
+        <source>Picture &amp; speed</source>
+        <translation>画面与速度</translation>
+    </message>
+    <message>
+        <source>Frame rate</source>
+        <translation>帧率</translation>
+    </message>
+    <message>
+        <source>Reset game</source>
+        <translation>重置游戏设置</translation>
+    </message>
+    <message>
+        <source>Reset settings</source>
+        <translation>重置设置</translation>
+    </message>
+    <message>
+        <source>Show %1 in %2</source>
+        <translation>在 %2 中查看 %1</translation>
+    </message>
+    <message>
+        <source>Custom FPS</source>
+        <translation>自定义帧率</translation>
+    </message>
+    <message>
+        <source>Custom limit</source>
+        <translation>自定义上限</translation>
+    </message>
+    <message>
+        <source>Enter a whole number from %1 to %2.</source>
+        <translation>请输入 %1 到 %2 之间的整数。</translation>
+    </message>
 </context>
 
 <context>
@@ -21118,6 +21258,18 @@ p, li { white-space: pre-wrap; }
         <location filename="../../src/lichii/spotlight/top_bar.cpp" line="573"></location>
         <source>More menus</source>
         <translation>更多菜单</translation>
+    </message>
+    <message>
+        <source>Multiplayer</source>
+        <translation>多人游戏</translation>
+    </message>
+    <message>
+        <source>Multiplayer rooms and public lobby</source>
+        <translation>多人游戏房间与公共大厅</translation>
+    </message>
+    <message>
+        <source>Tools &amp; help</source>
+        <translation>工具与帮助</translation>
     </message>
 </context>
 

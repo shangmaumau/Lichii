@@ -142,6 +142,7 @@ void NewUserDialog::setup(Common::UUID uuid, const std::string& username, const 
     connect(ui->selectImage, &QAbstractButton::clicked, this, &NewUserDialog::selectImage);
     connect(ui->setAvatar, &QAbstractButton::clicked, this, &NewUserDialog::setAvatar);
     connect(ui->generate, &QAbstractButton::clicked, this, &NewUserDialog::generateUUID);
+    connect(ui->generate, &QAbstractButton::clicked, this, &NewUserDialog::verifyUser);
 
     connect(this, &NewUserDialog::isDefaultAvatarChanged, this, &NewUserDialog::updateRevertButton);
     connect(this, &QDialog::accepted, this, &NewUserDialog::dispatchUser);

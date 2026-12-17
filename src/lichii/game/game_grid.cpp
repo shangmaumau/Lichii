@@ -7,6 +7,7 @@
 #include <QApplication>
 #include <QMouseEvent>
 #include <QStyle>
+#include <QScrollBar>
 #include <QToolTip>
 
 #include "lichii/game/game_grid.h"
@@ -153,6 +154,33 @@ QModelIndex GameGrid::indexAt(const QPoint& point) const {
     const QModelIndex index =
         QListView::indexAt(point - QPoint(SpotlightCard::HitShift, SpotlightCard::HitShift));
     return index.isValid() && m_gameCard->HitTest(point, visualRect(index)) ? index : QModelIndex{};
+}
+
+// A tile reaches HitShift past the bottom of its cell, so the view scrolls to the tile instead of
+// the cell, and lines rows up with the top edge so the row above is not cut off.
+void GameGrid::scrollTo(const QModelIndex& index, ScrollHint hint) {
+    const int row = gridSize().height();
+    if (hint != EnsureVisible || !index.isValid() || row <= 0) {
+        QListView::scrollTo(index, hint);
+        return;
+    }
+    const QRect cell = rectForIndex(index);
+    const int first = rectForIndex(model()->index(0, modelColumn(), rootIndex())).top();
+    const int bottom = cell.bottom() + 1 + SpotlightCard::HitShift;
+    int offset = verticalOffset();
+    if (cell.top() < offset) {
+        offset = cell.top();
+    } else if (bottom > offset + viewport()->height()) {
+        const int needed = bottom - viewport()->height() - first;
+        offset = std::min(first + (needed + row - 1) / row * row, cell.top());
+    }
+    verticalScrollBar()->setValue(offset);
+}
+
+void GameGrid::updateGeometries() {
+    QListView::updateGeometries();
+    const int reach = contentsSize().height() + SpotlightCard::HitShift - viewport()->height();
+    verticalScrollBar()->setRange(0, std::max(0, reach));
 }
 
 void GameGrid::setSelection(const QRect& rect, QItemSelectionModel::SelectionFlags command) {

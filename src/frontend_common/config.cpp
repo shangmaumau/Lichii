@@ -302,16 +302,18 @@ void Config::SetUpIni() {
 
 #ifndef __ANDROID__
     if (new_global_config) {
-        BeginGroup(Settings::TranslateCategory(Settings::Category::Renderer));
         const auto seed = [this](const Settings::BasicSetting& setting, const std::string& value) {
+            BeginGroup(Settings::TranslateCategory(setting.GetCategory()));
             WriteStringSetting(setting.GetLabel(), value);
             WriteBooleanSetting(setting.GetLabel() + "\\default", false);
+            EndGroup();
         };
         seed(Settings::values.scaling_filter, ToString(u32(Settings::ScalingFilter::Fsr3)));
         seed(Settings::values.gpu_accuracy, ToString(u32(Settings::GpuAccuracy::Low)));
         seed(Settings::values.nvdec_emulation, ToString(u32(Settings::NvdecEmulation::Gpu)));
         seed(Settings::values.async_presentation, ToString(true));
-        EndGroup();
+        seed(Settings::values.device_name, "Lichii");
+        seed(Settings::values.eden_username, "Lichii");
     }
 #endif
 }
@@ -567,6 +569,15 @@ void Config::ReadRendererValues() {
     ReadCategory(Settings::Category::RendererHacks);
     ReadCategory(Settings::Category::RendererExtensions);
     ReadCategory(Settings::Category::RendererDebug);
+
+    // One-time upgrade: render_thread previously defaulted to false, leaving existing configs
+    // running GPUBack + GPURender on one thread. Enable it once unless already migrated.
+    if (!ReadBooleanSetting(std::string("render_thread_default_migrated"), false)) {
+        if ((global || !Settings::values.render_thread.UsingGlobal()) &&
+            !Settings::values.render_thread.GetValue()) {
+            Settings::values.render_thread.SetValue(true);
+        }
+    }
 
     Settings::RefreshNvidiaDlssRuntimeSettings();
 
@@ -876,6 +887,7 @@ void Config::SaveRendererValues() {
     WriteCategory(Settings::Category::RendererHacks);
     WriteCategory(Settings::Category::RendererExtensions);
     WriteCategory(Settings::Category::RendererDebug);
+    WriteBooleanSetting(std::string("render_thread_default_migrated"), true);
 
     EndGroup();
 }
@@ -1117,7 +1129,10 @@ void Config::ReadSettingGeneric(Settings::BasicSetting* const setting) {
 
     bool use_global = true;
     if (setting->Switchable() && !global) {
-        use_global = ReadBooleanSetting(std::string(key).append("\\use_global"), std::make_optional(true));
+        use_global = (desktop_global_only &&
+                      std::ranges::find(desktop_global_only_settings, setting->GetLabel()) !=
+                          desktop_global_only_settings.end()) ||
+                     ReadBooleanSetting(std::string(key).append("\\use_global"), std::make_optional(true));
         setting->SetGlobal(use_global);
     }
 

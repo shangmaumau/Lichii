@@ -66,10 +66,13 @@ public:
     /// The Map buttons page (Paper: controls-map-buttons): the player picker over the player pages,
     /// each with the console row under it. Built on the first call.
     QWidget* MappingPage();
+    QWidget* BindConsoleMode();
 
 signals:
     /// The picker's Advanced option was chosen.
     void AdvancedRequested();
+    /// Console mode was enabled or disabled for the controller type.
+    void DockedStateChanged();
 
 private:
     void changeEvent(QEvent* event) override;

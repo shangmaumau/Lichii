@@ -310,12 +310,48 @@ public:
         }
         const auto* style = item.widget ? item.widget->style() : QApplication::style();
         style->drawControl(QStyle::CE_ItemViewItem, &item, painter, item.widget);
+
+    }
+};
+
+class LibraryTreeHeader final : public QHeaderView {
+public:
+    explicit LibraryTreeHeader(QWidget* parent) : QHeaderView(Qt::Horizontal, parent) {}
+
+protected:
+    QSize sizeHint() const override {
+        return {QHeaderView::sizeHint().width(), 36};
+    }
+
+    void paintSection(QPainter* painter, const QRect& rect, int section) const override {
+        using namespace Spotlight;
+        painter->save();
+        painter->setPen(Color::Divider());
+        painter->drawLine(rect.bottomLeft(), rect.bottomRight());
+        const bool sorted = isSortIndicatorShown() && sortIndicatorSection() == section;
+        painter->setFont(Font(12, 600));
+        painter->setPen(sorted ? Color::Text() : Color::TextMuted());
+        const QRect text = rect.adjusted(6, 0, -4, 0);
+        const QString label = painter->fontMetrics().elidedText(
+            model()->headerData(section, orientation()).toString(), Qt::ElideRight,
+            text.width() - (sorted ? 16 : 0));
+        painter->drawText(text, Qt::AlignVCenter | Qt::AlignLeft, label);
+        if (sorted) {
+            painter->drawPixmap(text.left() + painter->fontMetrics().horizontalAdvance(label) + 4,
+                                rect.center().y() - 5,
+                                IconPixmap(sortIndicatorOrder() == Qt::DescendingOrder
+                                               ? u"caret-down"
+                                               : u"caret-up",
+                                           12, Color::Text(), devicePixelRatioF()));
+        }
+        painter->restore();
     }
 };
 
 } // namespace
 
 GameTree::GameTree(QWidget* parent) : QTreeView{parent} {
+    setHeader(new LibraryTreeHeader(this));
     setItemDelegateForColumn(GameListModel::COLUMN_NAME, new LichiiNameDelegate(this));
     setItemDelegateForColumn(GameListModel::COLUMN_ADD_ONS, new AddOnsDelegate(this));
     setObjectName(QStringLiteral("spotlightTree"));

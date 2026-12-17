@@ -298,6 +298,9 @@ struct Values {
                                            true,
                                            &use_custom_cpu_ticks};
 
+    // Give the host core away while a guest thread spins on yields that find nothing to switch to.
+    SwitchableSetting<bool> yield_backoff{linkage, false, "yield_backoff", Category::Cpu};
+
     Setting<bool> cpuopt_page_tables{linkage, true, "cpuopt_page_tables", Category::CpuDebug};
     Setting<bool> cpuopt_block_linking{linkage, true, "cpuopt_block_linking", Category::CpuDebug};
     Setting<bool> cpuopt_return_stack_buffer{linkage, true, "cpuopt_return_stack_buffer",
@@ -561,6 +564,24 @@ struct Values {
                                                           false,
                                                           &frame_gen};
 
+    SwitchableSetting<bool> frame_gen_flyhigh_precise_motion{linkage,
+                                                             false,
+                                                             "frame_gen_flyhigh_precise_motion",
+                                                             Category::Renderer,
+                                                             Specialization::Default,
+                                                             true,
+                                                             false,
+                                                             &frame_gen};
+
+    SwitchableSetting<bool> frame_gen_flyhigh_gpu_priority{linkage,
+                                                           false,
+                                                           "frame_gen_flyhigh_gpu_priority",
+                                                           Category::Renderer,
+                                                           Specialization::Default,
+                                                           true,
+                                                           false,
+                                                           &frame_gen};
+
     SwitchableSetting<bool> frame_gen_dump_flow{linkage, false, "frame_gen_dump_flow",
                                                 Category::Renderer};
 
@@ -771,9 +792,9 @@ struct Values {
                                                   true};
 
     // The GPU render thread (video_core/gpu_split.cpp, the render follower): records Vulkan
-    // commands off the GPU back thread. Experimental, so off by default; EDEN_NX2_RENDER_FOLLOWER
-    // overrides it either way.
-    SwitchableSetting<bool> render_thread{linkage, false, "render_thread",
+    // commands off the GPU back thread on supported drivers. On by default;
+    // EDEN_NX2_RENDER_FOLLOWER overrides it either way.
+    SwitchableSetting<bool> render_thread{linkage, true, "render_thread",
                                           Category::RendererAdvanced};
 
 #ifdef __ANDROID__
@@ -964,6 +985,7 @@ struct Values {
                                               Category::Controls};
     SwitchableSetting<bool> enable_accurate_vibrations{linkage, false, "enable_accurate_vibrations",
                                                        Category::Controls};
+    Setting<bool> enable_renhdrum{linkage, false, "enable_renhdrum", Category::Controls};
     // Only tested on Windows so far; on Linux (PipeWire) the haptics play through the speaker
     Setting<bool> enable_dualsense_haptics{linkage,
 #ifdef _WIN32
@@ -1117,7 +1139,8 @@ struct Values {
     // Network
     Setting<std::string> network_interface{linkage, std::string(), "network_interface",
                                            Category::Network};
-    SwitchableSetting<bool> airplane_mode{linkage, true, "airplane_mode", Category::Network};
+    SwitchableSetting<bool> airplane_mode{
+        linkage, true, "airplane_mode", Category::Network, Specialization::Default, true, true};
     Setting<bool> lan_play{linkage, false, "lan_play", Category::Network};
     Setting<bool> nextendo_enabled{linkage, false, "nextendo_enabled", Category::Network};
     // Replaces the current user's nickname and icon with the Nextendo account's.
@@ -1250,6 +1273,9 @@ void ToggleSlowMode();
 CpuClock GuestCpuClock();
 bool SyncCoreSpeedEnabled();
 FramePacingMode HostFramePacingMode();
+// Frames per second the Vulkan presenter holds, 0 for none: frame_pacing_mode when it isn't Auto,
+// else fps_limit for a Switch 1 game (a Switch 2 game's present is held to it in nx2:vi2).
+u32 HostFrameRateCap(bool switch_2);
 
 std::string GetTimeZoneString(TimeZone time_zone);
 

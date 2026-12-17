@@ -17,6 +17,7 @@ public:
 
     void ReloadAllValues() override;
     void SaveAllValues() override;
+    void SaveShowFullscreenHint(bool show);
     bool IsAutoGraphicsPreset();
     void SetAutoGraphicsPreset(bool enabled);
     void SaveLastSeenRelease(u32 build);

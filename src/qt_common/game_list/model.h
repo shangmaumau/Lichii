@@ -51,6 +51,11 @@ public:
     bool IsVerifying() const {
         return scan_in_progress;
     }
+    /// Whether the scan has registered every update and add-on, so a game can start before it
+    /// ends.
+    bool IsContentReady() const {
+        return content_ready;
+    }
     /// Whether a game shows the library folder it came from because another folder has it too.
     bool HasLibraryFolderNames() const {
         return has_library_folder_names;
@@ -62,6 +67,9 @@ public:
     void PopulateAsync(QVector<UISettings::GameDir>& game_dirs);
     void WorkerEvent();
     void SetScanEnabled(bool enabled, bool stop_worker = true);
+    bool IsScanEnabled() const {
+        return scan_enabled;
+    }
 
     bool IsEmpty() const;
     bool HasGames() const;
@@ -80,6 +88,8 @@ signals:
     void ShowList(bool show);
     void RowsAboutToChange();
     void RowsReady();
+    /// Rows were added to a library already shown while the scan reads the rest.
+    void RowsAdded();
     void PopulatingCompleted();
     void PopulatingStarted();
     void SaveConfig();
@@ -91,6 +101,8 @@ private:
     void RemoveFavorite(u64 program_id);
     void StartScan(QVector<UISettings::GameDir>& game_dirs, const QStringList& changed_paths);
     void ShowCachedScan();
+    void ShowRowsWhileScanning();
+    void ScanRowsAdded();
     void ResetForVerifiedScan();
     void DonePopulating(const QStringList& watch_list);
     void FinishRows();
@@ -109,6 +121,8 @@ private:
     std::vector<std::unique_ptr<GameListDir>> scanned_directories;
     bool scan_enabled = true;
     bool scan_in_progress = false;
+    bool content_ready = false;
+    bool scan_rows_shown = false;
     bool showing_snapshot = false;
     bool scan_queued = false;
     bool content_changed = false;

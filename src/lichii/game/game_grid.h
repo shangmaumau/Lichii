@@ -32,6 +32,7 @@ public:
     void SetFolderRow(bool shown);
 
     QModelIndex indexAt(const QPoint& point) const override;
+    void scrollTo(const QModelIndex& index, ScrollHint hint = EnsureVisible) override;
 
 signals:
     void PlayRequested(const QModelIndex& game);
@@ -44,6 +45,7 @@ protected:
     bool viewportEvent(QEvent* event) override;
     void paintEvent(QPaintEvent* event) override;
     void resizeEvent(QResizeEvent* event) override;
+    void updateGeometries() override;
     void scrollContentsBy(int dx, int dy) override;
     void setSelection(const QRect& rect, QItemSelectionModel::SelectionFlags command) override;
     void dataChanged(const QModelIndex& top_left, const QModelIndex& bottom_right,

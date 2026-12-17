@@ -3059,7 +3059,7 @@ Para: %2</translation>
         <source>Failed to migrate save data:
 %1</source>
         <translation>Falha ao migrar salvamento:
-1%</translation>
+%1</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_filesystem.cpp" line="258"/>
