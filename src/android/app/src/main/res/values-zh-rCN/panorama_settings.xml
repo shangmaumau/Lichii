@@ -1,0 +1,17 @@
+<resources>
+    <string name="panorama_settings_emulation">模拟</string>
+    <string name="panorama_settings_app">应用</string>
+    <string name="panorama_settings_management">管理</string>
+    <string name="panorama_settings_tools">工具</string>
+    <string name="panorama_settings_appearance">外观</string>
+    <string name="panorama_settings_manage_data">管理数据</string>
+    <string name="panorama_settings_graphics_summary">分辨率、缩放与垂直同步</string>
+    <string name="panorama_settings_resolution">分辨率</string>
+    <string name="panorama_settings_filter">缩放滤镜</string>
+    <string name="panorama_settings_antialiasing">抗锯齿</string>
+    <string name="panorama_settings_post_processing">后处理</string>
+    <string name="panorama_settings_use_global">使用全局设置</string>
+    <string name="panorama_settings_use_global_confirm">要将此处可编辑的图形设置恢复为全局值吗？仅影响 %1$s。</string>
+    <string name="panorama_settings_no_overrides">没有可清除的自定义图形设置。</string>
+    <string name="panorama_settings_scope">此处的更改仅适用于 %1$s。</string>
+</resources>

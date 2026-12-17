@@ -1,0 +1,5 @@
+<resources>
+    <string name="library_view">游戏库布局</string>
+    <string name="library_recent">最近游玩</string>
+    <string name="library_shortcut">添加快捷方式到主屏幕</string>
+</resources>

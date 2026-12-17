@@ -743,12 +743,17 @@ QString SnapshotSource(QTemporaryFile& snapshot, const QString& path, const QByt
     const qint64 limit = raw_patch  ? MaxPatchBytes
                          : external ? MaxExternalArchiveBytes
                                     : MaxArchiveBytes;
-    const QString kind = raw_patch ? u"patch"_s : external ? u"archive"_s : u"ZIP"_s;
+    const QString kind = raw_patch  ? QCoreApplication::translate("ModStore", "patch")
+                         : external ? QCoreApplication::translate("ModStore", "archive")
+                                    : u"ZIP"_s;
     const QString limit_error =
-        u"The downloaded %1 exceeds the %2 MiB limit."_s.arg(kind).arg(limit / (1024 * 1024));
+        QCoreApplication::translate("ModStore", "The downloaded %1 exceeds the %2 MiB limit.")
+            .arg(kind)
+            .arg(limit / (1024 * 1024));
     QFile source(path);
     if (!IsRegularFile(path) || !source.open(QIODevice::ReadOnly) || !snapshot.open()) {
-        return u"Could not open the downloaded %1."_s.arg(kind);
+        return QCoreApplication::translate("ModStore", "Could not open the downloaded %1.")
+            .arg(kind);
     }
     if (source.size() > limit) {
         return limit_error;
@@ -757,7 +762,8 @@ QString SnapshotSource(QTemporaryFile& snapshot, const QString& path, const QByt
     for (qint64 total = 0;;) {
         const QByteArray block = source.read(ChunkSize);
         if (source.error() != QFileDevice::NoError) {
-            return u"Could not read the downloaded %1."_s.arg(kind);
+            return QCoreApplication::translate("ModStore", "Could not read the downloaded %1.")
+                .arg(kind);
         }
         if (block.isEmpty()) {
             break;
@@ -768,14 +774,18 @@ QString SnapshotSource(QTemporaryFile& snapshot, const QString& path, const QByt
         }
         hash.addData(block);
         if (snapshot.write(block) != block.size()) {
-            return u"Could not stage the downloaded %1."_s.arg(kind);
+            return QCoreApplication::translate("ModStore", "Could not stage the downloaded %1.")
+                .arg(kind);
         }
     }
     if (hash.result() != sha256) {
-        return u"The downloaded %1 does not match its expected SHA-256."_s.arg(kind);
+        return QCoreApplication::translate("ModStore",
+                                           "The downloaded %1 does not match its expected SHA-256.")
+            .arg(kind);
     }
     if (!snapshot.flush() || !snapshot.seek(0)) {
-        return u"Could not stage the downloaded %1."_s.arg(kind);
+        return QCoreApplication::translate("ModStore", "Could not stage the downloaded %1.")
+            .arg(kind);
     }
     return {};
 }
@@ -882,7 +892,8 @@ std::optional<QString> EntryName(archive_entry* entry, bool directory) {
 
 QString ReadLibArchiveEntries(const QString& path, ArchiveFormat format,
                               QList<ArchiveEntry>& entries) {
-    const QString unsafe = u"The archive is malformed or contains unsafe entries."_s;
+    const QString unsafe = QCoreApplication::translate(
+        "ModStore", "The archive is malformed or contains unsafe entries.");
     LibArchiveReader reader(path, format);
     if (!reader.IsOpen()) {
         return unsafe;
@@ -894,7 +905,8 @@ QString ReadLibArchiveEntries(const QString& path, ArchiveFormat format,
     while ((status = archive_read_next_header(reader.Handle(), &header)) == ARCHIVE_OK) {
         const EntryKind kind = ClassifyEntry(header);
         if (kind == EntryKind::Encrypted) {
-            return u"The archive is password-protected, so it cannot be installed."_s;
+            return QCoreApplication::translate(
+                "ModStore", "The archive is password-protected, so it cannot be installed.");
         }
         if (kind == EntryKind::Unsafe || entries.size() >= MaxExternalEntries) {
             return unsafe;
@@ -917,7 +929,9 @@ QString ReadLibArchiveEntries(const QString& path, ArchiveFormat format,
     }
     if (status != ARCHIVE_EOF) {
         return archive_read_has_encrypted_entries(reader.Handle()) > 0
-                   ? u"The archive is password-protected, so it cannot be installed."_s
+                   ? QCoreApplication::translate(
+                         "ModStore",
+                         "The archive is password-protected, so it cannot be installed.")
                    : unsafe;
     }
     return entries.isEmpty() ? unsafe : QString{};
@@ -1220,9 +1234,10 @@ QString InstallPreparedMod(const QString& root, const QString& title, const QStr
     QDir mods_dir(QDir(root).absolutePath());
     const QDir title_dir(mods_dir.filePath(title));
     const QString destination = title_dir.filePath(mod_id);
-    const QString root_error = u"The mods directory is unavailable or is a link."_s;
-    const QString conflict_error =
-        u"An existing mod folder is not owned by the Lichii Mod Store."_s;
+    const QString root_error =
+        QCoreApplication::translate("ModStore", "The mods directory is unavailable or is a link.");
+    const QString conflict_error = QCoreApplication::translate(
+        "ModStore", "An existing mod folder is not owned by the Lichii Mod Store.");
     if (!IsDirectory(mods_dir.path()) &&
         (!IsAbsent(mods_dir.path()) || !QDir().mkpath(mods_dir.path()) ||
          !IsDirectory(mods_dir.path()))) {
@@ -1230,7 +1245,8 @@ QString InstallPreparedMod(const QString& root, const QString& title, const QStr
     }
     QTemporaryDir transaction(mods_dir.filePath(StagingTemplate));
     if (!transaction.isValid()) {
-        return u"Could not create a staging folder in the mods directory."_s;
+        return QCoreApplication::translate(
+            "ModStore", "Could not create a staging folder in the mods directory.");
     }
     const QDir stage(transaction.filePath(u"new"_s));
     if (!QDir().mkdir(stage.path()) || !stage_payload(stage)) {
@@ -1244,7 +1260,7 @@ QString InstallPreparedMod(const QString& root, const QString& title, const QStr
     }
     if (!details.thumbnail_jpeg.isEmpty() && details.thumbnail_jpeg.size() <= MaxThumbnailBytes &&
         !WriteNewFile(stage.filePath(ThumbnailName), details.thumbnail_jpeg)) {
-        return u"Could not write the mod thumbnail."_s;
+        return QCoreApplication::translate("ModStore", "Could not write the mod thumbnail.");
     }
 
     QJsonObject object{
@@ -1266,7 +1282,8 @@ QString InstallPreparedMod(const QString& root, const QString& title, const QStr
     }
     if (!WriteNewFile(stage.filePath(ManifestName),
                       QJsonDocument(object).toJson(QJsonDocument::Compact))) {
-        return u"Could not write the mod ownership manifest."_s;
+        return QCoreApplication::translate("ModStore",
+                                           "Could not write the mod ownership manifest.");
     }
 
     const std::scoped_lock lock(install_mutex);
@@ -1286,16 +1303,20 @@ QString InstallPreparedMod(const QString& root, const QString& title, const QStr
             return conflict_error;
         }
         if (!mods_dir.rename(destination, backup)) {
-            return u"Could not move the previous mod out of the way."_s;
+            return QCoreApplication::translate("ModStore",
+                                               "Could not move the previous mod out of the way.");
         }
     }
     if (!mods_dir.rename(stage.path(), destination)) {
         if (updating && !mods_dir.rename(backup, destination)) {
             transaction.setAutoRemove(false);
-            return u"Could not install or restore the mod. The previous files are in %1."_s.arg(
-                backup);
+            return QCoreApplication::translate(
+                       "ModStore",
+                       "Could not install or restore the mod. The previous files are in %1.")
+                .arg(backup);
         }
-        return u"Could not move the staged mod into the mods directory."_s;
+        return QCoreApplication::translate(
+            "ModStore", "Could not move the staged mod into the mods directory.");
     }
     return {};
 }
@@ -1320,7 +1341,8 @@ InstallResult InstallMod(const QString& root, const QString& title_id, const QSt
                          const QByteArray& sha256, bool external, const InstallDetails& details) {
     if (!IsInstallInfo(root, title_id, mod_id, name, version, sha256) ||
         details.components.size() > MaxComponents) {
-        return {u"The mod installation information is invalid."_s};
+        return {QCoreApplication::translate("ModStore",
+                                            "The mod installation information is invalid.")};
     }
     QTemporaryFile snapshot;
     if (const QString error = SnapshotSource(snapshot, archive_path, sha256, false, external);
@@ -1329,15 +1351,18 @@ InstallResult InstallMod(const QString& root, const QString& title_id, const QSt
     }
     const auto format = DetectFormat(snapshot);
     if (!format || (!external && format != ArchiveFormat::Zip)) {
-        return {external ? u"The download is not a ZIP, RAR or 7z archive."_s
-                         : u"The download is not a ZIP archive."_s};
+        return {external ? QCoreApplication::translate(
+                               "ModStore", "The download is not a ZIP, RAR or 7z archive.")
+                         : QCoreApplication::translate("ModStore",
+                                                       "The download is not a ZIP archive.")};
     }
     QuaZip zip(&snapshot);
     QList<ArchiveEntry> entries;
     if (format == ArchiveFormat::Zip) {
         entries = ReadArchive(snapshot, zip, external, external ? ExternalLimits : PackageLimits);
         if (entries.isEmpty()) {
-            return {u"The ZIP is malformed or contains unsafe entries."_s};
+            return {QCoreApplication::translate(
+                "ModStore", "The ZIP is malformed or contains unsafe entries.")};
         }
     } else if (const QString error = ReadLibArchiveEntries(snapshot.fileName(), *format, entries);
                !error.isEmpty()) {
@@ -1345,8 +1370,9 @@ InstallResult InstallMod(const QString& root, const QString& title_id, const QSt
     }
     const QString title = title_id.toUpper();
     const QList<QStringList> roots = FindComponents(entries, title, external);
-    const QString no_layout = u"The archive does not contain a supported mod layout for this "
-                              u"title (exefs, romfs or cheats folders)."_s;
+    const QString no_layout = QCoreApplication::translate(
+        "ModStore", "The archive does not contain a supported mod layout for this title (exefs, "
+                    "romfs or cheats folders).");
     if (roots.isEmpty()) {
         return {no_layout};
     }
@@ -1361,24 +1387,29 @@ InstallResult InstallMod(const QString& root, const QString& title_id, const QSt
             const auto match = std::ranges::find(
                 roots, key, [](const QStringList& candidate) { return candidate.join(u'/'); });
             if (match == roots.cend() || selected.contains(*match)) {
-                return {u"The chosen parts of the mod are not in this archive."_s};
+                return {QCoreApplication::translate(
+                    "ModStore", "The chosen parts of the mod are not in this archive.")};
             }
             selected.append(*match);
         }
     }
     if (!PlanExtraction(entries, selected, external)) {
         return {selected.size() > 1
-                    ? u"The chosen parts of the mod replace the same files. Choose one of them."_s
+                    ? QCoreApplication::translate(
+                          "ModStore",
+                          "The chosen parts of the mod replace the same files. Choose one of them.")
                     : no_layout};
     }
     if (!HasFreeSpace(root, entries)) {
-        return {u"There is not enough free disk space to install this mod."_s};
+        return {QCoreApplication::translate(
+            "ModStore", "There is not enough free disk space to install this mod.")};
     }
     InstallDetails recorded = details;
     if (roots.size() == 1) {
         recorded.components.clear();
     }
-    const QString extract_error = u"Could not extract the mod archive safely."_s;
+    const QString extract_error =
+        QCoreApplication::translate("ModStore", "Could not extract the mod archive safely.");
     if (format == ArchiveFormat::Zip) {
         return {InstallPreparedMod(
             root, title, mod_id, name, version, sha256, recorded, extract_error,
@@ -1401,7 +1432,8 @@ QString InstallGitHubPatch(const QString& root, const QString& title_id, const Q
         patch.member.size() > 512 || patch.member.toUtf8().size() > 512 ||
         (cheat && !patch.member.isEmpty() && patch.tag.isEmpty()) ||
         (!patch.tag.isEmpty() && (!cheat || !IsCheatTag(patch.tag)))) {
-        return u"The mod installation information is invalid."_s;
+        return QCoreApplication::translate("ModStore",
+                                           "The mod installation information is invalid.");
     }
 
     const QString title = title_id.toUpper();
@@ -1415,17 +1447,19 @@ QString InstallGitHubPatch(const QString& root, const QString& title_id, const Q
     if (raw_patch) {
         bytes = snapshot.readAll();
         if (snapshot.error() != QFileDevice::NoError || bytes.size() != snapshot.size()) {
-            return u"Could not read the downloaded patch."_s;
+            return QCoreApplication::translate("ModStore", "Could not read the downloaded patch.");
         }
     } else {
         QuaZip zip(&snapshot);
         const auto entries = ReadArchive(snapshot, zip, true, PackageLimits);
         if (!ReadPatchMember(zip, entries, patch, build_id, title, bytes)) {
-            return u"The ZIP does not contain the expected safe patch member."_s;
+            return QCoreApplication::translate(
+                "ModStore", "The ZIP does not contain the expected safe patch member.");
         }
     }
 
-    const QString invalid_patch = u"The downloaded patch is malformed or targets another build."_s;
+    const QString invalid_patch = QCoreApplication::translate(
+        "ModStore", "The downloaded patch is malformed or targets another build.");
     QString extension;
     switch (patch.kind) {
     case GitHubPatchKind::Pchtxt:
@@ -1442,18 +1476,22 @@ QString InstallGitHubPatch(const QString& root, const QString& title_id, const Q
         break;
     case GitHubPatchKind::Cheat:
         if (!ScopeCheat(bytes, patch.tag)) {
-            return u"The downloaded cheat has no unambiguous standalone section for this mod."_s;
+            return QCoreApplication::translate(
+                "ModStore",
+                "The downloaded cheat has no unambiguous standalone section for this mod.");
         }
         extension = u".txt"_s;
         break;
     default:
-        return u"The mod installation information is invalid."_s;
+        return QCoreApplication::translate("ModStore",
+                                           "The mod installation information is invalid.");
     }
 
     const QString folder = cheat ? u"cheats"_s : u"exefs"_s;
     const QString filename = patch.build_id.toUpper() + extension;
     return InstallPreparedMod(root, title, mod_id, name, version, sha256, details,
-                              u"Could not stage the downloaded patch safely."_s,
+                              QCoreApplication::translate(
+                                  "ModStore", "Could not stage the downloaded patch safely."),
                               [&](const QDir& stage) {
                                   return stage.mkdir(folder) &&
                                          WriteNewFile(stage.filePath(folder + u'/' + filename),
@@ -1463,7 +1501,8 @@ QString InstallGitHubPatch(const QString& root, const QString& title_id, const Q
 
 QString UninstallMod(const QString& root, const QString& title_id, const QString& mod_id) {
     if (root.isEmpty() || !IsTitleId(title_id) || !IsModId(mod_id)) {
-        return u"The mod installation information is invalid."_s;
+        return QCoreApplication::translate("ModStore",
+                                           "The mod installation information is invalid.");
     }
     std::unique_lock lock(install_mutex);
     QDir mods_dir(QDir(root).absolutePath());
@@ -1473,20 +1512,23 @@ QString UninstallMod(const QString& root, const QString& title_id, const QString
         return {};
     }
     if (!IsDirectory(mods_dir.path()) || HasNameConflict(mods_dir, title)) {
-        return u"The mods directory is unavailable or is a link."_s;
+        return QCoreApplication::translate("ModStore",
+                                           "The mods directory is unavailable or is a link.");
     }
     if (IsAbsent(title_dir.path())) {
         return {};
     }
     if (!IsDirectory(title_dir.path())) {
-        return u"The mods directory is unavailable or is a link."_s;
+        return QCoreApplication::translate("ModStore",
+                                           "The mods directory is unavailable or is a link.");
     }
     RestoreInterruptedUpdates(mods_dir, title_dir, title);
     const QString destination = title_dir.filePath(mod_id);
     if (HasNameConflict(title_dir, mod_id) ||
         (!IsAbsent(destination) &&
          (!ReadOwnedMod(destination, title, mod_id) || !HasSafeContents(destination)))) {
-        return u"An existing mod folder is not owned by the Lichii Mod Store."_s;
+        return QCoreApplication::translate(
+            "ModStore", "An existing mod folder is not owned by the Lichii Mod Store.");
     }
     if (IsAbsent(destination)) {
         return {};
@@ -1495,7 +1537,8 @@ QString UninstallMod(const QString& root, const QString& title_id, const QString
     QTemporaryDir transaction(mods_dir.filePath(StagingTemplate));
     if (!transaction.isValid() ||
         !mods_dir.rename(destination, transaction.filePath(u"removed"_s))) {
-        return u"Could not remove the mod from the mods directory."_s;
+        return QCoreApplication::translate("ModStore",
+                                           "Could not remove the mod from the mods directory.");
     }
     lock.unlock();
     return {};

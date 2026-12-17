@@ -1,0 +1,13 @@
+<resources>
+    <string name="panorama_play_paused">已暂停</string>
+    <string name="panorama_play_resume">继续游戏</string>
+    <string name="panorama_play_touch">触控操作</string>
+    <string name="panorama_play_more">更多选项</string>
+    <string name="panorama_play_speed">游戏速度</string>
+    <string name="panorama_play_scaling">缩放滤镜</string>
+    <string name="panorama_play_aa">抗锯齿</string>
+    <string name="panorama_play_exit">退出游戏</string>
+    <string name="panorama_play_exit_title">要退出 %1$s 吗？</string>
+    <string name="panorama_play_warning">未保存的进度将丢失。</string>
+    <string name="panorama_play_select">选择</string>
+</resources>

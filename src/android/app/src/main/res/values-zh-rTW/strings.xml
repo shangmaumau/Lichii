@@ -481,6 +481,8 @@
     <string name="user_data_import_success">使用者資料匯入成功</string>
     <string name="user_data_export_cancelled">匯出已取消</string>
     <string name="user_data_import_failed_description">請確保使用者資料夾位於 zip 壓縮檔的根目錄，並在 config/config.ini 路徑中包含組態檔案後重試</string>
+    <string name="about_compatibility">Lichii 遊戲相容性</string>
+
     <!-- General settings strings -->
     <string name="frame_limit_enable">限制模擬速度</string>
     <string name="frame_limit_enable_description">將模擬速度限制在標準速度的指定百分比</string>
@@ -515,6 +517,8 @@
     <string name="custom_cpu_ticks">自訂 CPU 時脈</string>
     <string name="custom_cpu_ticks_description">自訂 CPU 時脈，更高的值可能提高效能，但也可能導致遊戲卡死。建議範圍為 77-21000</string>
     <string name="cpu_ticks">時脈</string>
+    <string name="yield_backoff">讓空轉執行緒釋放 CPU</string>
+    <string name="yield_backoff_description">當遊戲執行緒反覆讓出執行權、卻沒有其他工作可執行時，暫時釋放所在的 CPU 核心，避免空轉。這樣可以節省 CPU 時間和電力，但如果裝置會隨負載降低時脈，畫面可能不夠流暢。</string>
     <string name="memory_layout">記憶體布局</string>
     <string name="memory_layout_description">（實驗性）更改模擬記憶體布局，此設定不會提高效能，但可能有助於使用模組來提高解析度的遊戲的載入。不要在 RAM 為 8GB 或更少的手機上使用。若遊戲崩潰請將進階設定裡偵錯選項中的 CPU 後端改為 Dynarmic（JIT）</string>
 
@@ -529,12 +533,16 @@
 
     <!-- Graphics settings strings -->
     <string name="renderer_resolution">解析度 (手提/底座)</string>
+    <string name="renderer_resolution_locked">解析度已鎖定為 1 倍，以確保塗地得分和特殊武器量表的計算正確。</string>
     <string name="renderer_vsync">垂直同步</string>
     <string name="renderer_scaling_filter">視窗自適應濾波器</string>
     <string name="fsr_sharpness">FSR/SGSR 銳化度</string>
     <string name="fsr_sharpness_description">使用 FSR/SGSR 時圖片的銳化程度</string>
     <string name="renderer_anti_aliasing">抗鋸齒</string>
-
+    <string name="oot_anti_aliasing">時之笛抗鋸齒</string>
+    <string name="oot_anti_aliasing_description">僅適用於《薩爾達傳說 時之笛》。「遊戲原生」使用遊戲內建的抗鋸齒網路，銳化效果較強。「不銳化」會略過該網路，直接顯示遊戲算繪的畫面，速度更快，適合搭配較高的解析度。遊戲啟動時生效。</string>
+    <string name="oot_anti_aliasing_game">遊戲原生</string>
+    <string name="oot_anti_aliasing_no_sharpening">不銳化</string>
 
     <string name="advanced">進階</string>
 
@@ -912,8 +920,11 @@
 
     <!-- ROM loading errors -->
     <string name="loader_error_encrypted">您的 ROM 已加密</string>
+    <string name="loader_error_encrypted_roms_description">請重新傾印遊戲卡匣或已安裝的遊戲。</string>
     <string name="loader_error_encrypted_keys_description"><![CDATA[請確保您的 prod.keys 檔案已安裝，讓遊戲可以正常解密]]></string>
     <string name="loader_error_video_core">初始化視訊核心時發生錯誤</string>
+    <string name="loader_error_memory">記憶體不足，無法啟動遊戲</string>
+    <string name="loader_error_memory_description">Lichii 無法為遊戲配置記憶體。請關閉其他應用程式以釋放記憶體，然後再試一次。</string>
     <string name="loader_error_video_core_description">這經常是因為不相容的 GPU 驅動程式造成，安裝自訂 GPU 驅動程式可能會解決此問題。</string>
     <string name="loader_error_file_not_found">ROM 檔案不存在</string>
 
@@ -1120,6 +1131,16 @@
     <string name="freedreno_clear_all">全部清除</string>
     <string name="freedreno_saved">Freedreno 設定已儲存</string>
     <string name="freedreno_cleared_all">已清除所有 Freedreno 變數</string>
+    <string name="freedreno_variable_added">已新增變數 %1$s</string>
+    <string name="freedreno_preset_applied">已套用預設「%1$s」</string>
+    <string name="freedreno_error_empty_name">變數名稱不得留空</string>
+    <string name="freedreno_error_setting_variable">無法設定變數</string>
+    <string name="freedreno_info_title">關於 Freedreno 設定</string>
+    <string name="freedreno_info_description">設定 Freedreno/Turnip GPU 驅動程式選項，以進行偵錯、效能分析及最佳化。變更會自動儲存。詳細說明請參閱 https://docs.mesa3d.org/drivers/freedreno.html。</string>
+    <string name="freedreno_per_game_title">Freedreno 設定</string>
+    <string name="freedreno_per_game_description">設定這款遊戲的 GPU 驅動程式選項</string>
+    <string name="freedreno_per_game_saved">已儲存 Freedreno 設定</string>
+
     <!-- Gamepad Buttons -->
     <string name="gamepad_d_pad">方向鍵</string>
     <string name="gamepad_left_stick">左搖桿</string>
@@ -1136,6 +1157,9 @@
     <string name="theme_material_you">質感設計3</string>
     <string name="app_settings">Lichii介面設定</string>
     <string name="theme_and_color">主題和顏色</string>
+    <string name="fullscreen_mode">全螢幕模式</string>
+    <string name="fullscreen_mode_description">在應用程式的所有畫面隱藏 Android 系統列。從螢幕邊緣向內滑動即可暫時顯示。</string>
+
     <!-- Theme Modes -->
     <string name="change_theme_mode">變更主題模式</string>
     <string name="theme_mode_follow_system">跟隨系統</string>
@@ -1146,16 +1170,24 @@
     <string name="use_black_backgrounds">黑色背景</string>
     <string name="use_black_backgrounds_description">使用深色主題時，套用黑色背景。</string>
 
+    <!-- Buttons -->
+    <string name="enable_folder_button">資料夾</string>
+    <string name="enable_folder_button_description">顯示新增遊戲資料夾的按鈕</string>
+    <string name="enable_qlaunch_button">QLaunch</string>
+    <string name="enable_qlaunch_button_description">顯示啟動 QLaunch 的按鈕</string>
+
     <!-- App Language -->
     <string name="app_language">語言</string>
     <string name="app_language_description">選擇Lichii顯示的語言</string>
     <string name="app_language_system">跟隨系統</string>
     <!-- Static Themes -->
     <string name="static_theme_color">主題色彩</string>
+    <string name="eden_theme">Lichii</string>
     <string name="violet">紫色</string>
     <string name="blue">藍色</string>
     <string name="cyan">青色</string>
     <string name="red">紅色</string>
+    <string name="green">綠色</string>
     <string name="yellow">黃色</string>
     <string name="orange">橘色</string>
     <string name="pink">粉紅色</string>
@@ -1184,7 +1216,42 @@
     <string name="airplane_mode">飛航模式</string>
     <string name="airplane_mode_description">將飛航模式傳遞給Switch作業系統</string>
 
+    <string name="enable_overlay">啟用覆疊小程式</string>
+    <string name="enable_overlay_description">啟用 Horizon 內建的覆疊小程式。按住 HOME 鍵 1 秒即可顯示。</string>
+
+    <!-- Profile Management -->
+    <string name="profile_manager">使用者管理</string>
+    <string name="profile_manager_description">管理使用者資料</string>
+    <string name="profile_add_user">新增使用者</string>
+    <string name="profile_new_user">新使用者</string>
+    <string name="profile_edit_user">編輯使用者</string>
+    <string name="profile_edit">編輯</string>
+    <string name="profile_delete">刪除</string>
+    <string name="profile_username">使用者名稱</string>
+    <string name="profile_uuid">使用者 ID（UUID）</string>
+    <string name="profile_uuid_description">這是此使用者的唯一識別碼，建立後即無法變更。</string>
+    <string name="profile_generate">產生</string>
+    <string name="profile_avatar">使用者頭像</string>
+    <string name="profile_select_image">選擇圖片</string>
+    <string name="profile_firmware_avatars">韌體內建頭像</string>
+    <string name="profile_firmware_avatars_unavailable">無法使用韌體內建頭像。請先安裝韌體。</string>
+    <string name="profile_revert_image">恢復預設值</string>
+    <string name="profile_current_user">目前的使用者</string>
+    <string name="profile_max_users_title">已達使用者人數上限</string>
+    <string name="profile_max_users_message">最多可建立 8 位使用者。請先刪除一位使用者，再新增使用者。</string>
+    <string name="profile_delete_confirm_title">要刪除使用者嗎？</string>
+    <string name="profile_delete_confirm_message">確定要刪除 %1$s 嗎？此使用者的所有存檔都會一併刪除。</string>
+    <string name="profile_delete_current_user_message">確定要刪除 %1$s 嗎？這是目前選取的使用者。刪除後將選取第一位可用的使用者。</string>
+    <string name="profile_create_failed">無法建立使用者</string>
+    <string name="profile_update_failed">無法更新使用者資料</string>
+    <string name="profile_image_load_error">無法載入圖片：%1$s</string>
+    <string name="profile_image_save_error">無法儲存圖片：%1$s</string>
+    <string name="error">錯誤</string>
+
     <!-- Licenses screen strings -->
     <string name="licenses">授權</string>
     <string name="license_fidelityfx_fsr_description">來自 AMD 的升級圖像品質</string>
-    </resources>
+    <string name="external_content">外部內容</string>
+    <string name="add_folders">新增資料夾</string>
+    <string name="percent">%1$d%%</string>
+</resources>

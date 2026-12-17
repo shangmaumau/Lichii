@@ -1,0 +1,25 @@
+<resources>
+    <string name="panorama_home">主页</string>
+    <string name="panorama_library">游戏库</string>
+    <string name="panorama_all_games">所有游戏</string>
+    <string name="panorama_all">全部</string>
+    <string name="panorama_homebrew">自制软件</string>
+    <string name="panorama_options">选项</string>
+    <string name="panorama_favorite">收藏</string>
+    <string name="panorama_unfavorite">取消收藏</string>
+    <string name="panorama_favorites">我的收藏</string>
+    <string name="panorama_sort">游戏排序</string>
+    <string name="panorama_empty_title">开始添加游戏</string>
+    <string name="panorama_empty_detail">选择一个文件夹，即可在 Lichii 中查看你的游戏。</string>
+    <string name="panorama_no_matches">没有符合筛选条件的游戏</string>
+    <string name="panorama_loading">正在加载游戏…</string>
+    <string name="panorama_scan_failed">无法读取游戏文件夹</string>
+    <string name="panorama_retry">重试</string>
+    <string name="panorama_browse">左右移动浏览游戏</string>
+    <string name="panorama_time">%1$d 小时 %2$d 分钟</string>
+    <string name="panorama_minutes">%1$d 分钟</string>
+    <string name="panorama_shortcuts">ⓧ  %1$s     ⓨ  %2$s     ⓐ  %3$s</string>
+    <plurals name="panorama_game_count">
+        <item quantity="other">%d 个游戏</item>
+    </plurals>
+</resources>

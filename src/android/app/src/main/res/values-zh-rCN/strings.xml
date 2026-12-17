@@ -454,7 +454,7 @@
     <string name="applets_error_description"><![CDATA[请确保您的prod.keys文件和 固件已安装并重试。]]></string>
     <string name="album_applet">相册</string>
     <string name="album_applet_description">查看存储在用户屏幕截图文件夹中的图像</string>
-    <string name="mii_edit_applet">Mii edit</string>
+    <string name="mii_edit_applet">Mii 编辑</string>
     <string name="mii_edit_applet_description">查看和编辑 Mii</string>
     <string name="cabinet_applet">Cabinet</string>
     <string name="cabinet_applet_description">编辑、删除存储在 amiibo 上的数据</string>
@@ -481,6 +481,8 @@
     <string name="user_data_import_success">导入用户数据成功</string>
     <string name="user_data_export_cancelled">已取消导出数据</string>
     <string name="user_data_import_failed_description">请确保用户数据文件夹位于 zip 压缩包的根目录，并在 config/config.ini 路径中包含配置文件，然后重试。</string>
+    <string name="about_compatibility">Lichii 游戏兼容性</string>
+
     <!-- General settings strings -->
     <string name="frame_limit_enable">运行速度限制</string>
     <string name="frame_limit_enable_description">将运行速度限制为正常速度的指定百分比。</string>
@@ -515,6 +517,8 @@
     <string name="custom_cpu_ticks">自定义 CPU 时钟周期</string>
     <string name="custom_cpu_ticks_description">设定自定义的 CPU 时钟周期值。更高的值可以提升性能，但也可能导致游戏冻结卡死。建议的赋值范围为77-21000。</string>
     <string name="cpu_ticks">时钟周期</string>
+    <string name="yield_backoff">让空转线程释放 CPU</string>
+    <string name="yield_backoff_description">当游戏线程反复让出执行权、又没有其他任务可运行时，短暂释放所在的 CPU 核心，避免空转。这样可以节省 CPU 时间和电量，但如果设备会随负载降低频率，画面可能不够流畅。</string>
     <string name="memory_layout">内存布局</string>
     <string name="memory_layout_description">(实验性) 更改模拟内存布局。此项设置并不会提升性能，但可能有助于游戏通过  mods 来利用高分辨率。请不要在内存不大于 8GB 的手机上使用。仅适用于 Dynamic（JIT）后端。</string>
 
@@ -529,12 +533,16 @@
 
     <!-- Graphics settings strings -->
     <string name="renderer_resolution">分辨率 (掌机模式/主机模式)</string>
+    <string name="renderer_resolution_locked">分辨率已锁定为 1 倍，以确保涂地得分和特殊武器槽的计量准确。</string>
     <string name="renderer_vsync">垂直同步模式</string>
     <string name="renderer_scaling_filter">窗口滤镜</string>
     <string name="fsr_sharpness">FSR/SGSR 锐度</string>
     <string name="fsr_sharpness_description">确定在使用 FSR 或 SGSR 过滤器时的图像锐度</string>
     <string name="renderer_anti_aliasing">抗锯齿方式</string>
-
+    <string name="oot_anti_aliasing">时之笛抗锯齿</string>
+    <string name="oot_anti_aliasing_description">仅适用于《塞尔达传说 时之笛》。「游戏原生」使用游戏内置的抗锯齿网络，锐化效果较强。「不锐化」会跳过该网络，直接显示游戏渲染的画面，速度更快，适合搭配较高的分辨率。游戏启动时生效。</string>
+    <string name="oot_anti_aliasing_game">游戏原生</string>
+    <string name="oot_anti_aliasing_no_sharpening">不锐化</string>
 
     <string name="advanced">高级</string>
 
@@ -912,8 +920,11 @@
 
     <!-- ROM loading errors -->
     <string name="loader_error_encrypted">您的 ROM 已加密</string>
+    <string name="loader_error_encrypted_roms_description">请重新转储游戏卡带或已安装的游戏。</string>
     <string name="loader_error_encrypted_keys_description"><![CDATA[请确保 prod.keys 文件已安装，使得游戏可以被解密。]]></string>
     <string name="loader_error_video_core">初始化视频核心时发生错误</string>
+    <string name="loader_error_memory">内存不足，无法启动游戏</string>
+    <string name="loader_error_memory_description">Lichii 无法为游戏分配内存。请关闭其他应用以释放内存，然后重试。</string>
     <string name="loader_error_video_core_description">这通常由不兼容的 GPU 驱动程序造成，安装自定义 GPU 驱动程序可能解决此问题。</string>
     <string name="loader_error_file_not_found">ROM 文件不存在</string>
 
@@ -1087,7 +1098,7 @@
     <string name="renderer_vsync_immediate">即时 (关闭)</string>
     <string name="renderer_vsync_mailbox">Mailbox</string>
     <string name="renderer_vsync_fifo">FIFO (开启)</string>
-    <string name="renderer_vsync_fifo_relaxed">FIFO Relaxed</string>
+    <string name="renderer_vsync_fifo_relaxed">FIFO 宽松模式</string>
 
     <!-- Anti-Aliasing -->
     <string name="anti_aliasing_none">无</string>
@@ -1210,15 +1221,15 @@
 
     <!-- Profile Management -->
     <string name="profile_manager">用户配置管理</string>
-    <string name="profile_manager_description">管理用户文档</string>
+    <string name="profile_manager_description">管理用户资料</string>
     <string name="profile_add_user">添加用户</string>
-    <string name="profile_new_user">新的用户 </string>
+    <string name="profile_new_user">新用户</string>
     <string name="profile_edit_user">编辑用户</string>
     <string name="profile_edit">编辑</string>
     <string name="profile_delete">删除</string>
     <string name="profile_username">用户名</string>
     <string name="profile_uuid">用户 ID (UUID)</string>
-    <string name="profile_uuid_description">这是该用户配置文件的唯一标识符。它在创造后无法改变。</string>
+    <string name="profile_uuid_description">这是该用户的唯一标识符，创建后无法更改。</string>
     <string name="profile_generate">生成</string>
     <string name="profile_avatar">用户头像</string>
     <string name="profile_select_image">选择图像</string>
@@ -1226,15 +1237,15 @@
     <string name="profile_firmware_avatars_unavailable">固件头像不可用。请安装固件以使用此功能。</string>
     <string name="profile_revert_image">恢复默认</string>
     <string name="profile_current_user">当前用户</string>
-    <string name="profile_max_users_title">达到的最大用户数</string>
+    <string name="profile_max_users_title">已达到用户数量上限</string>
     <string name="profile_max_users_message">你不能创建超过 8 个用户资料。请删除已有的个人资料以创建新的。</string>
-    <string name="profile_delete_confirm_title">删除自定义设置？</string>
+    <string name="profile_delete_confirm_title">要删除用户吗？</string>
     <string name="profile_delete_confirm_message">你确定要删除 %1$s 吗？该用户的所有存档数据将被删除。</string>
     <string name="profile_delete_current_user_message">你确定要删除 %1$s 吗？这是当前被选中的用户。将选择第一个可用用户。</string>
     <string name="profile_create_failed">用户配置文件创建失败</string>
     <string name="profile_update_failed">用户配置文件更新失败</string>
-    <string name="profile_image_load_error">加载失败图片：%1$s</string>
-    <string name="profile_image_save_error">保存失败图片：%1$s</string>
+    <string name="profile_image_load_error">无法加载图片：%1$s</string>
+    <string name="profile_image_save_error">无法保存图片：%1$s</string>
     <string name="error">错误</string>
 
     <!-- Licenses screen strings -->

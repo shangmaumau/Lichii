@@ -1052,7 +1052,7 @@ This would ban both their forum username and their IP address.</source>
     <message>
         <location filename="../../src/lichii/configuration/shared_widget.cpp" line="113"></location>
         <source>Use the global value</source>
-        <translation>使用全局值</translation>
+        <translation>使用全域值</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="39"></location>
@@ -1464,7 +1464,7 @@ Options lower than 1X can cause artifacts.</source>
     <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="182"></location>
         <source>Use the game's own DLSS</source>
-        <translation>使用遊戲自帶的 DLSS</translation>
+        <translation>使用遊戲內建的 DLSS</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="183"></location>
@@ -2028,7 +2028,7 @@ Increasing this can improve throughput on high-end GPUs but may cause TDR or dri
     <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="396"></location>
         <source>Pin GPU threads to their own cores</source>
-        <translation>將 GPU 線程綁定到獨立 CPU 核心</translation>
+        <translation>將 GPU 執行緒綁定至獨立的 CPU 核心</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="397"></location>
@@ -2104,7 +2104,7 @@ Wait stalls the GPU until the pipeline is ready (no missing effects, but long st
     <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="439"></location>
         <source>Skip Switch 2 mesh draws with unbuilt shaders</source>
-        <translation>跳過使用未構建著色器的 Switch 2 mesh 繪制</translation>
+        <translation>略過著色器尚未編譯的 Switch 2 網格繪製</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="440"></location>
@@ -2708,7 +2708,7 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
     <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="690"></location>
         <source>Paranoid (disables most optimizations)</source>
-        <translation>偏执模式 (禁用绝大多数优化项)</translation>
+        <translation>偏執模式（停用大多數最佳化功能）</translation>
     </message>
     <message>
         <location filename="../../src/qt_common/config/shared_translation.cpp" line="691"></location>
@@ -3603,6 +3603,129 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
         <source>New Design</source>
         <translation>新版首頁</translation>
     </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="108"></location>
+        <source>Back off spinning threads</source>
+        <translation>讓空轉執行緒釋放 CPU</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="109"></location>
+        <source>When a game thread keeps yielding with nothing else to run, briefly gives its host CPU core away instead of spinning.
+Saves CPU time and power, but on hosts that lower their clocks with the load it can cost some frame pacing.</source>
+        <translation>當遊戲執行緒反覆讓出執行權、卻沒有其他工作可執行時，暫時釋放所在的 CPU 核心，避免空轉。
+這樣可以節省 CPU 時間和電力，但如果裝置會隨負載降低時脈，畫面可能不夠流暢。</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="193"></location>
+        <source>Rate of the Switch 2 VSync event that games start their frames on (default 60 Hz).
+Above 60 Hz most games run too fast; use it with a game patch that follows real time, such as "FPS Unlock (built-in)" for Ocarina of Time or Tears of the Kingdom.
+Takes effect when a game starts.</source>
+        <translation>Switch 2 遊戲開始繪製每一幀時所用的垂直同步訊號頻率，預設為 60 Hz。
+超過 60 Hz 時，大多數遊戲會執行過快。請搭配依實際時間執行的修補程式，例如《時之笛》或《王國之淚》的「解除幀率限制（內置）」。
+遊戲啟動時生效。</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="344"></location>
+        <source>Precise Motion (FlyHigh)</source>
+        <translation>精細動態估算（FlyHigh）</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="345"></location>
+        <source>Refines fast motion above 1280 px wide on 800 lines instead of 400. Costs more GPU time per pair.</source>
+        <translation>畫面寬度超過 1280 像素時，將快速動態估算的精度從 400 行提高至 800 行。每對畫面需要更多 GPU 處理時間。</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="347"></location>
+        <source>GPU Priority (FlyHigh)</source>
+        <translation>GPU 優先順序（FlyHigh）</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="348"></location>
+        <source>Windows only: Lichii's GPU work goes ahead of other programs', so the generated frames reach the screen in time. Needs no administrator rights.</source>
+        <translation>僅適用於 Windows。讓 GPU 優先處理 Lichii 的工作，以便及時顯示產生的影格。無需系統管理員權限。</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="494"></location>
+        <source>Render thread</source>
+        <translation>算繪執行緒</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="495"></location>
+        <source>The GPU render thread records Vulkan commands off the GPU back thread, so the two run side by side on Switch 2 games.
+Takes effect after restarting the game.</source>
+        <translation>執行 Switch 2 遊戲時，由獨立的 GPU 算繪執行緒記錄 Vulkan 指令，與 GPU 後端執行緒並行運作。
+重新啟動遊戲後生效。</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="557"></location>
+        <source>Airplane mode</source>
+        <translation>飛航模式</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="557"></location>
+        <source>Games see no network at all</source>
+        <translation>遊戲無法存取網路</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="566"></location>
+        <source>Show fullscreen controls hint</source>
+        <translation>顯示全螢幕操作提示</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="567"></location>
+        <source>Shows the controls hint when entering fullscreen.</source>
+        <translation>進入全螢幕時顯示操作提示。</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="575"></location>
+        <source>Show shader compilation toast</source>
+        <translation>顯示著色器編譯提示</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="576"></location>
+        <source>Shows a corner popup in fullscreen while shaders are building. When turned off, exit fullscreen and expand the in-game bar if collapsed to view shader progress.</source>
+        <translation>全螢幕時，在螢幕角落顯示著色器編譯進度。關閉此選項後，需退出全螢幕並展開遊戲內工具列才能查看進度。</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="581"></location>
+        <source>Update channel</source>
+        <translation>更新頻道</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="582"></location>
+        <source>Stable offers the numbered releases. Nightly offers the newest untested build of nx2, rebuilt when it changes, checked every 4 hours.</source>
+        <translation>穩定版提供附版本號的正式版本。每夜版提供未經測試的最新 nx2 組建，每 4 小時檢查一次程式碼，有變更時重新建置。</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="674"></location>
+        <source>OpenGL GLSL (Switch 1 only)</source>
+        <translation>OpenGL GLSL（僅限 Switch 1）</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="676"></location>
+        <source>OpenGL GLASM (Switch 1 only, assembly shaders, NVIDIA only)</source>
+        <translation>OpenGL GLASM（僅限 Switch 1，組合語言著色器，僅支援 NVIDIA）</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="678"></location>
+        <source>OpenGL SPIR-V (Switch 1 only, experimental, AMD/Mesa only)</source>
+        <translation>OpenGL SPIR-V（僅限 Switch 1，實驗性，僅支援 AMD/Mesa）</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="805"></location>
+        <source>Force 32:9</source>
+        <translation>強制 32:9</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="952"></location>
+        <source>Stable</source>
+        <translation>穩定版</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/config/shared_translation.cpp" line="953"></location>
+        <source>Nightly</source>
+        <translation>每夜版</translation>
+    </message>
 </context>
 
 <context>
@@ -4021,7 +4144,7 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_debug.ui" line="310"></location>
         <source>Homebrew</source>
-        <translation>Homebrew</translation>
+        <translation>自製軟體</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_debug.ui" line="318"></location>
@@ -4405,7 +4528,7 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="976"></location>
         <source>Output device</source>
-        <translation>輸出設備</translation>
+        <translation>輸出裝置</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="986"></location>
@@ -4451,12 +4574,12 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1006"></location>
         <source>Airplane mode</source>
-        <translation>飛行模式</translation>
+        <translation>飛航模式</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1006"></location>
         <source>Games see no network at all</source>
-        <translation>遊戲無法訪問網路</translation>
+        <translation>遊戲無法存取網路</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1008"></location>
@@ -4527,7 +4650,7 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1084"></location>
         <source>Advanced graphics</source>
-        <translation>高級圖形</translation>
+        <translation>進階圖形</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1085"></location>
@@ -4913,7 +5036,7 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1292"></location>
         <source>Build all cached shaders first</source>
-        <translation>先構建所有已快取的著色器</translation>
+        <translation>先編譯所有已快取的著色器</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1292"></location>
@@ -4933,7 +5056,7 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1297"></location>
         <source>Switch 2 draws with unbuilt shaders</source>
-        <translation>Switch 2 使用尚未構建著色器的繪制</translation>
+        <translation>Switch 2 著色器尚未編譯時的繪製方式</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1298"></location>
@@ -4943,7 +5066,7 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1300"></location>
         <source>Skip Switch 2 mesh draws with unbuilt shaders</source>
-        <translation>跳過使用未構建著色器的 Switch 2 mesh 繪制</translation>
+        <translation>略過著色器尚未編譯的 Switch 2 網格繪製</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1302"></location>
@@ -4998,7 +5121,7 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1314"></location>
         <source>Buffer history</source>
-        <translation>緩沖歷史</translation>
+        <translation>緩衝區歷程記錄</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1316"></location>
@@ -5033,7 +5156,7 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1322"></location>
         <source>Sample shading</source>
-        <translation>采樣著色</translation>
+        <translation>取樣著色</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1323"></location>
@@ -5144,7 +5267,7 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1353"></location>
         <source>Queue target</source>
-        <translation>隊列目標</translation>
+        <translation>佇列目標</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1355"></location>
@@ -5169,7 +5292,7 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1359"></location>
         <source>Fullscreen mode</source>
-        <translation>全屏模式</translation>
+        <translation>全螢幕模式</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1360"></location>
@@ -5209,7 +5332,7 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1370"></location>
         <source>Post-processing</source>
-        <translation>后處理</translation>
+        <translation>後處理</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1371"></location>
@@ -5219,7 +5342,7 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1373"></location>
         <source>Post-processing effects</source>
-        <translation>后處理效果</translation>
+        <translation>後處理效果</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1375"></location>
@@ -5264,12 +5387,12 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1384"></location>
         <source>Pin GPU threads to their own cores</source>
-        <translation>將 GPU 線程綁定到獨立 CPU 核心</translation>
+        <translation>將 GPU 執行緒綁定至獨立的 CPU 核心</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1386"></location>
         <source>Render thread</source>
-        <translation>渲染線程</translation>
+        <translation>算繪執行緒</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1386"></location>
@@ -5324,7 +5447,7 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1420"></location>
         <source>Memory layout</source>
-        <translation>記憶體布局</translation>
+        <translation>記憶體配置</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1420"></location>
@@ -5419,12 +5542,12 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1448"></location>
         <source>CPU clocks</source>
-        <translation>CPU 頻率</translation>
+        <translation>CPU 時脈</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1449"></location>
         <source>GPU clocks</source>
-        <translation>GPU 頻率</translation>
+        <translation>GPU 時脈</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1450"></location>
@@ -5727,7 +5850,7 @@ Enabling it bypasses such prompts and directly exits the emulation.</source>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1633"></location>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1642"></location>
         <source>Add a profile</source>
-        <translation>添加使用者</translation>
+        <translation>新增使用者</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1639"></location>
@@ -5991,7 +6114,7 @@ Restore defaults</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2036"></location>
         <source>Game folders</source>
-        <translation>遊戲內超解析度</translation>
+        <translation>遊戲資料夾</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2047"></location>
@@ -6133,7 +6256,7 @@ Restore defaults</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2209"></location>
         <source>Game upscaling</source>
-        <translation>遊戲資料夾</translation>
+        <translation>遊戲內超解析度</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2210"></location>
@@ -6251,7 +6374,7 @@ Restore defaults</source>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2386"></location>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2565"></location>
         <source>Input device</source>
-        <translation>輸入設備</translation>
+        <translation>輸入裝置</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2386"></location>
@@ -6540,7 +6663,7 @@ Restore defaults</source>
     </message>
     <message>
         <source>Saves your edits first. If you apply, all games use these settings instead of their own.</source>
-        <translation>先儲存目前的變更。套用後，所有遊戲都會使用這些設定。</translation>
+        <translation>先儲存目前的變更。套用後，所有遊戲都將使用這組設定，各自的個別設定將不再生效。</translation>
     </message>
     <message>
         <source>Stop the game to apply recommended settings.</source>
@@ -6585,6 +6708,774 @@ Restore defaults</source>
     <message>
         <source>For updates and DLC kept next to the games</source>
         <translation>適用於與遊戲存放在同一資料夾的更新與 DLC</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="974"></location>
+        <source>Defaults for every game</source>
+        <translation>所有遊戲的預設設定</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="975"></location>
+        <source>Global settings</source>
+        <translation>全域設定</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1039"></location>
+        <source>Apply recommended settings</source>
+        <translation>套用推薦設定</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1048"></location>
+        <source>best settings</source>
+        <translation>最佳設定</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1067"></location>
+        <source>UI</source>
+        <translation>介面</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1081"></location>
+        <source>Game folders and artwork</source>
+        <translation>遊戲目錄與宣傳圖</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1182"></location>
+        <source>Auto, Accurate, Unsafe or Paranoid. Unsafe trades accuracy for speed.</source>
+        <translation>可選擇自動、高精度、低精度或偏執模式。低精度模式會降低精度以提高速度。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1185"></location>
+        <source>Off uses the game’s timing</source>
+        <translation>關閉時使用遊戲本身的計時方式</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1216"></location>
+        <source>Auto picks an available audio backend</source>
+        <translation>自動選擇可用的音訊後端</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1222"></location>
+        <source>Mute when Lichii is in the background</source>
+        <translation>Lichii 在背景執行時靜音</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1239"></location>
+        <source>Textures &amp; video</source>
+        <translation>紋理與影片</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1240"></location>
+        <source>Effects</source>
+        <translation>特效</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1242"></location>
+        <source>Vulkan</source>
+        <translation>Vulkan</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1285"></location>
+        <source>OpenGL is for Switch 1 only.</source>
+        <translation>OpenGL 僅支援 Switch 1。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1291"></location>
+        <source>Max FPS</source>
+        <translation>幀率上限</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1291"></location>
+        <source>Auto follows the game</source>
+        <translation>選擇「自動」時跟隨遊戲幀率</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1293"></location>
+        <source>Display refresh rate</source>
+        <translation>螢幕更新率</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1294"></location>
+        <source>Refresh rate reported to Switch 2 games, not a second FPS cap.</source>
+        <translation>向 Switch 2 遊戲回報的更新率，不會額外限制幀率。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1296"></location>
+        <source>Frame pacing override</source>
+        <translation>自訂影格間隔</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1297"></location>
+        <source>Overrides the host presenter. Auto follows Max FPS.</source>
+        <translation>覆寫主機端的畫面呈現節奏。選擇「自動」時跟隨幀率上限。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1298"></location>
+        <source>VSync</source>
+        <translation>垂直同步</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1301"></location>
+        <source>Upscaling</source>
+        <translation>超解析度</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1304"></location>
+        <source>NVIDIA DLSS quality</source>
+        <translation>NVIDIA DLSS 畫質</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1305"></location>
+        <source>NVIDIA DLSS model preset</source>
+        <translation>NVIDIA DLSS 模型預設</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1312"></location>
+        <source>Adds frames between rendered frames</source>
+        <translation>在算繪出的畫面之間插入新影格</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1317"></location>
+        <source>Frame generation only. 0 uses the multiplier.</source>
+        <translation>僅用於幀生成。設為 0 時依倍率計算。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1325"></location>
+        <source>Precise motion</source>
+        <translation>精細動態估算</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1325"></location>
+        <source>FlyHigh only. More GPU time per pair</source>
+        <translation>僅限 FlyHigh。每對畫面需要更多 GPU 處理時間</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1327"></location>
+        <source>GPU priority</source>
+        <translation>GPU 優先順序</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1327"></location>
+        <source>FlyHigh only. Windows only</source>
+        <translation>僅限 Windows 上的 FlyHigh</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1333"></location>
+        <source>Async shader compilation</source>
+        <translation>非同步編譯著色器</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1334"></location>
+        <source>Less stutter, but objects may briefly disappear.</source>
+        <translation>減少卡頓，但物件可能短暫消失。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1337"></location>
+        <source>Reduces CPU work but can cause games to hang.</source>
+        <translation>減輕 CPU 負擔，但可能導致遊戲停止回應。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1339"></location>
+        <source>The first thing to try for missing effects</source>
+        <translation>特效缺失時，建議先調整此項</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1356"></location>
+        <source>Textures and memory</source>
+        <translation>紋理與記憶體</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1363"></location>
+        <source>Video</source>
+        <translation>影片</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1370"></location>
+        <source>Sync and pacing</source>
+        <translation>同步與影格間隔</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1384"></location>
+        <source>Splits Vulkan recording onto a separate core</source>
+        <translation>讓獨立的 CPU 核心負責記錄 Vulkan 指令</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1387"></location>
+        <source>Hacks</source>
+        <translation>特殊最佳化</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1388"></location>
+        <source>Changing these from their default may cause issues</source>
+        <translation>變更以下預設值可能造成問題</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1396"></location>
+        <source>HDR</source>
+        <translation>HDR</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1399"></location>
+        <source>Needs an HDR-capable display and Vulkan</source>
+        <translation>需要支援 HDR 的顯示器和 Vulkan</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1410"></location>
+        <source>Vulkan extensions</source>
+        <translation>Vulkan 擴充功能</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1445"></location>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2531"></location>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2830"></location>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2862"></location>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2871"></location>
+        <source>Advanced</source>
+        <translation>進階</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1450"></location>
+        <source>Joy-Con colours</source>
+        <translation>Joy-Con 顏色</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1453"></location>
+        <source>Emulated devices</source>
+        <translation>模擬裝置</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1455"></location>
+        <source>Keyboard</source>
+        <translation>鍵盤</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1456"></location>
+        <source>Mouse</source>
+        <translation>滑鼠</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1458"></location>
+        <source>Use left Joy-Con 2 for mouse mode</source>
+        <translation>使用左側 Joy-Con 2 操作滑鼠</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1458"></location>
+        <source>Restart the game after changing</source>
+        <translation>變更後請重新啟動遊戲</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1459"></location>
+        <source>Both hands</source>
+        <translation>雙手操作</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1461"></location>
+        <source>Ring Controller</source>
+        <translation>健身環控制器</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1462"></location>
+        <source>Debug controller</source>
+        <translation>偵錯控制器</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1463"></location>
+        <source>Infrared Camera</source>
+        <translation>紅外線攝影機</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1465"></location>
+        <source>Other</source>
+        <translation>其他</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1468"></location>
+        <source>Emulate analog with keyboard input</source>
+        <translation>用鍵盤模擬搖桿輸入</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1470"></location>
+        <source>XInput 8 player support</source>
+        <translation>支援 8 名玩家使用 XInput</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1471"></location>
+        <source>Disables the web applet. Requires restarting Lichii.</source>
+        <translation>將停用網頁小程式。需要重新啟動 Lichii。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1473"></location>
+        <source>UDP controllers</source>
+        <translation>UDP 控制器</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1473"></location>
+        <source>Not needed for motion</source>
+        <translation>體感控制無需開啟此項</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1474"></location>
+        <source>Controller navigation</source>
+        <translation>控制器導覽</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1476"></location>
+        <source>Direct Joy-Con driver</source>
+        <translation>Joy-Con 直連驅動程式</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1476"></location>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1482"></location>
+        <source>Requires restarting Lichii</source>
+        <translation>需要重啟 Lichii</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1478"></location>
+        <source>Direct Pro Controller driver</source>
+        <translation>Pro 控制器直連驅動程式</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1479"></location>
+        <source>Experimental. Requires restarting Lichii.</source>
+        <translation>實驗性功能。需要重新啟動 Lichii。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1480"></location>
+        <source>Random amiibo ID</source>
+        <translation>隨機產生 amiibo ID</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1482"></location>
+        <source>Disable SDL WGI/XInput</source>
+        <translation>停用 SDL WGI/XInput</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1526"></location>
+        <source>Game speed</source>
+        <translation>遊戲速度</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1526"></location>
+        <source>100% is full speed</source>
+        <translation>100% 為正常速度</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1534"></location>
+        <source>Switch 1 games. Switch 2 games always get 12 GB.</source>
+        <translation>僅適用於 Switch 1 遊戲。Switch 2 遊戲一律使用 12 GB。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1535"></location>
+        <source>Core</source>
+        <translation>核心</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1539"></location>
+        <source>Changes reach the running game after it restarts</source>
+        <translation>執行中的遊戲需重新啟動後才會套用變更</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1544"></location>
+        <source>When a game starts</source>
+        <translation>遊戲啟動時</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1558"></location>
+        <source>Host redirect</source>
+        <translation>主機重定向</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1559"></location>
+        <source>Unavailable while a game runs</source>
+        <translation>遊戲執行時無法使用</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1569"></location>
+        <source>Storage directories</source>
+        <translation>儲存目錄</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1571"></location>
+        <source>NAND</source>
+        <translation>NAND</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1575"></location>
+        <source>Patch manager</source>
+        <translation>修補程式管理員</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1577"></location>
+        <source>Mod load root</source>
+        <translation>Mod 載入根目錄</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1580"></location>
+        <source>Caching</source>
+        <translation>快取</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1587"></location>
+        <source>Applet mode preference</source>
+        <translation>小程式執行模式</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1588"></location>
+        <source>Lichii's own version of each console applet, or the real one</source>
+        <translation>選擇使用 Lichii 提供的小程式或主機原版小程式</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1598"></location>
+        <source>Overlay applet</source>
+        <translation>覆疊小程式</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1640"></location>
+        <source>This language isn't valid for this region</source>
+        <translation>此地區不支援所選語言</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1715"></location>
+        <source>Ask for a profile</source>
+        <translation>啟動時選擇使用者</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1716"></location>
+        <source>Pick who plays each time a game starts</source>
+        <translation>每次啟動遊戲時選擇遊玩的使用者</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1733"></location>
+        <source>Rebuilds titles, icons and play data in the list</source>
+        <translation>重新產生清單中的遊戲名稱、圖示和遊玩資料</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1839"></location>
+        <source>Display &amp; speed</source>
+        <translation>顯示與速度</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1841"></location>
+        <source>Window &amp; library</source>
+        <translation>視窗與遊戲庫</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="1842"></location>
+        <source>Multiplayer &amp; TAS</source>
+        <translation>多人遊戲與 TAS</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2058"></location>
+        <source>Interface</source>
+        <translation>介面</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2096"></location>
+        <source>Over the game window, after a few seconds</source>
+        <translation>滑鼠停在遊戲視窗內數秒後自動隱藏</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2102"></location>
+        <source>When turned off, exit fullscreen and expand the in-game bar if collapsed to view shader progress</source>
+        <translation>關閉後，需退出全螢幕並展開遊戲內工具列才能查看著色器編譯進度</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2112"></location>
+        <source>Updates</source>
+        <translation>更新</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2117"></location>
+        <source>Update channel</source>
+        <translation>更新頻道</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2118"></location>
+        <source>Nightly: the newest nx2 build, checked every 4 hours. Untested.</source>
+        <translation>每夜版提供未經測試的最新 nx2 組建，每 4 小時檢查一次更新。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2142"></location>
+        <source>Game list</source>
+        <translation>遊戲清單</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2154"></location>
+        <source>Download artwork automatically</source>
+        <translation>自動下載宣傳圖</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2155"></location>
+        <source>Banners and missing icons from SteamGridDB</source>
+        <translation>從 SteamGridDB 取得橫幅和缺少的圖示</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2157"></location>
+        <source>Optional: not needed for artwork</source>
+        <translation>選填。取得宣傳圖無需金鑰</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2162"></location>
+        <source>Lichii Web Service</source>
+        <translation>Lichii Web 服務</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2163"></location>
+        <source>Used when you host or join a public room</source>
+        <translation>建立或加入公開房間時使用</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2164"></location>
+        <source>Username</source>
+        <translation>使用者名稱</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2212"></location>
+        <source>Run the first-start setup again: keys, firmware, folders</source>
+        <translation>重新執行初始設定精靈，設定金鑰、韌體和遊戲目錄</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2359"></location>
+        <source>Can only change while you are not hosting a public room</source>
+        <translation>建立的公開房間關閉後才能變更</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2366"></location>
+        <source>API base URL</source>
+        <translation>API 基底網址</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2367"></location>
+        <source>Where the Mod Store downloads mods from</source>
+        <translation>Mod 商店下載 Mod 的來源網址</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2481"></location>
+        <source>GPU logging level</source>
+        <translation>GPU 記錄層級</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2483"></location>
+        <source>Resets when Lichii closes</source>
+        <translation>關閉 Lichii 後重設</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2489"></location>
+        <source>FS access log</source>
+        <translation>檔案系統存取記錄</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2489"></location>
+        <source>For modders</source>
+        <translation>供 Mod 作者使用</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2490"></location>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2496"></location>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2500"></location>
+        <source>Logging</source>
+        <translation>紀錄</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2491"></location>
+        <source>Debugger</source>
+        <translation>偵錯工具</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2494"></location>
+        <source>GDB stub</source>
+        <translation>GDB 偵錯介面</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2494"></location>
+        <source>Lets a debugger attach to the game</source>
+        <translation>允許偵錯工具連線至遊戲</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2495"></location>
+        <source>Port</source>
+        <translation>連接埠</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2497"></location>
+        <source>Homebrew</source>
+        <translation>自製軟體</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2499"></location>
+        <source>Arguments</source>
+        <translation>啟動參數</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2505"></location>
+        <source>Needs the Vulkan SDK; slows everything</source>
+        <translation>需要 Vulkan SDK，會降低整體執行速度</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2507"></location>
+        <source>Dump guest shaders</source>
+        <translation>傾印遊戲著色器</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2508"></location>
+        <source>Dump SPIR-V shaders</source>
+        <translation>傾印 SPIR-V 著色器</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2509"></location>
+        <source>Dump Maxwell macros</source>
+        <translation>傾印 Maxwell 巨集</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2510"></location>
+        <source>Disable macro JIT</source>
+        <translation>停用巨集 JIT</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2511"></location>
+        <source>Disable macro HLE</source>
+        <translation>停用巨集 HLE</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2512"></location>
+        <source>Graphics debug</source>
+        <translation>圖形偵錯</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2513"></location>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2524"></location>
+        <source>Driver workarounds</source>
+        <translation>驅動程式相容性調整</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2514"></location>
+        <source>Change only when support asks</source>
+        <translation>僅在技術支援人員要求時變更</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2559"></location>
+        <source>GPU unswizzle texture size</source>
+        <translation>GPU 解交錯紋理大小</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2560"></location>
+        <source>GPU unswizzle stream size</source>
+        <translation>GPU 解交錯資料流大小</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2561"></location>
+        <source>GPU unswizzle chunk size</source>
+        <translation>GPU 解交錯區塊大小</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2573"></location>
+        <source>Host MMU emulation</source>
+        <translation>主機 MMU 模擬</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2574"></location>
+        <source>CPU fastmem, used with Unsafe CPU accuracy</source>
+        <translation>CPU 快速記憶體存取，僅在 CPU 精度設為「低精度」時使用</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2588"></location>
+        <source>Dump root</source>
+        <translation>傾印根目錄</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2590"></location>
+        <source>Dump decompressed NSOs</source>
+        <translation>傾印解壓縮後的 NSO</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2591"></location>
+        <source>Dump ExeFS</source>
+        <translation>傾印 ExeFS</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2609"></location>
+        <source>Graphics preset</source>
+        <translation>圖形預設</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2721"></location>
+        <source>Standard</source>
+        <translation>標準</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2721"></location>
+        <source>HD rumble (RenHDrum)</source>
+        <translation>HD 震動（RenHDrum）</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2752"></location>
+        <source>Save profile</source>
+        <translation>儲存設定檔</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2756"></location>
+        <source>None</source>
+        <translation>無</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2757"></location>
+        <source>Player %1 profile</source>
+        <translation>玩家 %1 的設定檔</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2770"></location>
+        <source>RenHDrum drives DualSense haptics over USB or Bluetooth. Use only one wired DualSense. Switch 2 Pro HD rumble, Xbox One S motor translation and Steam Controller (2026) grips are experimental. Other controllers use standard rumble.</source>
+        <translation>RenHDrum 透過 USB 或藍牙驅動 DualSense 的觸覺回饋。有線連接僅支援一支 DualSense。Switch 2 Pro 控制器的 HD 震動、Xbox One S 的馬達對應和 Steam 控制器（2026）的握把震動均為實驗性功能。其他控制器使用標準震動。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2774"></location>
+        <source>Rumble mode</source>
+        <translation>震動模式</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2775"></location>
+        <source>All players · Standard fallback per controller</source>
+        <translation>適用於所有玩家，不支援的控制器會使用標準震動</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2798"></location>
+        <source>Strength</source>
+        <translation>強度</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2800"></location>
+        <source>Vibration options</source>
+        <translation>震動選項</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2801"></location>
+        <source>Per-controller strength and tests</source>
+        <translation>個別調整和測試各控制器的震動強度</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2809"></location>
+        <source>Motion and touch</source>
+        <translation>體感與觸控</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2810"></location>
+        <source>UDP servers, touch from button</source>
+        <translation>UDP 伺服器、按鍵模擬觸控</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2861"></location>
+        <source>Touchscreen</source>
+        <translation>觸控螢幕</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2867"></location>
+        <source>Retro controller types</source>
+        <translation>復古控制器類型</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_dialog.cpp" line="2868"></location>
+        <source>NES, SNES, N64, Genesis and Poké Ball Plus. Listed after reopening Settings.</source>
+        <translation>包括 NES、SNES、N64、Genesis 和精靈球 Plus。重新開啟設定後顯示。</translation>
     </message>
 </context>
 
@@ -6996,7 +7887,7 @@ Would you like to delete the old save data?</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_graphics_extensions.ui" line="23"></location>
         <source>Hacks</source>
-        <translation>Hacks</translation>
+        <translation>特殊最佳化</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_graphics_extensions.ui" line="29"></location>
@@ -7324,6 +8215,22 @@ Would you like to delete the old save data?</source>
         <source>Player</source>
         <translation>玩家</translation>
     </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input.cpp" line="319"></location>
+        <location filename="../../src/lichii/configuration/configure_input.cpp" line="345"></location>
+        <source>Controller view</source>
+        <translation>控制器檢視</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input.cpp" line="321"></location>
+        <source>Restore defaults</source>
+        <translation>恢復預設值</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input.cpp" line="345"></location>
+        <source>Button list</source>
+        <translation>按鍵清單</translation>
+    </message>
 </context>
 
 <context>
@@ -7467,12 +8374,12 @@ Would you like to delete the old save data?</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2609"></location>
         <source>Ring Controller</source>
-        <translation>环形控制器</translation>
+        <translation>健身環控制器</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2623"></location>
         <source>Infrared Camera</source>
-        <translation>红外摄像头</translation>
+        <translation>紅外線攝影機</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2640"></location>
@@ -7504,7 +8411,7 @@ Would you like to delete the old save data?</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2694"></location>
         <source>Controller navigation</source>
-        <translation>控制器导航</translation>
+        <translation>控制器導覽</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2710"></location>
@@ -7540,6 +8447,41 @@ Would you like to delete the old save data?</source>
         <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2772"></location>
         <source>Disable SDL WGI/XInput (Requires restart)</source>
         <translation>禁用 SDL WGI/XInput (需要重啟)</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2567"></location>
+        <source>Restart the game after changing hands. Hold middle-click to place and move the other Joy-Con 2 while the first stays down.</source>
+        <translation>切換左右手後請重新啟動遊戲。按住滑鼠中鍵可放下並移動另一支 Joy-Con 2，同時讓第一支保持接觸桌面。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2570"></location>
+        <source>Use left Joy-Con 2 for mouse mode</source>
+        <translation>使用左側 Joy-Con 2 操作滑鼠</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2577"></location>
+        <source>Both hands:</source>
+        <translation>雙手操作：</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2584"></location>
+        <source>Hold this button to put both Joy-Con 2 mice down: moving forward or back drives both, moving sideways turns by moving one further. This approximates two-handed control with one mouse. The right mouse button stops sending ZR while it is chosen.</source>
+        <translation>按住此鍵讓兩支 Joy-Con 2 滑鼠同時接觸桌面。前後移動時兩支一起移動，左右移動時其中一支會移得更遠，藉此轉向。這樣可用一隻滑鼠模擬雙手操作。若選擇滑鼠右鍵，該鍵將不再傳送 ZR 訊號。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2588"></location>
+        <source>Mouse back button</source>
+        <translation>滑鼠上一頁鍵</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2593"></location>
+        <source>Mouse forward button</source>
+        <translation>滑鼠下一頁鍵</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_advanced.ui" line="2598"></location>
+        <source>Right mouse button</source>
+        <translation>滑鼠右鍵</translation>
     </message>
 </context>
 
@@ -7608,7 +8550,7 @@ Would you like to delete the old save data?</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_input_per_game.cpp" line="46"></location>
         <source>Player %1 profile</source>
-        <translation>玩家 %1 設定檔</translation>
+        <translation>玩家 %1 的設定檔</translation>
     </message>
 </context>
 
@@ -8108,6 +9050,86 @@ To invert the axes, first move your joystick vertically, and then horizontally.<
         <location filename="../../src/lichii/configuration/configure_input_player.cpp" line="2063"></location>
         <source>Failed to save the input profile "%1"</source>
         <translation>儲存輸入設定檔「%1」失敗</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_player.cpp" line="754"></location>
+        <source>Set second binding</source>
+        <translation>設定第二組綁定</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_player.cpp" line="766"></location>
+        <source>Clear second binding</source>
+        <translation>清除第二組綁定</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_player.cpp" line="1294"></location>
+        <source>Left SL</source>
+        <translation>左側 SL</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_player.cpp" line="1295"></location>
+        <source>Left SR</source>
+        <translation>左側 SR</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_player.cpp" line="1296"></location>
+        <source>Right SL</source>
+        <translation>右側 SL</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_player.cpp" line="1297"></location>
+        <source>Right SR</source>
+        <translation>右側 SR</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_player.cpp" line="1298"></location>
+        <source>D-pad up</source>
+        <translation>方向鍵上</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_player.cpp" line="1299"></location>
+        <source>D-pad down</source>
+        <translation>方向鍵下</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_player.cpp" line="1300"></location>
+        <source>D-pad left</source>
+        <translation>方向鍵左</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_player.cpp" line="1301"></location>
+        <source>D-pad right</source>
+        <translation>方向鍵右</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_player.cpp" line="1305"></location>
+        <source>%1 up</source>
+        <translation>%1 向上</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_player.cpp" line="1306"></location>
+        <source>%1 down</source>
+        <translation>%1 向下</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_player.cpp" line="1307"></location>
+        <source>%1 left</source>
+        <translation>%1 向左</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_player.cpp" line="1308"></location>
+        <source>%1 right</source>
+        <translation>%1 向右</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_player.cpp" line="1310"></location>
+        <source>Press left stick</source>
+        <translation>按下左搖桿</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_input_player.cpp" line="1311"></location>
+        <source>Press right stick</source>
+        <translation>按下右搖桿</translation>
     </message>
 </context>
 
@@ -8827,6 +9849,16 @@ Current values are %1% and %2% respectively.</source>
         <source>Which adapter online play uses. &quot;%1&quot; isn&apos;t available, so Automatic is used.</source>
         <translation>選擇連線遊玩時使用的網路介面卡。「%1」無法使用，已切換為自動選擇。</translation>
     </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_network.ui" line="133"></location>
+        <source>Other host names don't resolve, and games can reach only this PC and the server address. Games get an id token Lichii makes for the current user. Multiplayer rooms are not affected.</source>
+        <translation>其他主機名稱將無法解析，遊戲只能連線至本機和指定的伺服器位址。Lichii 會為目前的使用者產生身分權杖並提供給遊戲。多人遊戲房間不受影響。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_network.cpp" line="147"></location>
+        <source>In games Nextendo supports, it uses the Normal CPU clock and turns off Sync core speed, even offline. Turn Nextendo off and restart the game to use your clock settings.</source>
+        <translation>對於 Nextendo 支援的遊戲，即使離線也會使用「正常」CPU 時脈並關閉「同步核心速度」。如需使用自己的時脈設定，請關閉 Nextendo 並重新啟動遊戲。</translation>
+    </message>
 </context>
 
 <context>
@@ -9279,7 +10311,7 @@ Current values are %1% and %2% respectively.</source>
     <message>
         <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="949"></location>
         <source>Player %1 profile</source>
-        <translation>玩家 %1 設定檔</translation>
+        <translation>玩家 %1 的設定檔</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="965"></location>
@@ -9295,7 +10327,7 @@ Current values are %1% and %2% respectively.</source>
         <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1009"></location>
         <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1016"></location>
         <source>Advanced graphics</source>
-        <translation>高級圖形</translation>
+        <translation>進階圖形</translation>
     </message>
     <message>
         <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1010"></location>
@@ -9833,6 +10865,739 @@ Current values are %1% and %2% respectively.</source>
         <source>The game name could not be saved. Game Settings remains open so you can try again.</source>
         <translation>無法儲存遊戲名稱。遊戲設定會保持打開，供你重試。</translation>
     </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="666"></location>
+        <source>Input profiles</source>
+        <translation>輸入設定檔</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="683"></location>
+        <source>Add-ons</source>
+        <translation>附加內容</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="684"></location>
+        <source>Turn mods, cheats, updates and DLC on per game. Changes apply next launch.</source>
+        <translation>為目前的遊戲啟用或停用 Mod、金手指、更新和 DLC。下次啟動遊戲時生效。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="708"></location>
+        <source>Global settings</source>
+        <translation>全域設定</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="719"></location>
+        <source>Reset game settings?</source>
+        <translation>重設遊戲設定？</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="720"></location>
+        <source>Remove the custom configuration for %1 and return to global settings? Other games and saves are not affected.</source>
+        <translation>要刪除 %1 的自訂設定並恢復使用全域設定嗎？其他遊戲和存檔不受影響。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="723"></location>
+        <source>Reset game</source>
+        <translation>重設遊戲設定</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="723"></location>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="769"></location>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1595"></location>
+        <source>Your own files</source>
+        <translation>本機檔案</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="770"></location>
+        <source>Cheats included</source>
+        <translation>內建金手指</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="774"></location>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1596"></location>
+        <source>From the Mod Store</source>
+        <translation>來自 Mod 商店</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="777"></location>
+        <source>Use Install update or DLC… in the game's menu</source>
+        <translation>請在遊戲選單中選擇「安裝更新或 DLC…」</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="792"></location>
+        <source>Default input</source>
+        <translation>預設輸入設定</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="816"></location>
+        <source>Airplane mode</source>
+        <translation>飛航模式</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="816"></location>
+        <source>Games see no network at all</source>
+        <translation>遊戲無法存取網路</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="871"></location>
+        <source>Picture</source>
+        <translation>畫面</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="873"></location>
+        <source>Textures &amp; video</source>
+        <translation>紋理與影片</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="874"></location>
+        <source>Effects</source>
+        <translation>特效</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="876"></location>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1001"></location>
+        <source>Vulkan</source>
+        <translation>Vulkan</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="899"></location>
+        <source>Drop to 30 FPS when slow</source>
+        <translation>執行緩慢時降至 30 FPS</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="900"></location>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="904"></location>
+        <source>Dynamic FPS</source>
+        <translation>動態幀率</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="900"></location>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="904"></location>
+        <source>Experimental</source>
+        <translation>實驗性</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="907"></location>
+        <source>AMD FSR 3.1 upscaling</source>
+        <translation>AMD FSR 3.1 超解析度</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="908"></location>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="916"></location>
+        <source>Anti-aliasing</source>
+        <translation>抗鋸齒</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="915"></location>
+        <source>RCAS sharpness</source>
+        <translation>RCAS 銳度</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="916"></location>
+        <source>Aspect ratio</source>
+        <translation>寬高比</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="917"></location>
+        <source>Fullscreen mode</source>
+        <translation>全螢幕模式</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="917"></location>
+        <source>Graphics API</source>
+        <translation>圖形 API</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="918"></location>
+        <source>GPU</source>
+        <translation>GPU</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="922"></location>
+        <source>Max FPS</source>
+        <translation>幀率上限</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="922"></location>
+        <source>Auto follows the game</source>
+        <translation>選擇「自動」時跟隨遊戲幀率</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="923"></location>
+        <source>Display refresh rate</source>
+        <translation>螢幕更新率</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="924"></location>
+        <source>Refresh rate reported to Switch 2 games, not a second FPS cap.</source>
+        <translation>向 Switch 2 遊戲回報的更新率，不會額外限制幀率。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="925"></location>
+        <source>Frame pacing override</source>
+        <translation>自訂影格間隔</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="926"></location>
+        <source>Overrides Max FPS on the host presenter; Auto follows Max FPS</source>
+        <translation>覆寫主機端的幀率上限。選擇「自動」時跟隨幀率上限</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="927"></location>
+        <source>VSync</source>
+        <translation>垂直同步</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="929"></location>
+        <source>Upscaling</source>
+        <translation>超解析度</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="931"></location>
+        <source>Use the game's own DLSS</source>
+        <translation>使用遊戲內建的 DLSS</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="932"></location>
+        <source>NVIDIA DLSS</source>
+        <translation>NVIDIA DLSS</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="933"></location>
+        <source>NVIDIA DLSS quality</source>
+        <translation>NVIDIA DLSS 畫質</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="934"></location>
+        <source>NVIDIA DLSS model preset</source>
+        <translation>NVIDIA DLSS 模型預設</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="934"></location>
+        <source>FSR 4</source>
+        <translation>FSR 4</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="937"></location>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="939"></location>
+        <source>Frame generation</source>
+        <translation>幀生成</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="939"></location>
+        <source>Adds frames between rendered frames</source>
+        <translation>在算繪出的畫面之間插入新影格</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="940"></location>
+        <source>Type</source>
+        <translation>類型</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="940"></location>
+        <source>Multiplier</source>
+        <translation>倍率</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="941"></location>
+        <source>Target frame rate</source>
+        <translation>目標幀率</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="942"></location>
+        <source>Auto flow scale</source>
+        <translation>自動調整光流縮放比例</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="943"></location>
+        <source>Flow scale</source>
+        <translation>光流縮放比率</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="944"></location>
+        <source>Queue target</source>
+        <translation>佇列目標</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="945"></location>
+        <source>Keep the HUD still</source>
+        <translation>穩定 HUD 顯示</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="945"></location>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="946"></location>
+        <source>FlyHigh only</source>
+        <translation>僅 FlyHigh</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="946"></location>
+        <source>Precise motion</source>
+        <translation>精細動態估算</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="947"></location>
+        <source>GPU priority</source>
+        <translation>GPU 優先順序</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="948"></location>
+        <source>FlyHigh only. Windows only</source>
+        <translation>僅限 Windows 上的 FlyHigh</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="954"></location>
+        <source>Only for this game</source>
+        <translation>僅適用於此遊戲</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="964"></location>
+        <source>Async shader compilation</source>
+        <translation>非同步編譯著色器</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="965"></location>
+        <source>Less stutter, but objects may briefly disappear.</source>
+        <translation>減少卡頓，但物件可能短暫消失。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="966"></location>
+        <source>Skip CPU inner invalidation</source>
+        <translation>跳過 CPU 內部失效操作</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="967"></location>
+        <source>Reduces CPU work but can cause games to hang.</source>
+        <translation>減輕 CPU 負擔，但可能導致遊戲停止回應。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="968"></location>
+        <source>GPU mode</source>
+        <translation>GPU 模式</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="968"></location>
+        <source>The first thing to try for missing effects</source>
+        <translation>特效缺失時，建議先調整此項</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="969"></location>
+        <source>DMA accuracy</source>
+        <translation>DMA 精度</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="970"></location>
+        <source>GPU fence behaviour</source>
+        <translation>GPU 柵欄行為</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="972"></location>
+        <source>Shaders</source>
+        <translation>著色器</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="974"></location>
+        <source>Precache shaders before a game starts</source>
+        <translation>遊戲啟動前預快取著色器</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="975"></location>
+        <source>Build all cached shaders first</source>
+        <translation>先編譯所有已快取的著色器</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="976"></location>
+        <source>Switch 2 draws with unbuilt shaders</source>
+        <translation>Switch 2 著色器尚未編譯時的繪製方式</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="977"></location>
+        <source>Wait per frame</source>
+        <translation>每幀等待時間</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="978"></location>
+        <source>Skip Switch 2 mesh draws with unbuilt shaders</source>
+        <translation>略過著色器尚未編譯的 Switch 2 網格繪製</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="980"></location>
+        <source>Textures and memory</source>
+        <translation>紋理與記憶體</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="982"></location>
+        <source>ASTC decoding</source>
+        <translation>ASTC 解碼</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="983"></location>
+        <source>ASTC recompression</source>
+        <translation>ASTC 重壓縮</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="984"></location>
+        <source>VRAM use</source>
+        <translation>顯示記憶體占用</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="985"></location>
+        <source>Anisotropic filtering</source>
+        <translation>各向異性過濾</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="987"></location>
+        <source>Video</source>
+        <translation>影片</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="989"></location>
+        <source>Video decoding (NVDEC)</source>
+        <translation>影片解碼（NVDEC）</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="990"></location>
+        <source>Match video playback frame rate</source>
+        <translation>匹配影片播放幀率</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="992"></location>
+        <source>Sync and pacing</source>
+        <translation>同步與影格間隔</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="994"></location>
+        <source>Sync memory operations</source>
+        <translation>同步記憶體操作</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="995"></location>
+        <source>Reactive flushing</source>
+        <translation>響應式刷新</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="996"></location>
+        <source>Buffer history</source>
+        <translation>緩衝區歷程記錄</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="997"></location>
+        <source>Compute pipelines</source>
+        <translation>計算管線</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="997"></location>
+        <source>Intel GPUs only</source>
+        <translation>僅限 Intel GPU</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="999"></location>
+        <source>Performance</source>
+        <translation>效能</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1001"></location>
+        <source>Force maximum GPU clocks</source>
+        <translation>強制使用最高 GPU 頻率</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1002"></location>
+        <source>Render thread</source>
+        <translation>算繪執行緒</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1003"></location>
+        <source>Splits Vulkan recording onto a separate core</source>
+        <translation>讓獨立的 CPU 核心負責記錄 Vulkan 指令</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1005"></location>
+        <source>Hacks</source>
+        <translation>特殊最佳化</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1006"></location>
+        <source>Changing these from their default may cause issues</source>
+        <translation>變更以下預設值可能造成問題</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1007"></location>
+        <source>Fix bloom effects</source>
+        <translation>修復泛光效果</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1008"></location>
+        <source>GPU unswizzle</source>
+        <translation>GPU 紋理解交錯</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1009"></location>
+        <source>Pin GPU threads to their own cores</source>
+        <translation>將 GPU 執行緒綁定至獨立的 CPU 核心</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1011"></location>
+        <source>HDR</source>
+        <translation>HDR</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1013"></location>
+        <source>HDR output</source>
+        <translation>HDR 輸出</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1013"></location>
+        <source>HDR format</source>
+        <translation>HDR 格式</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1014"></location>
+        <source>Reference white</source>
+        <translation>參考白亮度</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1015"></location>
+        <source>Peak brightness</source>
+        <translation>峰值亮度</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1017"></location>
+        <source>Post-processing</source>
+        <translation>後處理</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1019"></location>
+        <source>Post-processing effects</source>
+        <translation>後處理效果</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1021"></location>
+        <source>Vulkan extensions</source>
+        <translation>Vulkan 擴充功能</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1023"></location>
+        <source>Extended dynamic state</source>
+        <translation>擴展動態狀態</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1023"></location>
+        <source>Mesh shaders</source>
+        <translation>網格著色器</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1024"></location>
+        <source>Sample shading</source>
+        <translation>取樣著色</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1038"></location>
+        <source>Pick a compatible language and region if a game starts in the wrong locale</source>
+        <translation>如果遊戲啟動時語言或地區不符，請選擇相互相容的語言和地區</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1039"></location>
+        <source>Console mode</source>
+        <translation>主機模式</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1039"></location>
+        <source>Language</source>
+        <translation>語言</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1040"></location>
+        <source>Region</source>
+        <translation>地區</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1040"></location>
+        <source>Time zone</source>
+        <translation>時區</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1041"></location>
+        <source>Custom RTC date</source>
+        <translation>自訂 RTC 日期</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1041"></location>
+        <source>RNG seed</source>
+        <translation>隨機數種子</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1042"></location>
+        <source>CPU clocks</source>
+        <translation>CPU 時脈</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1043"></location>
+        <source>GPU clocks</source>
+        <translation>GPU 時脈</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1047"></location>
+        <source>Multicore CPU emulation</source>
+        <translation>多核 CPU 模擬</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1048"></location>
+        <source>Memory layout</source>
+        <translation>記憶體配置</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1049"></location>
+        <source>Limit speed percent</source>
+        <translation>速度上限百分比</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1050"></location>
+        <source>Slow speed</source>
+        <translation>慢速</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1051"></location>
+        <source>Turbo speed</source>
+        <translation>加速</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1052"></location>
+        <source>Synchronize core speed</source>
+        <translation>同步核心速度</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1054"></location>
+        <source>Core</source>
+        <translation>核心</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1083"></location>
+        <source>Back off spinning threads</source>
+        <translation>讓空轉執行緒釋放 CPU</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1084"></location>
+        <source>Gives the host CPU core away when a guest thread spins on empty yields</source>
+        <translation>遊戲執行緒反覆空轉讓步時，釋放主機 CPU 核心</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1090"></location>
+        <source>Output engine</source>
+        <translation>輸出引擎</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1090"></location>
+        <source>Output device</source>
+        <translation>輸出裝置</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1091"></location>
+        <source>Input device</source>
+        <translation>輸入裝置</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1091"></location>
+        <source>Volume</source>
+        <translation>音量</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1095"></location>
+        <source>Applet mode preference</source>
+        <translation>小程式執行模式</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1096"></location>
+        <source>Real applets need their firmware files</source>
+        <translation>原版小程式需要對應的韌體檔案</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1324"></location>
+        <source>Banner</source>
+        <translation>橫幅</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1334"></location>
+        <source>Choose image</source>
+        <translation>選擇圖片</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1336"></location>
+        <source>Change match</source>
+        <translation>變更配對</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1337"></location>
+        <source>Use automatic</source>
+        <translation>使用自動配對</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1351"></location>
+        <source>Select Banner</source>
+        <translation>選擇橫幅</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1409"></location>
+        <source>No banner</source>
+        <translation>暫無橫幅</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1419"></location>
+        <source>Your image.</source>
+        <translation>你選擇的圖片。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1421"></location>
+        <source>Downloaded automatically, for the SteamGridDB game you chose.</source>
+        <translation>已依照你在 SteamGridDB 中選擇的遊戲自動下載。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1422"></location>
+        <source>Downloaded automatically.</source>
+        <translation>已自動下載。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1424"></location>
+        <source>Automatic artwork is off: turn it on in Settings, Library, Advanced.</source>
+        <translation>已關閉宣傳圖自動下載。可在「設定 › 遊戲庫 › 進階」中開啟。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1426"></location>
+        <source>Looking for a banner…</source>
+        <translation>正在尋找橫幅…</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1428"></location>
+        <source>No banner found. Choose another match or an image of your own.</source>
+        <translation>找不到橫幅。請變更配對的遊戲或選擇本機圖片。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1487"></location>
+        <source>Graphics preset</source>
+        <translation>圖形預設</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1812"></location>
+        <source>Browse</source>
+        <translation>瀏覽</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1814"></location>
+        <source>No Mod Store mods yet</source>
+        <translation>尚未從 Mod 商店安裝 Mod</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1815"></location>
+        <source>Mods you install from the Mod Store show here.</source>
+        <translation>從 Mod 商店安裝的 Mod 會顯示在這裡。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game.cpp" line="1823"></location>
+        <source>Use Install update or DLC… in the game's menu.</source>
+        <translation>請在遊戲選單中選擇「安裝更新或 DLC…」。</translation>
+    </message>
 </context>
 
 <context>
@@ -9970,6 +11735,16 @@ Once deleted, these can NOT be recovered. Are you 100% sure you want to delete t
         <location filename="../../src/lichii/configuration/configure_per_game_addons.cpp" line="370"></location>
         <source>This update is part of the NUP and cannot be disabled here.</source>
         <translation>此更新包含在 NUP 之中，無法在這里禁用。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game_addons.cpp" line="379"></location>
+        <source>Update (%1)</source>
+        <translation>更新（%1）</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_per_game_addons.cpp" line="381"></location>
+        <source>This update is part of the game file.</source>
+        <translation>此更新已包含在遊戲檔案中。</translation>
     </message>
 </context>
 
@@ -10289,6 +12064,26 @@ Once deleted, these can NOT be recovered. Are you 100% sure you want to delete t
         <location filename="../../src/lichii/configuration/configure_profile_manager.cpp" line="314"></location>
         <source>Edit profile</source>
         <translation>編輯使用者</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_profile_manager.cpp" line="275"></location>
+        <source>Switch user</source>
+        <translation>切換使用者</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_profile_manager.cpp" line="279"></location>
+        <source>Close</source>
+        <translation>關閉</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_profile_manager.cpp" line="308"></location>
+        <source>Add a profile</source>
+        <translation>新增使用者</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_profile_manager.cpp" line="314"></location>
+        <source>Manage profiles</source>
+        <translation>管理使用者</translation>
     </message>
 </context>
 
@@ -10875,6 +12670,31 @@ Drag points to change position, or double-click table cells to edit values.</sou
         <comment>Screenshot width value</comment>
         <translation>自動 (%1 x %2, %3 x %4)</translation>
     </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_ui.ui" line="110"></location>
+        <source>Show Game Banner</source>
+        <translation>顯示遊戲橫幅</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_ui.cpp" line="156"></location>
+        <source>Download artwork automatically</source>
+        <translation>自動下載宣傳圖</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_ui.cpp" line="159"></location>
+        <source>Looks up a banner for every game, and an icon for games without one, on steamgriddb.com. Art you choose yourself is never replaced, and art already downloaded is kept when this is off.</source>
+        <translation>從 steamgriddb.com 為每款遊戲尋找橫幅，並補齊缺少的圖示。不會替換你手動選擇的圖片。關閉後會保留已下載的圖片。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_ui.cpp" line="169"></location>
+        <source>Optional</source>
+        <translation>選填</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_ui.cpp" line="172"></location>
+        <source>Optional. Without a key, artwork comes through a shared proxy that needs none. With your own key, Lichii asks steamgriddb.com directly.</source>
+        <translation>選填。留空時透過共用代理伺服器取得宣傳圖，無需金鑰。填入自己的金鑰後，Lichii 會直接連線至 steamgriddb.com。</translation>
+    </message>
 </context>
 
 <context>
@@ -10984,6 +12804,11 @@ Drag points to change position, or double-click table cells to edit values.</sou
         <location filename="../../src/lichii/configuration/configure_vibration.cpp" line="134"></location>
         <source>Press any controller button to vibrate the controller.</source>
         <translation>按下控制器的任意按键以使控制器震動。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_vibration.ui" line="413"></location>
+        <source>Play HD Rumble through the DualSense haptic actuators, left and right apart. Works over USB (single wired DualSense) and Bluetooth (HID report 0x32); otherwise standard rumble is used.</source>
+        <translation>透過 DualSense 的觸覺回饋裝置分別輸出左右兩側的 HD 震動。支援 USB（僅限一支有線 DualSense）和藍牙（HID 報告 0x32），其他情況使用標準震動。</translation>
     </message>
 </context>
 
@@ -11405,6 +13230,28 @@ Drag points to change position, or double-click table cells to edit values.</sou
         <location filename="../../src/lichii/configuration/flyhigh_dialog.cpp" line="94"></location>
         <source>Use FlyHigh</source>
         <translation>使用 FlyHigh</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/flyhigh_dialog.cpp" line="91"></location>
+        <location filename="../../src/lichii/configuration/flyhigh_dialog.cpp" line="95"></location>
+        <source>Precise motion</source>
+        <translation>精細動態估算</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/flyhigh_dialog.cpp" line="93"></location>
+        <source>Refines fast motion above 1280 px wide on 800 lines instead of 400. Costs more GPU time per pair.</source>
+        <translation>畫面寬度超過 1280 像素時，將快速動態估算的精度從 400 行提高至 800 行。每對畫面需要更多 GPU 處理時間。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/flyhigh_dialog.cpp" line="100"></location>
+        <location filename="../../src/lichii/configuration/flyhigh_dialog.cpp" line="105"></location>
+        <source>GPU priority</source>
+        <translation>GPU 優先順序</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/flyhigh_dialog.cpp" line="102"></location>
+        <source>Windows only: Lichii's GPU work goes ahead of other programs', so the generated frames reach the screen in time. Needs no administrator rights.</source>
+        <translation>僅適用於 Windows。讓 GPU 優先處理 Lichii 的工作，以便及時顯示產生的影格。無需系統管理員權限。</translation>
     </message>
 </context>
 
@@ -12365,6 +14212,13 @@ Debug Message: </source>
         <translation>無法在公開大廳發布房間。要公開房間，請在「模擬 → 設定 → 網路」中配置有效的 Eden 賬號。若只想透過邀請加入，請選擇「不公開」。
 調試資訊：</translation>
     </message>
+    <message>
+        <location filename="../../src/lichii/multiplayer/host_room.cpp" line="209"></location>
+        <source>Failed to announce the room to the public lobby. In order to host a room publicly, you must have a valid Eden account configured in Settings › General › Web. If you do not want to publish a room in the public lobby, then select Unlisted instead.
+Debug Message: </source>
+        <translation>無法將房間發佈至公開大廳。請先在「設定 › 一般 › 網路服務」中設定有效的 Eden 帳號。若不想在公開大廳中顯示房間，請選擇「未列出」。
+偵錯訊息：</translation>
+    </message>
 </context>
 
 <context>
@@ -12692,6 +14546,16 @@ Debug Message: </source>
         <location filename="../../src/lichii/util/icon_search.cpp" line="1485"></location>
         <source>Searching for an icon failed unexpectedly: %1</source>
         <translation>查找圖示發生意外錯誤：%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/util/icon_search.cpp" line="1342"></location>
+        <source>SteamGridDB rejected the saved API key. Clear it to search without a key.</source>
+        <translation>SteamGridDB 拒絕了已儲存的 API 金鑰。清除金鑰即可使用免金鑰搜尋。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/util/icon_search.cpp" line="1351"></location>
+        <source>Empty: search without a key</source>
+        <translation>留空即可免金鑰搜尋</translation>
     </message>
 </context>
 
@@ -15766,6 +17630,106 @@ Would you like to bypass this and exit anyway?</source>
         <source>Lichii settings (*.%1)</source>
         <translation>Lichii 設定 (*.%1)</translation>
     </message>
+    <message>
+        <location filename="../../src/lichii/main.ui" line="628"></location>
+        <source>&amp;Undo Settings Import</source>
+        <translation>復原設定匯入(&amp;U)</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="521"></location>
+        <source>Capture</source>
+        <translation>截圖</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="665"></location>
+        <source>Sign in again in Settings › System › Network.</source>
+        <translation>請在「設定 › 系統 › 網路」中重新登入。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="679"></location>
+        <source>Nextendo online play is on, but you aren't signed in. Sign in in Settings › System › Network.</source>
+        <translation>已開啟 Nextendo 連線遊玩功能，但你尚未登入。請在「設定 › 系統 › 網路」中登入。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="711"></location>
+        <source>This game plays online through NextRupees. Sign in to Nextendo again in Settings › System › Network and allow it, then turn on Online play on the NextRupees page of the Nextendo App.</source>
+        <translation>此遊戲透過 NextRupees 連線遊玩。請在「設定 › 系統 › 網路」中重新登入 Nextendo 並授權 NextRupees，然後在 Nextendo 應用程式的 NextRupees 頁面開啟「Online play」。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="3946"></location>
+        <source>There is not enough free space at %1 to extract the RomFS. Please free up space or select a different dump directory at Settings › General › Debug › Dump root</source>
+        <translation>%1 的可用空間不足，無法擷取 RomFS。請釋放空間，或在「設定 › 一般 › 偵錯 › 傾印根目錄」中選擇其他目錄。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="4245"></location>
+        <source>Different Game</source>
+        <translation>遊戲不符</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="4246"></location>
+        <source>These files belong to a different game and install for that game:
+
+%1
+
+Install them anyway?</source>
+        <translation>以下檔案屬於其他遊戲，安裝後將套用至對應的遊戲：
+
+%1
+
+仍要安裝嗎？</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../src/lichii/main_window.cpp" line="4356"></location>
+        <source>%n partly installed</source>
+        <translation>
+            <numerusform>%n 個檔案僅部分安裝</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../src/lichii/main_window.cpp" line="4362"></location>
+        <source>Installed part of %n file(s)</source>
+        <translation>
+            <numerusform>已安裝 %n 個檔案中的部分內容</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="5956"></location>
+        <source>Lichii settings (*.%1);;All files (*)</source>
+        <translation>Lichii 設定 (*.%1);;所有檔案 (*)</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="6335"></location>
+        <source>The shaders of this game are not precached yet. Precache them now?
+
+The game starts when they are done. The first time, the game files are read and their compute shaders are built on every CPU thread, which takes a few minutes. Later launches only build what is new, until the GPU driver changes. The loading screen has a Skip button.
+
+You can change this in Settings › Graphics › Advanced › Shaders.</source>
+        <translation>尚未為此遊戲預先快取著色器。要立即建立快取嗎？
+
+完成後會自動啟動遊戲。首次執行時會讀取遊戲檔案並使用所有 CPU 執行緒編譯運算著色器，可能需要幾分鐘。之後只會編譯新增的著色器，直到顯示卡驅動程式有變更。可在載入畫面中選擇「跳過」。
+
+可在「設定 › 圖形 › 進階 › 著色器」中變更此選項。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="6520"></location>
+        <source>Edit title and icon</source>
+        <translation>編輯標題和圖示</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="6521"></location>
+        <source>Saving into the NUP writes a new copy of it next to the old one first: %1 MB is needed and %2 MB is free on its drive.</source>
+        <translation>儲存至 NUP 時，需要先在原檔案旁寫入新副本。需要 %1 MB，目前磁碟可用 %2 MB。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="6894"></location>
+        <source>No nightly build is published yet. Try again later, or switch the update channel back to Stable.</source>
+        <translation>尚未發佈每夜版。請稍後再試，或將更新頻道切回穩定版。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/main_window.cpp" line="7045"></location>
+        <source>%1 · %2</source>
+        <translation>%1 · %2</translation>
+    </message>
 </context>
 
 <context>
@@ -15863,6 +17827,174 @@ The original %1 profile is unchanged. Keep it until you have checked your saves.
         <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1143"></location>
         <source>Lichii catalog</source>
         <translation>Lichii 目錄</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="746"></location>
+        <source>patch</source>
+        <translation>修補程式</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="747"></location>
+        <source>archive</source>
+        <translation>壓縮檔</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="750"></location>
+        <source>The downloaded %1 exceeds the %2 MiB limit.</source>
+        <translation>下載的%1超過了 %2 MiB 的大小限制。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="755"></location>
+        <source>Could not open the downloaded %1.</source>
+        <translation>無法開啟下載的%1。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="765"></location>
+        <source>Could not read the downloaded %1.</source>
+        <translation>無法讀取下載的%1。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="777"></location>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="787"></location>
+        <source>Could not stage the downloaded %1.</source>
+        <translation>無法暫存下載的%1。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="782"></location>
+        <source>The downloaded %1 does not match its expected SHA-256.</source>
+        <translation>下載的%1未通過 SHA-256 驗證。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="895"></location>
+        <source>The archive is malformed or contains unsafe entries.</source>
+        <translation>壓縮檔格式錯誤或含有不安全的項目。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="908"></location>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="932"></location>
+        <source>The archive is password-protected, so it cannot be installed.</source>
+        <translation>壓縮檔受密碼保護，無法安裝。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1238"></location>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1515"></location>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1522"></location>
+        <source>The mods directory is unavailable or is a link.</source>
+        <translation>Mod 目錄無法使用或為連結。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1239"></location>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1530"></location>
+        <source>An existing mod folder is not owned by the Lichii Mod Store.</source>
+        <translation>現有的 Mod 資料夾不由 Lichii Mod 商店管理。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1248"></location>
+        <source>Could not create a staging folder in the mods directory.</source>
+        <translation>無法在 Mod 目錄中建立暫存資料夾。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1263"></location>
+        <source>Could not write the mod thumbnail.</source>
+        <translation>無法寫入 Mod 縮圖。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1285"></location>
+        <source>Could not write the mod ownership manifest.</source>
+        <translation>無法寫入 Mod 歸屬清單。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1306"></location>
+        <source>Could not move the previous mod out of the way.</source>
+        <translation>無法移動原有的 Mod。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1313"></location>
+        <source>Could not install or restore the mod. The previous files are in %1.</source>
+        <translation>無法安裝或還原 Mod。原檔案儲存於 %1。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1318"></location>
+        <source>Could not move the staged mod into the mods directory.</source>
+        <translation>無法將暫存的 Mod 移至 Mod 目錄。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1344"></location>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1435"></location>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1486"></location>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1504"></location>
+        <source>The mod installation information is invalid.</source>
+        <translation>Mod 安裝資訊無效。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1354"></location>
+        <source>The download is not a ZIP, RAR or 7z archive.</source>
+        <translation>下載的檔案不是 ZIP、RAR 或 7z 壓縮檔。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1356"></location>
+        <source>The download is not a ZIP archive.</source>
+        <translation>下載的檔案不是 ZIP 壓縮檔。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1364"></location>
+        <source>The ZIP is malformed or contains unsafe entries.</source>
+        <translation>ZIP 壓縮檔格式錯誤或含有不安全的項目。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1373"></location>
+        <source>The archive does not contain a supported mod layout for this title (exefs, romfs or cheats folders).</source>
+        <translation>壓縮檔中沒有此遊戲支援的 Mod 目錄結構（exefs、romfs 或 cheats 資料夾）。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1390"></location>
+        <source>The chosen parts of the mod are not in this archive.</source>
+        <translation>壓縮檔中沒有所選的 Mod 元件。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1398"></location>
+        <source>The chosen parts of the mod replace the same files. Choose one of them.</source>
+        <translation>所選的 Mod 元件會取代相同的檔案。請只選擇其中一個。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1404"></location>
+        <source>There is not enough free disk space to install this mod.</source>
+        <translation>磁碟空間不足，無法安裝此 Mod。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1412"></location>
+        <source>Could not extract the mod archive safely.</source>
+        <translation>無法安全解壓縮 Mod 壓縮檔。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1450"></location>
+        <source>Could not read the downloaded patch.</source>
+        <translation>無法讀取下載的修補程式。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1456"></location>
+        <source>The ZIP does not contain the expected safe patch member.</source>
+        <translation>ZIP 壓縮檔中沒有符合要求且可安全使用的修補程式檔案。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1461"></location>
+        <source>The downloaded patch is malformed or targets another build.</source>
+        <translation>下載的修補程式格式錯誤或適用於其他版本。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1479"></location>
+        <source>The downloaded cheat has no unambiguous standalone section for this mod.</source>
+        <translation>無法從下載的金手指檔案中判斷此 Mod 對應的獨立區段。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1493"></location>
+        <source>Could not stage the downloaded patch safely.</source>
+        <translation>無法安全暫存下載的修補程式。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_install.cpp" line="1540"></location>
+        <source>Could not remove the mod from the mods directory.</source>
+        <translation>無法從 Mod 目錄中移除此 Mod。</translation>
     </message>
 </context>
 
@@ -16535,6 +18667,98 @@ The original %1 profile is unchanged. Keep it until you have checked your saves.
         <location filename="../../src/lichii/mod_store/mod_store_dialog.cpp" line="2560"></location>
         <source>Mod uninstalled, but Lichii could not clear its saved disabled state.</source>
         <translation>Mod 已解除安裝，但 Lichii 無法清除其已儲存的停用狀態。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_dialog.cpp" line="2249"></location>
+        <source>Try again</source>
+        <translation>重試</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_dialog.cpp" line="2250"></location>
+        <source>Change mods</source>
+        <translation>變更 Mod 選擇</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_dialog.cpp" line="2276"></location>
+        <source>This listing has no file the Mod Store can install.</source>
+        <translation>此項目沒有可透過 Mod 商店安裝的檔案。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_dialog.cpp" line="2286"></location>
+        <source>The Mod Store installs ZIP, RAR and 7z archives up to 2 GiB. Choose another file.</source>
+        <translation>Mod 商店支援安裝不超過 2 GiB 的 ZIP、RAR 和 7z 壓縮檔。請選擇其他檔案。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_dialog.cpp" line="2300"></location>
+        <source>Installed: %1</source>
+        <translation>已安裝：%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_dialog.cpp" line="2302"></location>
+        <source>This download holds several mods. You choose which to install.</source>
+        <translation>此下載包含多個 Mod，可選擇要安裝的內容。</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../src/lichii/mod_store/mod_store_dialog.cpp" line="2325"></location>
+        <source>This download holds %n separate mods</source>
+        <translation>
+            <numerusform>此下載包含 %n 個獨立的 Mod</numerusform>
+        </translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_dialog.cpp" line="2326"></location>
+        <source>Pick the ones you want. They are installed together and can be changed later by installing again.</source>
+        <translation>請選擇要安裝的 Mod。所選內容會一起安裝，之後可重新安裝以變更選擇。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_dialog.cpp" line="2342"></location>
+        <source>1 file</source>
+        <translation>1 個檔案</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_dialog.cpp" line="2342"></location>
+        <source>%1 files</source>
+        <translation>%1 個檔案</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_dialog.cpp" line="2344"></location>
+        <source>%1  ·  %2</source>
+        <translation>%1  ·  %2</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_dialog.cpp" line="2373"></location>
+        <source>%1 and %2 replace the same files. Choose one of them.</source>
+        <translation>%1 和 %2 會取代相同的檔案。請只選擇其中一個。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_dialog.cpp" line="2517"></location>
+        <source>Retrying from %1, attempt %2 of %3…</source>
+        <translation>正在從 %1 重試下載，第 %2 次，共 %3 次…</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_dialog.cpp" line="2531"></location>
+        <source>Download interrupted</source>
+        <translation>下載中斷</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_dialog.cpp" line="2532"></location>
+        <source>Retrying from another %1 server…</source>
+        <translation>正在改用其他 %1 伺服器重試…</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_dialog.cpp" line="2557"></location>
+        <source>Then checking the archive and installing the mod…</source>
+        <translation>接下來將檢查壓縮檔並安裝 Mod…</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_dialog.cpp" line="2580"></location>
+        <source>Checking the archive and installing the mod…</source>
+        <translation>正在檢查壓縮檔並安裝 Mod…</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/mod_store/mod_store_dialog.cpp" line="2600"></location>
+        <source>Installation canceled. No add-ons were changed.</source>
+        <translation>已取消安裝。附加內容未變更。</translation>
     </message>
 </context>
 
@@ -17408,7 +19632,7 @@ Check that your keys are installed.</source>
     <message>
         <location filename="../../src/lichii/nx_tools.cpp" line="847"></location>
         <source>%1 left</source>
-        <translation>剩余 %1</translation>
+        <translation>剩餘 %1</translation>
     </message>
     <message>
         <location filename="../../src/lichii/nx_tools.cpp" line="859"></location>
@@ -17657,6 +19881,19 @@ p, li { white-space: pre-wrap; }
     </message>
 </context>
 
+<context>
+    <name>ProfileButton</name>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_profile_manager.cpp" line="84"></location>
+        <source>Switch user: %1</source>
+        <translation>切換使用者：%1</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/configure_profile_manager.cpp" line="116"></location>
+        <source>Switch user</source>
+        <translation>切換使用者</translation>
+    </message>
+</context>
 <context>
     <name>ProfileCard</name>
     <message>
@@ -18274,6 +20511,68 @@ Close this window to decide on the next launch.</source>
         <source>%1 (update)</source>
         <translation>%1（更新）</translation>
     </message>
+    <message>
+        <location filename="../../src/lichii/configuration/steamgriddb_match_dialog.cpp" line="37"></location>
+        <source>%1 (%2)</source>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/steamgriddb_match_dialog.cpp" line="40"></location>
+        <source>%1, verified</source>
+        <translation>%1，已驗證</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/steamgriddb_match_dialog.cpp" line="49"></location>
+        <source>Choose the SteamGridDB Game</source>
+        <translation>選擇 SteamGridDB 中的遊戲</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/steamgriddb_match_dialog.cpp" line="50"></location>
+        <source>Pick the game %1 takes its banner from. Your choice stays until you go back to the automatic match.</source>
+        <translation>選擇為 %1 提供橫幅的遊戲。恢復自動配對前，會一直使用此選擇。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/steamgriddb_match_dialog.cpp" line="61"></location>
+        <source>Game name</source>
+        <translation>遊戲名稱</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/steamgriddb_match_dialog.cpp" line="64"></location>
+        <source>Search</source>
+        <translation>搜尋</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/steamgriddb_match_dialog.cpp" line="83"></location>
+        <source>Use the automatic match</source>
+        <translation>恢復自動配對</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/steamgriddb_match_dialog.cpp" line="100"></location>
+        <source>Searching…</source>
+        <translation>正在搜尋…</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/steamgriddb_match_dialog.cpp" line="117"></location>
+        <source>SteamGridDB is busy. Try again in a minute.</source>
+        <translation>SteamGridDB 忙碌中。請稍後再試。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/steamgriddb_match_dialog.cpp" line="118"></location>
+        <source>SteamGridDB could not be reached.</source>
+        <translation>無法連線至 SteamGridDB。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/configuration/steamgriddb_match_dialog.cpp" line="122"></location>
+        <source>No games found. Try another name.</source>
+        <translation>找不到遊戲。請換個名稱搜尋。</translation>
+    </message>
+    <message numerus="yes">
+        <location filename="../../src/lichii/configuration/steamgriddb_match_dialog.cpp" line="125"></location>
+        <source>%n game(s) found</source>
+        <translation>
+            <numerusform>找到 %n 款遊戲</numerusform>
+        </translation>
+    </message>
 </context>
 
 <context>
@@ -18696,6 +20995,41 @@ OS reported error: %1</source>
         <translation>清理提取的韌體快取失敗。
 請檢查系統臨時目錄的寫入權限然后重試。
 OS 報告的錯誤: %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/util/content.cpp" line="494"></location>
+        <location filename="../../src/qt_common/util/content.cpp" line="515"></location>
+        <source>Emulation Running</source>
+        <translation>遊戲執行中</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/util/content.cpp" line="495"></location>
+        <location filename="../../src/qt_common/util/content.cpp" line="516"></location>
+        <source>Please stop the running game before importing data.</source>
+        <translation>匯入資料前請先停止執行中的遊戲。</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/util/content.cpp" line="559"></location>
+        <source>Imported with Backup Retained</source>
+        <translation>匯入完成，已保留備份</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/util/content.cpp" line="560"></location>
+        <source>Data was imported successfully, but the previous backup could not be removed automatically:
+%1
+
+You may delete it manually.</source>
+        <translation>資料已成功匯入，但無法自動刪除先前的備份：
+%1
+
+你可以手動刪除該備份。</translation>
+    </message>
+    <message>
+        <location filename="../../src/qt_common/util/content.cpp" line="565"></location>
+        <source>The import failed and the previous data could not be restored automatically. Your previous data is preserved at:
+%1</source>
+        <translation>匯入失敗，且無法自動還原原有資料。原有資料儲存於：
+%1</translation>
     </message>
 </context>
 
@@ -19910,6 +22244,287 @@ p, li { white-space: pre-wrap; }
 </context>
 
 <context>
+    <name>SettingsTransferDialog</name>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="156"></location>
+        <source>Settings</source>
+        <translation>設定</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="157"></location>
+        <source>Everything in Settings: graphics, audio, system, controls, hotkeys and game folders</source>
+        <translation>圖形、音效、系統、控制、快速鍵和遊戲目錄等所有設定</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="163"></location>
+        <source>Each game's own settings from Game settings</source>
+        <translation>在「遊戲設定」中為各個遊戲個別指定的設定</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="166"></location>
+        <source>1 of them already has settings here, which it replaces; games not in the file keep theirs</source>
+        <translation>將覆寫這台電腦上 1 款遊戲的現有設定。檔案中未列出的遊戲會保留原設定</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="169"></location>
+        <source>%1 of them already have settings here, which they replace; games not in the file keep theirs</source>
+        <translation>將覆寫這台電腦上 %1 款遊戲的現有設定。檔案中未列出的遊戲會保留原設定</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="174"></location>
+        <source>Games not in the file keep their settings</source>
+        <translation>檔案中未列出的遊戲會保留原設定</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="179"></location>
+        <source>Game settings for 1 game</source>
+        <translation>1 款遊戲的個別設定</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="180"></location>
+        <source>Game settings for %1 games</source>
+        <translation>%1 款遊戲的個別設定</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="188"></location>
+        <source>1 input profile</source>
+        <translation>1 份輸入設定檔</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="189"></location>
+        <source>%1 input profiles</source>
+        <translation>%1 份輸入設定檔</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="190"></location>
+        <source>Saved controller mappings</source>
+        <translation>已儲存的控制器按鍵對應</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="195"></location>
+        <source>nx2_switches.txt</source>
+        <translation>nx2_switches.txt</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="196"></location>
+        <source>The switches file in the settings folder</source>
+        <translation>設定目錄中的開關設定檔</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="207"></location>
+        <source>A folder in %1</source>
+        <translation>%1 中指定的資料夾</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="211"></location>
+        <source>Game folder</source>
+        <translation>遊戲目錄</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="214"></location>
+        <source>Update and DLC folder</source>
+        <translation>更新與 DLC 目錄</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="217"></location>
+        <source>NAND folder</source>
+        <translation>NAND 目錄</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="220"></location>
+        <source>SD card folder</source>
+        <translation>SD 卡目錄</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="223"></location>
+        <source>Save data folder</source>
+        <translation>存檔資料夾</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="226"></location>
+        <source>Mod folder</source>
+        <translation>Mod 目錄</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="229"></location>
+        <source>Screenshots folder</source>
+        <translation>螢幕截圖目錄</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="232"></location>
+        <source>Linked Ryujinx folder</source>
+        <translation>已連結的 Ryujinx 目錄</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="234"></location>
+        <source>Folder setting %1</source>
+        <translation>目錄設定 %1</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="244"></location>
+        <source>%1 is not on this PC, so it is left out</source>
+        <translation>這台電腦上找不到 %1，將略過此項</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="246"></location>
+        <source>%1 is not on this PC; keeps %2</source>
+        <translation>這台電腦上找不到 %1，將保留 %2</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="259"></location>
+        <source>%1 (%2)</source>
+        <comment>%1 is the build, %2 its commit</comment>
+        <translation>%1 (%2)</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="266"></location>
+        <source>Exported from %1 on %2, %3</source>
+        <translation>由 %2 上的 %1 匯出，匯出時間為 %3</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="305"></location>
+        <source>Not included: saves, keys, firmware, installed games, NAND and SD card contents, mods, shader caches, logs, and sign-ins, tokens and API keys.</source>
+        <translation>不包含存檔、金鑰、韌體、已安裝的遊戲、NAND 和 SD 卡內容、Mod、著色器快取、記錄、登入資訊、權杖及 API 金鑰。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="314"></location>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="341"></location>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="347"></location>
+        <source>Export settings</source>
+        <translation>匯出設定</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="316"></location>
+        <source>Export...</source>
+        <translation>匯出…</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="317"></location>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="375"></location>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="320"></location>
+        <source>Save your settings to one file, then import it into a new Lichii install or on another PC.</source>
+        <translation>將設定儲存至單一檔案，方便匯入新安裝的 Lichii 或另一台電腦。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="329"></location>
+        <source>Settings exported</source>
+        <translation>設定已匯出</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="333"></location>
+        <source>Your settings are saved in this file:</source>
+        <translation>設定已儲存至以下檔案：</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="334"></location>
+        <source>To use them, open Tools › Import Settings... in the other Lichii and pick this file.</source>
+        <translation>在另一份 Lichii 中開啟「工具 › 匯入設定…」，然後選擇此檔案。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="342"></location>
+        <source>A settings file can't be read, so nothing was exported. The log names the file.</source>
+        <translation>無法讀取某個設定檔，未匯出任何內容。請在記錄中查看檔名。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="348"></location>
+        <source>The settings could not be saved to %1. Pick another folder.</source>
+        <translation>無法將設定儲存至 %1。請選擇其他資料夾。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="355"></location>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="364"></location>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="372"></location>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="417"></location>
+        <source>Import settings</source>
+        <translation>匯入設定</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="356"></location>
+        <source>This file comes from a newer Lichii (%1) and uses a settings format this build can't read (format %2; this build reads up to format %3). Update Lichii, then import it again.
+
+Your settings did not change.</source>
+        <translation>此檔案來自較新的 Lichii（%1），使用了目前版本無法讀取的設定格式（檔案格式為 %2，目前版本最高支援 %3）。請更新 Lichii 後重新匯入。
+
+目前的設定未變更。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="365"></location>
+        <source>This file is not a Lichii settings file, or it is damaged.
+
+Your settings did not change.</source>
+        <translation>此檔案並非有效的 Lichii 設定檔，或檔案已損毀。
+
+目前的設定未變更。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="374"></location>
+        <source>Import</source>
+        <translation>匯入</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="383"></location>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="405"></location>
+        <source>Folders this PC doesn't have</source>
+        <translation>這台電腦上找不到的資料夾</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="386"></location>
+        <source>Lichii keeps a copy of your current settings: Tools › Undo Settings Import puts them back.</source>
+        <translation>Lichii 會備份目前的設定。可透過「工具 › 復原設定匯入」還原。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="389"></location>
+        <source>Folders inside the other install's Lichii folders use this install's instead. </source>
+        <translation>原 Lichii 目錄中的子資料夾會改用本機對應的路徑。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="399"></location>
+        <source>Settings imported</source>
+        <translation>設定已匯入</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="408"></location>
+        <source>A few settings, such as the language, apply the next time Lichii starts. To go back, use Tools › Undo Settings Import.</source>
+        <translation>語言等部分設定會在下次啟動 Lichii 時生效。如需還原，請選擇「工具 › 復原設定匯入」。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="412"></location>
+        <source>Lichii now uses the imported settings.</source>
+        <translation>Lichii 已開始使用匯入的設定。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="418"></location>
+        <source>The settings could not be imported: a current settings file can't be copied, or the new ones can't be written. Your settings are as they were; the log has the details.</source>
+        <translation>無法複製現有設定檔或寫入新檔案，匯入失敗。已保留原設定，詳情請查看記錄。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="425"></location>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="433"></location>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="436"></location>
+        <source>Undo settings import</source>
+        <translation>復原設定匯入</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="426"></location>
+        <source>Put back the settings you had before the last import? Changes made since the import are lost.</source>
+        <translation>要還原上次匯入前的設定嗎？匯入後所做的變更將會遺失。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="434"></location>
+        <source>Your settings from before the import are back.</source>
+        <translation>已還原匯入前的設定。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/settings_transfer_dialog.cpp" line="437"></location>
+        <source>The previous settings could not be put back; the log has the details.</source>
+        <translation>無法還原原設定，詳情請查看記錄。</translation>
+    </message>
+</context>
+<context>
     <name>ShaderWarmDialog</name>
     <message>
         <location filename="../../src/lichii/shader_warm_dialog.cpp" line="62"></location>
@@ -20088,7 +22703,7 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="433"></location>
         <source>Keys</source>
-        <translation>密鑰</translation>
+        <translation>金鑰</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="433"></location>
@@ -20103,7 +22718,7 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="433"></location>
         <source>Controller</source>
-        <translation>手柄</translation>
+        <translation>控制器</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="434"></location>
@@ -20113,12 +22728,12 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="442"></location>
         <source>You can change all of this later in Settings.</source>
-        <translation>稍后可在「設定」中修改以上選項。</translation>
+        <translation>稍後可在「設定」中修改以上選項。</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="511"></location>
         <source>While playing, open the in-game menu with</source>
-        <translation>游玩時可用以下按鍵打開遊戲內菜單</translation>
+        <translation>遊玩時可用以下按鍵開啟遊戲內選單</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="514"></location>
@@ -20143,42 +22758,42 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="571"></location>
         <source>Add your keys</source>
-        <translation>添加密鑰</translation>
+        <translation>新增金鑰</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="571"></location>
         <source>Lichii needs the keys from your own Switch to read games. They stay on this computer.</source>
-        <translation>Lichii 需要你自己的 Switch 密鑰才能讀取遊戲。密鑰只儲存在此電腦上。</translation>
+        <translation>Lichii 需要你自己的 Switch 金鑰才能讀取遊戲。金鑰只儲存在此電腦上。</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="573"></location>
         <source>Add firmware</source>
-        <translation>添加韌體</translation>
+        <translation>新增韌體</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="573"></location>
         <source>Some games need the system files from your own Switch. Choose the folder or ZIP you dumped.</source>
-        <translation>部分遊戲需要你自己的 Switch 系統檔案。請選擇導出的資料夾或 ZIP 壓縮檔。</translation>
+        <translation>部分遊戲需要你自己的 Switch 系統檔案。請選擇匯出的資料夾或 ZIP 壓縮檔。</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="575"></location>
         <source>Add game folders</source>
-        <translation>添加遊戲資料夾</translation>
+        <translation>新增遊戲資料夾</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="576"></location>
         <source>Lichii looks for games in these folders and shows them in your library.</source>
-        <translation>Lichii 會在這些資料夾中查找遊戲，并將它們顯示在遊戲庫中。</translation>
+        <translation>Lichii 會在這些資料夾中尋找遊戲，並將它們顯示在遊戲庫中。</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="577"></location>
         <source>Check your controller</source>
-        <translation>檢查手柄</translation>
+        <translation>檢查控制器</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="578"></location>
         <source>Player 1 plays with this controller. Map its buttons if they don't match.</source>
-        <translation>玩家 1 使用此手柄游玩。若按鍵布局不匹配，可重新對應。</translation>
+        <translation>玩家 1 使用此控制器遊玩。若按鍵配置不符，可重新對應。</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="579"></location>
@@ -20188,7 +22803,7 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="579"></location>
         <source>Sets resolution, scaling and anti-aliasing for this computer. Game overrides stay.</source>
-        <translation>為此電腦設定解析度、縮放和抗鋸齒。遊戲的單獨設定會保留。</translation>
+        <translation>為此電腦設定解析度、縮放和抗鋸齒。遊戲的個別設定會保留。</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="584"></location>
@@ -20208,7 +22823,7 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="616"></location>
         <source>Stop the game to change keys</source>
-        <translation>請先停止遊戲，再更換密鑰</translation>
+        <translation>請先停止遊戲，再更換金鑰</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="618"></location>
@@ -20218,7 +22833,7 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="619"></location>
         <source>Found in the switch folder after you dump them from your console</source>
-        <translation>從你的主機導出后，可在 switch 資料夾中找到這些檔案</translation>
+        <translation>從你的主機匯出後，可在 switch 資料夾中找到這些檔案</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="621"></location>
@@ -20228,7 +22843,7 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="624"></location>
         <source>Add title.keys (optional)</source>
-        <translation>添加 title.keys（可選）</translation>
+        <translation>新增 title.keys（選用）</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="625"></location>
@@ -20243,7 +22858,7 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="628"></location>
         <source>Put it next to prod.keys, then choose prod.keys again</source>
-        <translation>將它放到 prod.keys 所在資料夾，然后重新選擇 prod.keys</translation>
+        <translation>將它放到 prod.keys 所在資料夾，然後重新選擇 prod.keys</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="649"></location>
@@ -20258,7 +22873,7 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="651"></location>
         <source>Add your keys first</source>
-        <translation>請先添加密鑰</translation>
+        <translation>請先新增金鑰</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="654"></location>
@@ -20268,7 +22883,7 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="655"></location>
         <source>The folder of .nca files you dumped from your console</source>
-        <translation>從主機導出的 .nca 檔案所在資料夾</translation>
+        <translation>從主機匯出的 .nca 檔案所在資料夾</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="659"></location>
@@ -20283,12 +22898,12 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="684"></location>
         <source>Add a game folder</source>
-        <translation>添加遊戲資料夾</translation>
+        <translation>新增遊戲資料夾</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="685"></location>
         <source>Lichii scans it and lists its games in your library</source>
-        <translation>Lichii 會掃描此資料夾并將其中的遊戲添加到遊戲庫</translation>
+        <translation>Lichii 會掃描此資料夾並將其中的遊戲新增到遊戲庫</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="701"></location>
@@ -20303,7 +22918,7 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="704"></location>
         <source>Input: %1</source>
-        <translation>輸入設備：%1</translation>
+        <translation>輸入裝置：%1</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="708"></location>
@@ -20313,12 +22928,12 @@ p, li { white-space: pre-wrap; }
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="709"></location>
         <source>Opens player 1's buttons in Controls when you finish</source>
-        <translation>點選「完成」后，在「控制」中打開玩家 1 的按鍵設定</translation>
+        <translation>點選「完成」後，在「控制」中開啟玩家 1 的按鍵設定</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="710"></location>
         <source>Opens after Finish</source>
-        <translation>點選「完成」后打開</translation>
+        <translation>點選「完成」後開啟</translation>
     </message>
     <message>
         <location filename="../../src/lichii/spotlight/settings_get_started.cpp" line="735"></location>
@@ -20389,6 +23004,21 @@ p, li { white-space: pre-wrap; }
         <location filename="../../src/lichii/spotlight/hero.cpp" line="101"></location>
         <source>Select a game</source>
         <translation>選擇遊戲</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/hero.cpp" line="151"></location>
+        <source>Resize banner</source>
+        <translation>調整橫幅大小</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/hero.cpp" line="152"></location>
+        <source>Drag to resize the banner. Double-click to reset it.</source>
+        <translation>拖曳可調整橫幅大小，按兩下可恢復預設大小。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/hero.cpp" line="170"></location>
+        <source>Version %1</source>
+        <translation>版本 %1</translation>
     </message>
 </context>
 
@@ -21156,6 +23786,138 @@ p, li { white-space: pre-wrap; }
         <source>Enter a whole number from %1 to %2.</source>
         <translation>請輸入 %1 到 %2 之間的整數。</translation>
     </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="167"></location>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="167"></location>
+        <location filename="../../src/lichii/spotlight/settings_page.cpp" line="1357"></location>
+        <source>Unlimited</source>
+        <translation>不限</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="173"></location>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="355"></location>
+        <source>Game speed</source>
+        <translation>遊戲速度</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="199"></location>
+        <source>Game speed (%)</source>
+        <translation>遊戲速度（%）</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="220"></location>
+        <source>%1–%2%</source>
+        <translation>%1–%2%</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="220"></location>
+        <source>%1–%2 FPS</source>
+        <translation>%1–%2 FPS</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="226"></location>
+        <source>Apply</source>
+        <translation>套用</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="308"></location>
+        <source>Resolution</source>
+        <translation>解析度</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="311"></location>
+        <source>Keeps turf points and special gauge gain accurate.</source>
+        <translation>確保塗地得分和特殊武器量表的累積速度準確。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="312"></location>
+        <source>Locked to 1×</source>
+        <translation>鎖定為 1×</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="321"></location>
+        <source>%1p handheld · %2p docked</source>
+        <translation>掌機模式 %1p · 主機模式 %2p</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="331"></location>
+        <source>Max FPS</source>
+        <translation>幀率上限</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="332"></location>
+        <source>Auto follows the game</source>
+        <translation>選擇「自動」時跟隨遊戲幀率</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="357"></location>
+        <source>100% is full speed</source>
+        <translation>100% 為正常速度</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="392"></location>
+        <source>Frame generation</source>
+        <translation>幀生成</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="393"></location>
+        <source>Adds frames between rendered frames</source>
+        <translation>在算繪出的畫面之間插入新影格</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="395"></location>
+        <source>Advanced graphics</source>
+        <translation>進階圖形</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="397"></location>
+        <source>Graphics</source>
+        <translation>圖形</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="399"></location>
+        <source>Async shader compilation</source>
+        <translation>非同步編譯著色器</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="400"></location>
+        <source>Less stutter, but objects may briefly disappear.</source>
+        <translation>減少卡頓，但物件可能短暫消失。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="402"></location>
+        <source>Skip CPU inner invalidation</source>
+        <translation>跳過 CPU 內部失效操作</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/quick_settings.cpp" line="403"></location>
+        <source>Reduces CPU work but can cause games to hang.</source>
+        <translation>減輕 CPU 負擔，但可能導致遊戲停止回應。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/settings_page.cpp" line="1649"></location>
+        <source>Clear filters</source>
+        <translation>清除篩選條件</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/settings_page.cpp" line="3038"></location>
+        <source>Search results</source>
+        <translation>搜尋結果</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/settings_page.cpp" line="3496"></location>
+        <source>Global</source>
+        <translation>全域</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/spotlight/settings_page.cpp" line="3499"></location>
+        <source>Changed · Global: %1</source>
+        <translation>已變更 · 全域值為 %1</translation>
+    </message>
 </context>
 
 <context>
@@ -21502,6 +24264,71 @@ Error code: %2.</source>
         <location filename="../../src/lichii/updater/update_dialog.cpp" line="571"></location>
         <source>Could not commit to %1.</source>
         <translation>無法提交到 %1。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/updater/update_dialog.cpp" line="132"></location>
+        <source>Switch to Nightly</source>
+        <translation>切換至每夜版</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/updater/update_dialog.cpp" line="133"></location>
+        <source>You run %1. %2 is the newest nightly: an untested build of nx2 that can break games or settings. Use Stable again to go back.</source>
+        <translation>目前版本為 %1，最新每夜版為 %2。此 nx2 組建未經測試，可能導致遊戲或設定異常。可隨時切回穩定版。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/updater/update_dialog.cpp" line="136"></location>
+        <source>Install the nightly build?</source>
+        <translation>要安裝每夜版嗎？</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/updater/update_dialog.cpp" line="138"></location>
+        <source>Switch to Stable</source>
+        <translation>切換至穩定版</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/updater/update_dialog.cpp" line="139"></location>
+        <source>You run %1. %2 is the newest stable release. It can be older than your build, so installing it may remove fixes and features you have now.</source>
+        <translation>目前版本為 %1，最新穩定版為 %2。穩定版可能比目前版本舊，安裝後可能會失去現有的修正和功能。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/updater/update_dialog.cpp" line="142"></location>
+        <source>Install %1 even if it is older?</source>
+        <translation>即使 %1 版本較舊，仍要安裝嗎？</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/updater/update_dialog.cpp" line="144"></location>
+        <source>%1 is available. Nightly builds are untested.</source>
+        <translation>%1 已可用。每夜版未經測試。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/updater/update_dialog.cpp" line="195"></location>
+        <source>Cancel</source>
+        <translation>取消</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/updater/update_dialog.cpp" line="476"></location>
+        <source>Could not unpack the update.</source>
+        <translation>無法解壓縮更新檔。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/updater/update_dialog.cpp" line="483"></location>
+        <source>The download does not hold a Lichii package.</source>
+        <translation>下載的檔案中沒有 Lichii 安裝套件。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/updater/update_dialog.cpp" line="489"></location>
+        <source>Could not replace the files in %1. Your installation was not changed.</source>
+        <translation>無法取代 %1 中的檔案。目前的安裝未變更。</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/updater/update_dialog.cpp" line="499"></location>
+        <source>The new version is installed. Help › Restore Previous Version brings back this one. Restart now?</source>
+        <translation>已安裝新版本。可透過「說明 › 恢復上一個版本」切回目前版本。要立即重新啟動嗎？</translation>
+    </message>
+    <message>
+        <location filename="../../src/lichii/updater/update_dialog.cpp" line="501"></location>
+        <source>The new version is installed. The previous one is kept in %1. Restart now?</source>
+        <translation>已安裝新版本。上一版本儲存於 %1。要立即重新啟動嗎？</translation>
     </message>
 </context>
 

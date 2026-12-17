@@ -150,46 +150,50 @@ Contents ContentsOf(const ST::Files& files) {
 }
 
 std::vector<Row> ContentRows(const Contents& contents, bool importing) {
-    using D = SettingsTransferDialog;
     std::vector<Row> rows;
     if (contents.global) {
         rows.push_back({QStringLiteral("sliders-horizontal"),
-                        D::tr("Settings"),
-                        D::tr("Everything in Settings: graphics, audio, system, controls, hotkeys "
-                              "and game folders"),
+                        SettingsTransferDialog::tr("Settings"),
+                        SettingsTransferDialog::tr(
+                            "Everything in Settings: graphics, audio, system, controls, hotkeys "
+                            "and game folders"),
                         {}});
     }
     if (contents.games > 0) {
-        QString detail = D::tr("Each game's own settings from Game settings");
+        QString detail = SettingsTransferDialog::tr("Each game's own settings from Game settings");
         if (importing && contents.games_replaced > 0) {
             detail = contents.games_replaced == 1
-                         ? D::tr("1 of them already has settings here, which it replaces; games "
-                                 "not in the file keep theirs")
-                         : D::tr("%1 of them already have settings here, which they replace; "
-                                 "games not in the file keep theirs")
+                         ? SettingsTransferDialog::tr(
+                               "1 of them already has settings here, which it replaces; games "
+                               "not in the file keep theirs")
+                         : SettingsTransferDialog::tr(
+                               "%1 of them already have settings here, which they replace; "
+                               "games not in the file keep theirs")
                                .arg(contents.games_replaced);
         } else if (importing) {
-            detail = D::tr("Games not in the file keep their settings");
+            detail = SettingsTransferDialog::tr("Games not in the file keep their settings");
         }
-        rows.push_back({QStringLiteral("game-controller"),
-                        contents.games == 1
-                            ? D::tr("Game settings for 1 game")
-                            : D::tr("Game settings for %1 games").arg(contents.games),
-                        detail,
-                        {}});
+        rows.push_back(
+            {QStringLiteral("game-controller"),
+             contents.games == 1
+                 ? SettingsTransferDialog::tr("Game settings for 1 game")
+                 : SettingsTransferDialog::tr("Game settings for %1 games").arg(contents.games),
+             detail,
+             {}});
     }
     if (contents.input_profiles > 0) {
-        rows.push_back({QStringLiteral("keyboard"),
-                        contents.input_profiles == 1
-                            ? D::tr("1 input profile")
-                            : D::tr("%1 input profiles").arg(contents.input_profiles),
-                        D::tr("Saved controller mappings"),
-                        {}});
+        rows.push_back(
+            {QStringLiteral("keyboard"),
+             contents.input_profiles == 1
+                 ? SettingsTransferDialog::tr("1 input profile")
+                 : SettingsTransferDialog::tr("%1 input profiles").arg(contents.input_profiles),
+             SettingsTransferDialog::tr("Saved controller mappings"),
+             {}});
     }
     if (contents.switches) {
         rows.push_back({QStringLiteral("file"),
-                        D::tr("nx2_switches.txt"),
-                        D::tr("The switches file in the settings folder"),
+                        SettingsTransferDialog::tr("nx2_switches.txt"),
+                        SettingsTransferDialog::tr("The switches file in the settings folder"),
                         {}});
     }
     return rows;
@@ -197,49 +201,49 @@ std::vector<Row> ContentRows(const Contents& contents, bool importing) {
 
 // What a dropped path was, in the words Settings uses.
 QString PathName(const ST::PathChange& change) {
-    using D = SettingsTransferDialog;
     const QString key = QString::fromStdString(change.key);
     const auto has = [&](const char* name) { return key.contains(QLatin1String(name)); };
     if (change.file != "qt-config.ini") {
-        return D::tr("A folder in %1").arg(QString::fromStdString(change.file));
+        return SettingsTransferDialog::tr("A folder in %1")
+            .arg(QString::fromStdString(change.file));
     }
     if (has("gamedirs")) {
-        return D::tr("Game folder");
+        return SettingsTransferDialog::tr("Game folder");
     }
     if (has("external_content_dirs")) {
-        return D::tr("Update and DLC folder");
+        return SettingsTransferDialog::tr("Update and DLC folder");
     }
     if (has("nand_directory")) {
-        return D::tr("NAND folder");
+        return SettingsTransferDialog::tr("NAND folder");
     }
     if (has("sdmc_directory")) {
-        return D::tr("SD card folder");
+        return SettingsTransferDialog::tr("SD card folder");
     }
     if (has("save_directory")) {
-        return D::tr("Save data folder");
+        return SettingsTransferDialog::tr("Save data folder");
     }
     if (has("load_directory")) {
-        return D::tr("Mod folder");
+        return SettingsTransferDialog::tr("Mod folder");
     }
     if (has("screenshot_path")) {
-        return D::tr("Screenshots folder");
+        return SettingsTransferDialog::tr("Screenshots folder");
     }
     if (has("ryujinx")) {
-        return D::tr("Linked Ryujinx folder");
+        return SettingsTransferDialog::tr("Linked Ryujinx folder");
     }
-    return D::tr("Folder setting %1").arg(key.section(QLatin1Char{'/'}, -1));
+    return SettingsTransferDialog::tr("Folder setting %1").arg(key.section(QLatin1Char{'/'}, -1));
 }
 
 std::vector<Row> DroppedRows(const ST::ImportPlan& plan) {
-    using D = SettingsTransferDialog;
     std::vector<Row> rows;
     for (const auto& change : plan.dropped) {
         const QString from = QDir::toNativeSeparators(QString::fromStdString(change.from));
         QString detail;
         if (change.to.empty()) {
-            detail = D::tr("%1 is not on this PC, so it is left out").arg(from);
+            detail =
+                SettingsTransferDialog::tr("%1 is not on this PC, so it is left out").arg(from);
         } else {
-            detail = D::tr("%1 is not on this PC; keeps %2")
+            detail = SettingsTransferDialog::tr("%1 is not on this PC; keeps %2")
                          .arg(from, QDir::toNativeSeparators(QString::fromStdString(change.to)));
         }
         rows.push_back(
@@ -249,17 +253,18 @@ std::vector<Row> DroppedRows(const ST::ImportPlan& plan) {
 }
 
 QString SourceLine(const ST::Manifest& source) {
-    using D = SettingsTransferDialog;
     QString build = QString::fromStdString(source.build);
     const QString revision = QString::fromStdString(source.revision).left(10);
     if (!revision.isEmpty() && !build.contains(revision)) {
-        build = D::tr("%1 (%2)", "%1 is the build, %2 its commit").arg(build, revision);
+        build = SettingsTransferDialog::tr("%1 (%2)", "%1 is the build, %2 its commit")
+                    .arg(build, revision);
     }
     const auto created = QDateTime::fromString(QString::fromStdString(source.created), Qt::ISODate);
     const QString when = created.isValid()
                              ? QLocale().toString(created.toLocalTime(), QLocale::ShortFormat)
                              : QString::fromStdString(source.created);
-    return D::tr("Exported from %1 on %2, %3").arg(build, QString::fromStdString(source.os), when);
+    return SettingsTransferDialog::tr("Exported from %1 on %2, %3")
+        .arg(build, QString::fromStdString(source.os), when);
 }
 
 // Runs the card with the widgets above the buttons; returns the button the user clicked.

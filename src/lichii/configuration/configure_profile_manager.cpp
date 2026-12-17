@@ -65,6 +65,8 @@ QString FormatUserEntryText(const QString& username, Common::UUID uuid) {
 }
 
 class ProfileButton final : public QAbstractButton {
+    Q_DECLARE_TR_FUNCTIONS(ProfileButton)
+
 public:
     explicit ProfileButton(bool rail_) : rail{rail_} {
         setFocusPolicy(Qt::StrongFocus);
