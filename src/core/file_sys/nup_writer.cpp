@@ -1591,13 +1591,13 @@ bool IsLooseDump(const fs::path& dir) {
 
 std::optional<fs::path> DumpRootFromMain(const fs::path& main) {
     // The Qt game list stores the exefs folder rather than exefs/main.
-    const auto parent = main.parent_path();
+    const auto main_parent = main.parent_path();
     const auto is_exefs = [](const fs::path& path) { return Lower(ToUtf8(path.filename())) == "exefs"; };
-    if (!is_exefs(main) && !is_exefs(parent)) {
+    if (!is_exefs(main) && !is_exefs(main_parent)) {
         return std::nullopt;
     }
     std::error_code ec;
-    const auto exefs = fs::is_directory(main, ec) ? main : parent;
+    const auto exefs = fs::is_directory(main, ec) ? main : main_parent;
     if (!is_exefs(exefs)) {
         return std::nullopt;
     }

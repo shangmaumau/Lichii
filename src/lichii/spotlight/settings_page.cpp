@@ -2847,16 +2847,16 @@ void SettingsPage::SetSearchAliases(const QString& key, const QStringList& alias
 }
 
 void SettingsPage::SetProfileWidget(QWidget* widget) {
-    auto* footer = new QWidget;
-    footer->setProperty("spotlightTransparent", true);
-    auto* layout = new QVBoxLayout(footer);
+    auto* profile_footer = new QWidget;
+    profile_footer->setProperty("spotlightTransparent", true);
+    auto* layout = new QVBoxLayout(profile_footer);
     layout->setContentsMargins(0, 0, 0, 0);
     layout->setSpacing(9);
     auto* divider = new Surface(Color::Divider(), 0);
     divider->setFixedHeight(1);
     layout->addWidget(divider);
     layout->addWidget(widget);
-    navigation->layout()->addWidget(footer);
+    navigation->layout()->addWidget(profile_footer);
 }
 
 void SettingsPage::ShowAdvancedPage(int category, QWidget* page) {

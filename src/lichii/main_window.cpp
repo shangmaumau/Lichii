@@ -7198,7 +7198,6 @@ void MainWindow::UpdateStatusBar() {
         // The count is every build since the status was last idle: a background prebuild of
         // thousands only showed its total, never how far along it was. "0 left" stays up for the
         // moment the label lingers once all are done.
-        const int left = (std::max)(shader_notify.ShadersLeft(), 0);
         shader_building_label->setText(
             left != shaders_building
                 ? tr("Building: %n shader(s), %1 left", "", shaders_building).arg(left)
