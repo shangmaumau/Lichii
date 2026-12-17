@@ -11,7 +11,15 @@
 
 # Lichii Xperie
 
-[Xperie builds](https://github.com/shangmaumau/Lichii/releases) · [Upstream Lichii](https://github.com/zortos293/Lichii) · [Changes since build 24](docs/releases/nx2-experimental-since-build-24.md)
+[下载 Xperie · Downloads](https://github.com/shangmaumau/Lichii/releases) · [桌面功能 · Desktop features](#desktop-features) · [更新记录 · Changelog](docs/releases/nx2-experimental-since-build-24.md) · [上游 Lichii](https://github.com/zortos293/Lichii)
+
+**Lichii Xperie** 是面向大屏和手柄操作的 Lichii 分支。打开「视图 → 游戏列表模式」，可在 **PS Exp、Switch Exp、新版主页和树景视图** 之间切换。
+
+- **游戏库与宣传图**　PS Exp 放大当前封面，在背景展示游戏宣传图。Switch Exp 用等大的封面横向浏览。新版主页支持用手柄在启动按钮、排序、封面网格和树景列表之间移动。封面和宣传图可以分别获取、缓存和替换。
+- **手柄与屏内键盘**　从选择游戏到切换用户、修改设置、浏览文件夹，都可以用手柄操作。屏内键盘支持拼音、五笔和注音。鼠标和手柄共用一个焦点框。
+- **高分屏与中文界面**　封面、文字、焦点框和键盘随显示缩放调整。支持简体中文、繁體中文。下方是 Windows 200% 缩放下的窗口截图。
+
+Windows 用户请从[本分支的发布页](https://github.com/shangmaumau/Lichii/releases)下载完整 ZIP，解压后运行 `lichii.exe`。应用内更新目前指向上游 Lichii，请从本仓库下载后续 Xperie 版本。
 
 Lichii Xperie is the `nx2-experimental` branch of this Lichii fork. It adds console-style game libraries and a controller-driven desktop interface to Lichii, an experimental Nintendo Switch and Switch 2 emulator. The branch incorporates upstream fixes from Lichii and inherits work from Eglantine, Eden, yuzu, and Sudachi.
 
@@ -49,7 +57,7 @@ The built-in keyboard works with both a controller and a mouse. It supports Piny
 
 ## Downloads and setup
 
-Download Xperie from [this fork's releases page](https://github.com/shangmaumau/Lichii/releases). Upstream builds are available from [upstream Lichii releases](https://github.com/zortos293/Lichii/releases). The [Lichii compatibility website](https://lichii.zortos.me) hosts community reports. See the upstream report about [unaffiliated download sites](https://github.com/zortos293/Lichii/issues/545).
+Download and update Xperie from [this fork's releases page](https://github.com/shangmaumau/Lichii/releases). The in-app updater currently points to [upstream Lichii releases](https://github.com/zortos293/Lichii/releases). The [Lichii compatibility website](https://lichii.zortos.me) hosts community reports. See the upstream report about [unaffiliated download sites](https://github.com/zortos293/Lichii/issues/545).
 
 Linux ARM64 now ships only the standard AppImage and tarball. If no update appears on an older ARM64 PGO build, download the standard ARM64 package from the releases page.
 
@@ -71,7 +79,7 @@ Desktop reporting requires a build containing [PR #303](https://github.com/zorto
 
 Confirm the matching website catalog entry and review the editable machine, game, setup, and enabled add-on details prefilled where available. Check the public preview and give explicit consent before submitting. Nothing uploads automatically, and the native v1 reporter does not read or upload logs or files.
 
-When [reporting an issue](https://github.com/zortos293/Eglantine/issues), include:
+For a problem that also occurs in the original Lichii build, include the following details in an [upstream issue](https://github.com/zortos293/Lichii/issues).
 
 - The exact build, game version, CPU, GPU and driver version.
 - Relevant settings and steps to reproduce the problem.
@@ -88,40 +96,6 @@ Keep changes focused and distinguish code-level checks from actual gameplay test
 ## Artwork
 Art created by YOB (yobslab)
 The supplied Lichii logo, icon and library artwork are in [dist/branding](dist/branding). Windows, Linux and macOS icon resources are generated from that artwork by [Generate-LichiiIcons.ps1](tools/Generate-LichiiIcons.ps1).
-
-## Support upstream Lichii
-
-The addresses below are maintained by upstream Lichii. Donations support its development tools and build machines.
-
-**Solana (SOL)**
-```text
-JepEjfyWjGjhJvHSrqj52KtLjcbbbmUh1iGqerYBF4w
-```
-
-**Ethereum (ETH)**
-```text
-0x055ABa1b80Bc35C836Ce7E9F47c2b3d6C75b5534
-```
-
-**Bitcoin (BTC)**
-```text
-bc1qcvxdpf4qvdhqp8ee4s355cjmxrzsphsdwpl8w4
-```
-
-**BNB Smart Chain (BNB)**
-```text
-0x055ABa1b80Bc35C836Ce7E9F47c2b3d6C75b5534
-```
-
-**Polygon**
-```text
-0x055ABa1b80Bc35C836Ce7E9F47c2b3d6C75b5534
-```
-
-Send each coin on its matching network. Coins sent on the wrong network can't be recovered.
-
-> [!NOTE]
-> Donations are voluntary gifts and are non-refundable. A donation does not buy any product, service, perk, early access, exclusive build, priority support or say in the project. Every release stays free and public for everyone.
 
 ## Credits and license
 
