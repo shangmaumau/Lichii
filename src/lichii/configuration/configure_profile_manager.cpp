@@ -32,7 +32,6 @@
 #include "common/settings.h"
 #include "common/string_util.h"
 #include "configuration/system/new_user_dialog.h"
-#include "lichii/spotlight/theme.h"
 #include "core/constants.h"
 #include "core/core.h"
 #include "core/hle/service/acc/profile_manager.h"
@@ -41,6 +40,7 @@
 #include "lichii/spotlight/settings_page.h"
 #include "lichii/spotlight/theme.h"
 #include "lichii/spotlight/widgets.h"
+#include "lichii/util/focus_halo.h"
 #include "lichii/util/limitable_input_dialog.h"
 #include "ui_configure_profile_manager.h"
 
@@ -57,11 +57,14 @@ QString GetAccountUsername(const Service::Account::ProfileManager& manager, Comm
     return QString::fromStdString(text);
 }
 
-QString FormatUserEntryText(const QString& username, Common::UUID uuid) {
-    return ConfigureProfileManager::tr("%1\n%2",
-                                       "%1 is the profile username, %2 is the formatted UUID (e.g. "
-                                       "00112233-4455-6677-8899-AABBCCDDEEFF))")
-        .arg(username, QString::fromStdString(uuid.FormattedString()));
+QStandardItem* MakeProfileItem(const QString& username, Common::UUID uuid, const QPixmap& avatar) {
+    const auto label = ConfigureProfileManager::tr(
+        "%1\n%2", "%1 is the profile username, %2 is the formatted UUID (e.g. "
+                  "00112233-4455-6677-8899-AABBCCDDEEFF))");
+    auto* item = new QStandardItem(label.arg(username, QString::fromStdString(uuid.FormattedString())));
+    item->setData(username, ConfigureProfileManager::UsernameRole);
+    item->setData(avatar, Qt::DecorationRole);
+    return item;
 }
 
 class ProfileButton final : public QAbstractButton {
@@ -72,13 +75,14 @@ public:
         setFocusPolicy(Qt::StrongFocus);
         setCursor(Qt::PointingHandCursor);
         setFixedHeight(rail ? 62 : 68);
+        FocusHalo::SetRadius(*this, Spotlight::Radius::Row);
         setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
         setFont(Spotlight::Font(16, 600));
     }
 
     void SetProfile(const QStandardItem& item, bool current) {
-        setText(item.text());
-        setIcon(item.icon());
+        setText(item.data(ConfigureProfileManager::UsernameRole).toString());
+        setIcon(QIcon(item.data(Qt::DecorationRole).value<QPixmap>()));
         setCheckable(!rail);
         setChecked(current);
         setAccessibleName(rail ? tr("Switch user: %1").arg(text()) : text());
@@ -93,8 +97,9 @@ protected:
         painter.setBrush(isChecked()    ? Color::AccentSoft()
                          : underMouse() ? Color::RowHover()
                                         : Qt::transparent);
-        painter.setPen(Spotlight::HasKeyboardFocus(this) ? QPen(Color::Accent(), 2) : Qt::NoPen);
-        painter.drawRoundedRect(rect().adjusted(1, 1, -1, -1), 12, 12);
+        painter.setPen(Qt::NoPen);
+        painter.drawRoundedRect(rect().adjusted(1, 1, -1, -1), Spotlight::Radius::Row,
+                                Spotlight::Radius::Row);
         const int size = rail ? 42 : 48;
         const QRect avatar(rail ? 8 : 12, (height() - size) / 2, size, size);
         QPainterPath crop;
@@ -106,7 +111,7 @@ protected:
         const int space = width() - left - 40;
         painter.setPen(Color::Text());
         painter.drawText(QRect(left, rail ? 8 : 0, space, rail ? 24 : height()),
-                         Qt::AlignVCenter | Qt::AlignLeft,
+                         Qt::AlignVCenter | Qt::AlignLeft | Qt::TextSingleLine,
                          fontMetrics().elidedText(text(), Qt::ElideRight, space));
         if (rail) {
             painter.setPen(Color::TextSoft());
@@ -215,9 +220,8 @@ void ConfigureProfileManager::PopulateUserList() {
         const auto username = Common::StringFromFixedZeroTerminatedBuffer(
             reinterpret_cast<const char*>(profile.username.data()), profile.username.size());
 
-        auto* item = new QStandardItem(FormatUserEntryText(QString::fromStdString(username), user));
-        item->setData(NewUserDialog::GetIcon(user), Qt::DecorationRole);
-        list_items.push_back({item});
+        list_items.push_back({MakeProfileItem(QString::fromStdString(username), user,
+                                              NewUserDialog::GetIcon(user))});
     }
 
     for (const auto& item : list_items)
@@ -286,7 +290,8 @@ QWidget* ConfigureProfileManager::CreateSwitcher(std::function<void()> manage) {
         scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
         auto* list = new QWidget;
         auto* users = new QVBoxLayout(list);
-        users->setContentsMargins(0, 0, 0, 0);
+        users->setContentsMargins(FocusHalo::Outset, FocusHalo::Outset, FocusHalo::Outset,
+                                  FocusHalo::Outset);
         users->setSpacing(4);
         scroll->setWidget(list);
         scroll->viewport()->setAutoFillBackground(false);
@@ -422,7 +427,7 @@ void ConfigureProfileManager::AddUser() {
 
         profile_manager.CreateNewUser(uuid, username.toStdString());
         profile_manager.WriteUserSaveFile();
-        item_model->appendRow(new QStandardItem{pixmap, username});
+        item_model->appendRow(MakeProfileItem(username, uuid, pixmap));
 
         saveImage(pixmap, uuid);
         UpdateCurrentUser();
@@ -470,7 +475,7 @@ void ConfigureProfileManager::EditUser() {
                 profile_manager.SetProfileBase(uuid_val, profile);
                 profile_manager.WriteUserSaveFile();
 
-                item_model->setItem(user_idx, 0, new QStandardItem{pixmap, new_username});
+                item_model->setItem(user_idx, 0, MakeProfileItem(new_username, uuid_val, pixmap));
 
                 saveImage(pixmap, uuid_val);
                 UpdateCurrentUser();

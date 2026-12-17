@@ -1544,7 +1544,8 @@ SettingsPage::SettingsPage(QWidget* parent, bool per_game_) : QWidget(parent), p
     rail_scroll->viewport()->setAutoFillBackground(false);
     rail_scroll->viewport()->setProperty("spotlightTransparent", true);
     sidebar = new QVBoxLayout(categories_box);
-    sidebar->setContentsMargins(0, 0, 0, 0);
+    sidebar->setContentsMargins(FocusHalo::Outset, FocusHalo::Outset, FocusHalo::Outset,
+                                FocusHalo::Outset);
     sidebar->setSpacing(4);
     sidebar->setAlignment(Qt::AlignTop);
     rail->addWidget(rail_scroll, 1);
@@ -2593,7 +2594,7 @@ void SettingsPage::SetCategory(int category) {
     parent_link->setVisible(entry.parent != -1);
     navigation->setVisible(!entry.wide);
     UpdateInsets();
-    rail_scroll->ensureWidgetVisible(button, 0, 0);
+    rail_scroll->ensureWidgetVisible(button, 0, FocusHalo::Outset);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     if (entry.parent != -1) {
         parent_name->setText(categories[entry.parent].title);

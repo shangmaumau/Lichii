@@ -1074,7 +1074,7 @@ void ControllerUiNavigation::UpdateFocusHalo() {
     }
     const auto gap = widget->property(FocusHalo::GapProperty);
     halo->ShowAround(area.intersects(clip) ? area : QRect{}, radius, clip,
-                     gap.isValid() ? gap.toReal() : 2.0);
+                     gap.isValid() ? gap.toReal() : FocusHalo::DefaultGap);
 }
 
 void ControllerUiNavigation::UpdateOutlinedMenus(QMenu* popup) {

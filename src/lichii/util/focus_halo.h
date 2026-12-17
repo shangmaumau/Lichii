@@ -15,6 +15,10 @@
 class FocusHalo final : public QWidget {
 public:
     static constexpr qreal Pill = -1.0;
+    static constexpr qreal DefaultGap = 2.0;
+    static constexpr qreal StrokeWidth = 3.5;
+    // Leave a pixel for antialiasing when the viewport snaps to a fractional scale.
+    static constexpr int Outset = static_cast<int>(DefaultGap + StrokeWidth / 2) + 2;
     static constexpr auto RadiusProperty = "focusHaloRadius";
     static constexpr auto RevealProperty = "focusHaloReveal";
     static constexpr auto OccludesProperty = "focusHaloOccludes";
@@ -38,7 +42,7 @@ public:
     }
 
     void ShowAround(const QRect& target, qreal radius,
-                    std::optional<QRect> clip = std::nullopt, qreal gap = 2.0) {
+                    std::optional<QRect> clip = std::nullopt, qreal gap = DefaultGap) {
         if (target.isEmpty() || !parentWidget()->isVisible()) {
             hide();
             return;
@@ -98,7 +102,7 @@ protected:
         gradient.setTransform(QTransform::fromTranslate(outline.center().x(), outline.center().y())
                                   .scale(outline.width() / 2, outline.height() / 2));
         const qreal radius = corner_radius + outline_gap;
-        painter.setPen(QPen(gradient, 3.5));
+        painter.setPen(QPen(gradient, StrokeWidth));
         painter.drawRoundedRect(outline, radius, radius);
     }
 
@@ -106,7 +110,7 @@ private:
     inline static QPointer<FocusHalo> visible_halo;
     static constexpr int Margin = 9;
     qreal corner_radius = 0;
-    qreal outline_gap = 2.0;
+    qreal outline_gap = DefaultGap;
     std::optional<QRect> visible_area;
     QVariantAnimation rotation;
 };

@@ -1668,7 +1668,7 @@ void ConfigureDialog::BuildSystem(int system_page) {
         const int current = Settings::values.current_user.GetValue();
         for (int row = 0; row < model->rowCount(); ++row) {
             const QStandardItem* user = model->item(row);
-            const QString name = user->text().section(QChar::fromLatin1('\n'), 0, 0);
+            const auto name = user->data(ConfigureProfileManager::UsernameRole).toString();
             auto* card = new ProfileCard(name, user->data(Qt::DecorationRole).value<QPixmap>(),
                                          row == current,
                                          Color::FriendAvatar(row + 3));

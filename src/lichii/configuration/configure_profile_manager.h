@@ -61,6 +61,8 @@ class ConfigureProfileManager : public QWidget {
     Q_OBJECT
 
 public:
+    static constexpr int UsernameRole = Qt::UserRole + 1;
+
     explicit ConfigureProfileManager(Core::System& system_, QWidget* parent = nullptr);
     ~ConfigureProfileManager() override;
 
