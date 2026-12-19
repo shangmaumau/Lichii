@@ -425,7 +425,7 @@ QLineEdit:hover,
 QAbstractSpinBox:hover,
 QPlainTextEdit:hover,
 QTextEdit:hover {
-    border-color: @ink56@;
+    border-color: @strokeHover@;
 }
 
 QComboBox:hover {
@@ -708,7 +708,7 @@ ConfigurationShared--Widget[custom="true"] QCheckBox {
 ConfigurationShared--Widget[custom="true"] QComboBox,
 ConfigurationShared--Widget[custom="true"] QLineEdit,
 ConfigurationShared--Widget[custom="true"] QAbstractSpinBox {
-    border-color: @accent140@;
+    border-color: @accentCustomStroke@;
 }
 
 QPushButton[restore="true"] {
@@ -830,7 +830,9 @@ QScrollArea > QWidget > QWidget {
     background-color: transparent;
 }
 
-QAbstractScrollArea::corner {
+QAbstractScrollArea::corner,
+QAbstractScrollArea > QWidget#qt_scrollarea_vcontainer,
+QAbstractScrollArea > QWidget#qt_scrollarea_hcontainer {
     background: transparent;
 }
 
@@ -1117,6 +1119,43 @@ QTreeView#spotlightTree::item:selected {
 
 QTreeView#spotlightTree {
     selection-background-color: transparent;
+}
+
+LobbyRoomView {
+    background-color: transparent;
+    border: 0;
+    border-radius: 0;
+    padding: 1px 1px 8px 1px;
+    selection-background-color: transparent;
+}
+
+LobbyRoomView::branch:selected,
+LobbyRoomView::branch:hover,
+LobbyRoomView::item,
+LobbyRoomView::item:hover,
+LobbyRoomView::item:selected,
+LobbyRoomView::item:selected:active,
+LobbyRoomView::item:selected:!active {
+    background-color: transparent;
+}
+
+LobbyRoomView::item {
+    padding: 11px 0;
+    border: 0;
+}
+
+LobbyRoomView QHeaderView,
+LobbyRoomView QHeaderView::section {
+    background-color: transparent;
+    color: @textSecondary@;
+    border: 0;
+    height: 40px;
+    padding: 0 12px;
+    font-weight: 600;
+}
+
+LobbyRoomView QHeaderView::section:hover {
+    color: @text@;
 }
 
 QTreeView {

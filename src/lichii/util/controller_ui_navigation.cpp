@@ -47,6 +47,7 @@
 #include "lichii/game/game_home.h"
 #include "lichii/game/game_list.h"
 #include "lichii/game/game_tree.h"
+#include "lichii/multiplayer/lobby_room_view.h"
 #include "lichii/util/controller_focus.h"
 #include "lichii/util/controller_navigation.h"
 #include "lichii/util/controller_ui_navigation.h"
@@ -839,6 +840,10 @@ QRect ItemOutline(QAbstractItemView& view, const QModelIndex& index, qreal& radi
     if (qobject_cast<QtCommon::FileBrowser*>(view.window())) {
         radius = Spotlight::Radius::Small;
         return view.visualRect(index).adjusted(2, 2, -2, -2);
+    }
+    if (const auto* rooms = qobject_cast<const LobbyRoomView*>(&view)) {
+        radius = Spotlight::Radius::Small;
+        return rooms->RowSurface(view.visualRect(index));
     }
     if (const auto* avatars = qobject_cast<ProfileAvatarDialog*>(view.window())) {
         if (const auto rect = avatars->AvatarRect(view, index); !rect.isEmpty()) {

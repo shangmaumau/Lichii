@@ -14,6 +14,7 @@
 #include "lichii/bootmanager.h"
 #include "lichii/loading_screen.h"
 #include "lichii/main_window.h"
+#include "lichii/pc_trial.h"
 #include "lichii/spotlight/ingame_bar.h"
 #include "lichii/spotlight/ingame_menu.h"
 #include "lichii/spotlight/menu.h"
@@ -90,14 +91,15 @@ void MainWindow::InitializeGameRuntimeUi() {
     auto* speed = session->addMenu(tr("Speed"));
     const auto add_speed = [this, speed](const QString& title, auto toggle) {
         auto* action = speed->addAction(title, this, [this, toggle] {
-            if (!Settings::OnlineSpeedLocked()) {
+            if (!Settings::OnlineSpeedLocked() && !PcTrial::SettingsLocked()) {
                 RememberSpeedLimitBeforeHotkey();
                 toggle();
                 SetFPSSuffix();
             }
         });
-        connect(speed, &QMenu::aboutToShow, action,
-                [action] { action->setEnabled(!Settings::OnlineSpeedLocked()); });
+        connect(speed, &QMenu::aboutToShow, action, [action] {
+            action->setEnabled(!Settings::OnlineSpeedLocked() && !PcTrial::SettingsLocked());
+        });
         return action;
     };
     add_speed(tr("Standard"), Settings::ToggleStandardMode);
@@ -110,6 +112,12 @@ void MainWindow::InitializeGameRuntimeUi() {
         Settings::values.volume.SetValue(Settings::values.volume.GetDefault());
         UpdateVolumeUI();
     });
+    for (auto* menu : {renderer, filter, accuracy, antialiasing, frame_gen, effects, speed,
+                       static_cast<QMenu*>(audio)}) {
+        if (menu) {
+            PcTrial::LockSettingsMenu(*menu);
+        }
+    }
     auto* rescan = view->addAction(tr("Rescan library"), this, &MainWindow::OnGameListRefresh);
     view->addActions({ui->action_Show_Performance_Overlay, ui->action_Show_Status_Bar,
                       ui->action_Fullscreen});
@@ -153,6 +161,9 @@ void MainWindow::InitializeGameRuntimeUi() {
         }
     });
     connect(ingame_menu, &Spotlight::InGameMenu::VolumeChanged, this, [this](int volume) {
+        if (PcTrial::SettingsLocked()) {
+            return;
+        }
         Settings::values.audio_muted = false;
         Settings::values.volume.SetValue(static_cast<u8>(volume));
         UpdateVolumeUI();
